@@ -3,6 +3,8 @@
 // Later tasks append their test sections above the "// ---- run ----" marker.
 var PARAMS = require('../params.js');
 var Sim = require('../sim.js');
+var Flow = require('../flow.js');
+var Verdict = require('../verdict.js');
 
 var tests = [];
 function test(name, fn) { tests.push({ name: name, fn: fn }); }
@@ -43,6 +45,49 @@ test('sim: status thresholds', () => { ok(Sim.status(1.0, 1.0) === 'Secure'); ok
 test('sim: locked diversion persists after the tariff goes', () => { const s = Sim.create(); for (let i = 0; i < 2; i++) Sim.step(s, pol({electronics:[.25,'east']}), {}); Sim.lockDiversion(s, 'electronics'); const y = Sim.step(s, pol({}), {}); ok(s.econ.prod.electronics.eastBase < 0.7); near(y.actual.prod.electronics.shE, s.econ.prod.electronics.eastBase, 1e-9); });
 test('sim: every rate/target combo stays finite', () => { for (const r1 of PARAMS.RATES) for (const t of ['east','all']) { const rep = run(8, y => pol({steel:[r1,t], cars:[PARAMS.RATES[y%5],'all'], electronics:[1,t], clothing:[y%2?r1:0,t]}), y => ({retal: y%3===0, world: y<4?{steel:.85}:{} })); rep.forEach(y => ok(allFinite({...y, costPerSteelJob: 0}), 'every number finite')); } });
 test('sim: deterministic, no Math.random or Date', () => { const src = require('fs').readFileSync(__dirname + '/../sim.js', 'utf8'); ok(!/Math\.random|Date/.test(src)); ok(JSON.stringify(run(3, () => pol({steel:[.25,'all']}))) === JSON.stringify(run(3, () => pol({steel:[.25,'all']})))); });
+
+// ---- flow and verdict tests ----
+// playGame(script): script = { dials(y, game) -> Policy|null, choices: {surge, eastmark, farmaid, election}, stopAfter }
+function playGame(script) {
+  const g = Flow.newGame(), last = script.stopAfter || 8;
+  for (let y = 1; y <= last; y++) {
+    const ev = Flow.currentEvent(g), c = script.choices[ev.id];
+    if (c && ev.choices.includes(c)) Flow.choose(g, c);
+    const p = script.dials(y, g);
+    if (p) Object.keys(p).forEach(k => Flow.setDial(g, k, p[k].rate, p[k].target));
+    Flow.nextYear(g);
+  }
+  return g;
+}
+const ALL = r => ({steel:[r,'all'],cars:[r,'all'],electronics:[r,'all'],clothing:[r,'all']});
+const FREE = {dials: () => pol({}), choices:{surge:'decline', eastmark:'hold', farmaid:'refuse', election:'keep'}};
+const FORT = {dials: () => pol(ALL(.5)), choices:{surge:'protect', eastmark:'hold', farmaid:'pay', election:'keep'}};
+const STEEL = {dials: y => y >= 2 ? pol({steel:[.25,'all']}) : pol({}), choices:{surge:'protect', eastmark:'hold', farmaid:'refuse', election:'keep'}};
+const DEAL = {dials: y => y <= 2 ? pol({steel:[.25,'east'],cars:[.25,'east'],electronics:[.25,'east'],clothing:[.25,'east']}) : null, choices:{surge:'decline', eastmark:'deal', farmaid:'refuse', election:'keep'}};
+const FLIP = {dials: y => pol(y % 2 ? ALL(.25) : {}), choices:{surge:'decline', eastmark:'hold', farmaid:'refuse', election:'keep'}};
+test('flow: year 1 is the pitch', () => { const g = Flow.newGame(); ok(Flow.currentEvent(g).id === 'pitch'); });
+test('flow: protect sets a 25% steel tariff on everyone', () => { const g = Flow.newGame(); Flow.nextYear(g); Flow.choose(g, 'protect'); ok(g.policy.steel.rate === .25 && g.policy.steel.target === 'all'); });
+test('flow: standoff offers hold or deal; deal clears tariffs and adds a grain bonus', () => { const g = playGame({...DEAL, stopAfter: 3}); ok(g.flags.deal); ok(Sim.avgEastTariff(g.policy) === 0); ok(g.sim.history[2].opts.grainBonus === .1); });
+test('flow: court year locks dials at zero and refunds last year', () => { const g = playGame({...FORT, stopAfter: 4}); ok(Flow.currentEvent(g).id === 'court' && Flow.dialsLocked(g)); Flow.setDial(g, 'steel', .5, 'all'); const r = Flow.nextYear(g); ok(r.policy.steel.rate === 0); near(r.refund, g.sim.history[3].actual.revenue, 1e-9); });
+test('flow: supply chains that moved stay moved', () => { const g = playGame({...DEAL, dials: y => y <= 4 ? pol({electronics:[.25,'east']}) : pol({}), choices:{...DEAL.choices, eastmark:'hold'}}); ok(g.flags.moved.includes('electronics')); ok(g.sim.econ.prod.electronics.eastBase < 0.7); });
+test('flow: a full game is 8 years', () => { const g = playGame(FREE); ok(Flow.isOver(g) && g.sim.history.length === 8); });
+test('flow: newGame after a finished game is fresh', () => { playGame(DEAL); const g = Flow.newGame(); ok(g.year === 0 && !g.flags.deal && g.flags.moved.length === 0 && g.sim.econ.prod.electronics.eastBase === 0.7); });
+test('flow: extremes', () => { const f = Flow.runExtreme('free'), x = Flow.runExtreme('fortress'); ok(f.length === 4 && x.length === 4); ok(x.every(y => y.actual.retal)); ok(f.every(y => y.effect.cost === 0)); });
+test('flow: lessons', () => { const g = playGame({...STEEL, stopAfter: 5}); ok(Flow.lessonFor(g.sim.history[4], g.sim.history[3], g) === 'refunds'); const h = playGame({...FREE, stopAfter: 1}); ok(Flow.lessonFor(h.sim.history[0], null, h) === 'calm'); });
+test('verdict: free trade', () => { const v = Verdict.judge(playGame(FREE)); ok(v.consensus.grade === 'A'); ok(v.panel.strategist.grade === 'D'); ok(v.panel.realist.grade === 'A'); ok(v.panel.labor.reasonKey === 'steelTown'); });
+test('verdict: fortress', () => { const v = Verdict.judge(playGame(FORT)); ok(v.consensus.grade === 'F'); ok(v.panel.freeTrader.grade === 'F'); ok(v.presidentMood === 'proud'); });
+test('verdict: steel protection is a real tradeoff', () => { const s = Verdict.judge(playGame(STEEL)), f = Verdict.judge(playGame(FREE)); ok(s.consensus.grade === 'B', s.consensus.score); ok(s.panel.labor.score > f.panel.labor.score); ok(['A','B'].includes(s.panel.strategist.grade)); });
+test('verdict: leverage that worked', () => { ok(Verdict.judge(playGame(DEAL)).panel.strategist.grade === 'A'); });
+test('verdict: flip-flopping', () => { ok(['D','F'].includes(Verdict.judge(playGame(FLIP)).panel.realist.grade)); });
+
+// ---- content (Task 3) ----
+const C = require('../content.js');
+test('content: every event variant has text and choice labels', () => { const need = {'pitch.main':[], 'surge.main':['protect','decline'], 'eastmark.standoff':['hold','deal'], 'eastmark.warning':[], 'eastmark.calm':[], 'farmaid.hit':['pay','refuse'], 'farmaid.harvest':[], 'court.struck':[], 'court.nothing':[], 'newlaw.moved':[], 'newlaw.none':[], 'election.main':['keep','drop'], 'final.main':[]}; for (const k in need) { const [id, v] = k.split('.'); const e = C.events[id][v]; ok(e && e.title && e.body && e.teach, k); need[k].forEach(c => ok(e.choices[c], k + ' ' + c)); } });
+test('content: every economist reason key has good and bad lines', () => { const keys = {freeTrader:['cost','retal','protection','clean'], strategist:['steelSecure','deal','tooCostly','retal','noIndustry'], labor:['layoffs','steelTown','farm','squeeze','clean'], hawk:['revenue','squeeze','refunds','clean'], realist:['retal','flipflop','messyUnwind','clean']}; for (const a in keys) keys[a].forEach(k => ok(C.economists[a].lines[k].good && C.economists[a].lines[k].bad, a + '.' + k)); });
+test('content: lessons, grades and sources', () => { ['passThrough','domesticFollow','downstream','diversion','retaliation','removal','refunds','surge','calm'].forEach(k => ok(C.lessons[k], k)); 'ABCDF'.split('').forEach(g => ok(C.consensus[g], g)); ok(C.sources.length >= 10 && C.sources.every(s => /^https?:\/\//.test(s.url))); });
+test('content: every image path exists', () => { const fs = require('fs'), path = require('path'); const imgs = JSON.stringify(C).match(/assets\/[a-z-]+\.jpg/g); ok(imgs.length >= 17); imgs.forEach(p => ok(fs.existsSync(path.join(__dirname, '..', p)), p)); });
+test('content: grades are labelled as judgment calls', () => { ok(/judg/i.test(C.gradeNote)); ['consensus','freeTrader','strategist','labor','hawk','realist'].forEach(k => ok(C.howGraded[k], k)); });
+test('content: never names the real president', () => { ok(!/trump/i.test(require('fs').readFileSync(__dirname + '/../content.js', 'utf8'))); });
 
 // ---- run ----
 var failed = 0;
