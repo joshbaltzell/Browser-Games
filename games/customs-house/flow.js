@@ -117,7 +117,7 @@ var Flow = (function () {
     var avg = Sim.avgEastTariff(game.policy);
     var opts = {
       world: (Y >= 2 && Y <= 4) ? { steel: P.SURGE_PRICE } : {},
-      retal: (Y >= 3 && avg >= P.RETAL_TRIGGER) || (Y === 3 && f.warnShot),
+      retal: Y >= 3 && avg >= P.RETAL_TRIGGER, // the year-3 "warning" telegram says Eastmark will not answer yet, so it never fires retaliation on its own
       grainBonus: f.deal ? P.DEAL_GRAIN_BONUS : 0,
       payAid: f.payAid
     };

@@ -10,7 +10,7 @@
     imports: 'Imports {a}% · Eastmark {b}%', price: 'Price', jobs: 'Jobs', costOfLiving: 'Cost of living',
     perYear: '/yr', jobSecurity: 'Job security', sold: 'Grain sold to Eastmark', ofNormal: '{n}% of normal',
     retalStamp: 'Retaliation', tariffPart: 'tariffs: {n}', telegram: 'Telegram', year: 'Year {n}',
-    noTariffs: 'No tariffs this year', cents: '{n}¢', perDollar: 'of every $1 of tariff',
+    noTariffs: 'No tariffs this year', cents: '{n}¢', perDollar: 'of every $1 the tariff cost you',
     peopleTitle: 'The people', revenue: 'Tariff money', aid: 'Farm aid', refunds: 'Refunds', netTreasury: 'Treasury this year',
     lesson: 'What this shows', steel: 'Steel', cars: 'Cars', electronics: 'Electronics', clothing: 'Clothing', farm: 'Farm',
     howGraded: 'How is this graded?', facts: 'By the numbers',
@@ -431,7 +431,7 @@
       [T.fShopper, UI.pct(m.shopperPct, 1)],
       [T.fSteel, UI.jobs(Math.max(0, m.maxSteelJobsSaved) / 1000)],
       m.costPerSteelJob == null ? null : [T.fPerJob, UI.money(m.costPerSteelJob)],
-      [T.fCars, UI.jobs(Math.abs(m.worstCarJobs) / 1000)],
+      [T.fCars, UI.jobs(Math.max(0, -m.worstCarJobs) / 1000)],
       [T.fFarm, UI.pct(m.farmLossMean / P.GRAIN_EXPORT * 100, 0)],
       [T.fTreasury, UI.billions(m.netTreasuryB)]
     ].filter(Boolean);

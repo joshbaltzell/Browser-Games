@@ -36,7 +36,7 @@ module.exports = async (a) => {
   }
   async function checkScreen(name) {
     const r = await ev(`(()=>{
-      const bad=/NaN|Infinity|undefined|-0\\b|\\bnull\\b|Trump/.test(document.body.innerText);
+      const bad=/NaN|Infinity|undefined|-0\\b|\\bnull\\b|Tr[u]mp/.test(document.body.innerText);
       const btns=[...document.querySelectorAll('button,.btn,.chip,.seg,.backlink,.srclist a')].filter(b=>b.offsetParent!==null&&!b.closest('[hidden]'));
       const small=btns.filter(b=>b.getBoundingClientRect().height<43.5).map(b=>(b.className||b.tagName)+':'+Math.round(b.getBoundingClientRect().height)+':'+(b.textContent||'').slice(0,20));
       const d=document.getElementById('dialog'),ov=document.getElementById('overlay');
@@ -140,7 +140,7 @@ module.exports = async (a) => {
   await sleep(300);
   await shot('06-verdict'); await checkScreen('verdict');
   const txt = await ev('document.body.innerText');
-  assert(!/NaN|Infinity|undefined|Trump/.test(txt), 'bad text on the verdict');
+  assert(!/NaN|Infinity|undefined|Tr[u]mp/.test(txt), 'bad text on the verdict');
   assert(/judg/i.test(txt), 'grade note should be on the verdict');
   const toggles = await ev(`document.querySelectorAll('#s-verdict .linkbtn').length`);
   assert(toggles === 6, 'six how-graded toggles, got ' + toggles);
