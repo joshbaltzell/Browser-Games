@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Customs House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Rye&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<noscript><p style="padding:16px">Customs House needs JavaScript.</p></noscript>
+<a class="backlink" href="../../index.html">&larr; Back to games</a>
+<main id="app">
+  <section data-screen="title" id="s-title"></section>
+  <section data-screen="extremes" id="s-extremes" hidden></section>
+  <section data-screen="board" id="s-board" hidden>
+    <div id="board-body"></div>
+    <div class="nextbar"><button class="btn big" id="next-year" type="button">Next Year</button></div>
+  </section>
+  <section data-screen="verdict" id="s-verdict" hidden></section>
+  <section data-screen="sources" id="s-sources" hidden></section>
+</main>
+<div id="overlay" class="overlay" hidden>
+  <div id="dialog" class="dialog" role="dialog" aria-modal="true" tabindex="-1"></div>
+</div>
+<script src="params.js"></script>
+<script src="content.js"></script>
+<script src="sim.js"></script>
+<script src="verdict.js"></script>
+<script src="flow.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

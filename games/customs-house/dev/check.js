@@ -89,6 +89,10 @@ test('content: every image path exists', () => { const fs = require('fs'), path 
 test('content: grades are labelled as judgment calls', () => { ok(/judg/i.test(C.gradeNote)); ['consensus','freeTrader','strategist','labor','hawk','realist'].forEach(k => ok(C.howGraded[k], k)); });
 test('content: never names the real president', () => { ok(!/trump/i.test(require('fs').readFileSync(__dirname + '/../content.js', 'utf8'))); });
 
+// ---- ui (Task 4) ----
+const UI = require('../ui.js');
+test('ui: money formatting', () => { ok(UI.money(1120.4) === '$1,120'); ok(UI.money(-80) === '-$80'); ok(UI.money(-0) === '$0'); ok(UI.money(NaN) === '\u2014'); ok(UI.billions(50.34) === '$50.3B'); ok(UI.jobs(61.3) === '61,300'); ok(UI.fill('a {x} b', {x: 2}) === 'a 2 b'); });
+
 // ---- run ----
 var failed = 0;
 tests.forEach(function (t) {
