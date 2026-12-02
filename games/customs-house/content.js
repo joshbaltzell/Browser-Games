@@ -212,6 +212,8 @@ var CONTENT = (function () {
       court: 'A court. A court! They have struck it down. Incredible. A very unfair decision, but I will survive.',
       newlaw: 'A new law. New rules. I am told it is very complicated, which means it is probably good.',
       election: 'Election year! Keep the tariffs, or drop them. I know what I would do. I always know.',
+      treasury: 'Money! Piles of it. We could give it back to the families, or keep it. Both are beautiful. The second one is more beautiful.',
+      ready: 'The electronics people say they are ready. Ready! Wonderful. But keep the tariffs anyway. For safety. I always say so.',
       final: 'Eight years. Eight beautiful years. Whatever the economists say, I was right. Mostly. Some of it.'
     },
     verdict: {
@@ -307,6 +309,22 @@ var CONTENT = (function () {
         teach: 'Protection is popular where jobs are protected. The cost is spread out, so fewer people notice it.'
       }
     },
+    treasury: {
+      main: {
+        title: 'Telegram: A Pile of Tariff Money',
+        body: 'THE TREASURY HAS COLLECTED A PILE OF TARIFF MONEY. STOP. SEND IT BACK TO FAMILIES AS A REBATE CHECK, OR KEEP IT. STOP.',
+        choices: { rebate: 'Send a rebate check', keep: 'Keep it in the treasury' },
+        teach: 'Tariff money can go back to families as a check. It brings customers back to the shops, but the treasury has less, and the tariff still raised prices.'
+      }
+    },
+    ready: {
+      main: {
+        title: 'Telegram: Is Electronics Ready?',
+        body: 'THE STRATEGIST REPORTS. STOP. THE ELECTRONICS FACTORY HAS LEARNED ENOUGH TO STAND ALONE. STOP. BOTH FACTORY OWNERS ASK YOU TO KEEP THEIR TARIFFS. STOP.',
+        choices: {},
+        teach: 'Owners of protected factories nearly always ask for more time. Only the learning shows when an industry is ready.'
+      }
+    },
     final: {
       main: {
         title: 'Telegram: The Last Year',
@@ -319,7 +337,7 @@ var CONTENT = (function () {
 
   var lessons = {
     passThrough: 'Shoppers paid about 90 cents of every tariff dollar. Foreign sellers absorbed only about {foreignCents} cents.',
-    domesticFollow: 'Home makers raised their prices too, because tariffed rivals cost more. Real washer prices rose 12% in 2018, and untariffed dryers rose too.',
+    domesticFollow: 'Tollandia factories raised their prices too, because tariffed rivals cost more. Real washer prices rose 12% in 2018, and untariffed dryers rose too.',
     downstream: 'Steel tariffs raised car plant costs, and {carJobs} car jobs went with them. Steel gained {steelJobs} jobs, at about {costPerJob} per job.',
     diversion: 'A tariff on one country sent trade to others. Eastmark sold less, but Islevia and Southvale took the sales, and few jobs came home.',
     retaliation: 'Eastmark struck back at our grain. Farmers lost sales first, and aid from the treasury only covered part of it.',
@@ -347,8 +365,8 @@ var CONTENT = (function () {
     barTitle: 'Where the extra you paid went',
     barLabels: {
       treasury: 'To the treasury',
-      homeMakers: 'To home makers (higher prices)',
-      wasted: 'Wasted'
+      homeMakers: 'Tollandia factories (higher prices)',
+      wasted: 'Lost: nobody gets it'
     },
     foreignNote: 'Foreign sellers paid only about 10 cents of every dollar.',
     jobsTitle: 'Jobs compared with no tariffs',
@@ -408,15 +426,29 @@ var CONTENT = (function () {
     { title: 'Section 232 Tariffs on Steel and Aluminum', who: 'Tax Foundation', year: 2024,
       url: 'https://taxfoundation.org/research/all/federal/section-232-tariffs-steel-aluminum-2024/', usedFor: 'Jobs lost in steel-using industries and the cost of steel tariffs.' },
     { title: 'State of Tariffs', who: 'Yale Budget Lab', year: 2026,
-      url: 'https://budgetlab.yale.edu/research/state-tariffs-february-21-2026', usedFor: 'Cost per household, and how it differs between poorer and richer homes.' }
+      url: 'https://budgetlab.yale.edu/research/state-tariffs-february-21-2026', usedFor: 'Cost per household, and how it differs between poorer and richer homes.' },
+    { title: 'State of U.S. Tariffs', who: 'Yale Budget Lab', year: 2026,
+      url: 'https://budgetlab.yale.edu/research/state-us-tariffs-april-2-2026', usedFor: 'The economy ends up about 0.1% smaller for good; manufacturing grows slightly while construction and mining shrink.' },
+    { title: 'Economic Bulletin on tariffs and jobs (December 2025)', who: 'Federal Reserve Bank of Kansas City', year: 2025,
+      url: 'https://www.kansascityfed.org/documents/13574/EconomicBulletin25MatschkeDzholos1212.pdf', usedFor: 'About 19,000 fewer jobs a month, with an uncertain size.' },
+    { title: 'Working Paper 26-08', who: 'Federal Reserve Bank of Richmond', year: 2026,
+      url: 'https://www.richmondfed.org/-/media/RichmondFedOrg/publications/research/working_papers/2026/wp26-08.pdf', usedFor: 'Few big labor-market changes either way in 2025.' },
+    { title: 'The 2025 Tariffs: Short-Run Employment Effects', who: 'Federal Reserve Bank of Chicago', year: 2026,
+      url: 'https://www.chicagofed.org/publications/chicago-fed-insights/2026/2025-tariffs-short-run-employment-effects', usedFor: 'The costs and the protection are both concentrated in manufacturing.' },
+    { title: 'How Much Did Labor Productivity Gains Offset Inflation Impacts of the 2025 Tariffs?', who: 'Federal Reserve Bank of Boston', year: 2026,
+      url: 'https://www.bostonfed.org/publications/current-policy-perspectives/2026/how-much-did-labor-productivity-gains-offset-inflation-impacts-2025-tariffs', usedFor: 'A rise in the average tariff from about 2.5% to about 10% added about half a point of core inflation.' },
+    { title: 'The Smoot-Hawley Trade War', who: 'Irwin (NBER working paper 5509)', year: 1996,
+      url: 'https://www.nber.org/papers/w5509', usedFor: 'The tariff explains about a quarter of the 1930s import collapse.' }
   ];
 
   var glossary = {
     passThrough: 'How much of a tariff shows up in the price. About 90 cents of every dollar reaches the price buyers pay.',
     retaliation: 'When a partner answers your tariff with its own, usually aimed at your farmers.',
     diversion: 'When trade moves to a third country instead of coming home.',
-    wasted: 'Money that buys nothing: buyers pay it, but nobody gains. Sales lost and efforts spent dodging the tariff.',
-    stickyPrices: 'Prices that fall slowly after a tariff ends. Home makers keep some of the rise for a while.'
+    wasted: 'Lost: nobody gets it. Buyers pay it, but nobody gains. Sales lost and effort spent dodging the tariff.',
+    stickyPrices: 'Prices that fall slowly after a tariff ends. Tollandia factories keep some of the rise for a while.',
+    squeeze: 'Money families can no longer spend elsewhere.',
+    youngIndustry: 'A new industry that can learn and get cheaper while a tariff protects it. Economists accept this case more often than any other, but it is rare in mature industries (Juh\u00e1sz 2018).'
   };
 
   var disclaimer = 'Customs House is a simplified model. The numbers are rounded and meant to teach, not predict. They are based on the research listed on the sources page, and real life is messier.';
@@ -437,51 +469,79 @@ var CONTENT = (function () {
     listIntro: 'Five short lessons, one idea each. Then run the whole country in Your Plan.',
     yourPlan: {
       title: 'Your Plan',
-      short: 'Eight years. Every dial. Your call.',
-      coach: 'Set the dials for each year. Watch who pays, then read what the economists say.',
+      short: 'Eight years. Every control. Your call.',
+      coach: 'Set the controls for each year. Watch who pays, then read what the economists say.',
       recapTitle: 'The two extremes, in short',
       recap: 'With a fortress of tariffs, a household paid {cost} a year, and the shopper gave up {shopperPct} of income. Steel jobs: {steelJobs}. Car jobs: {carJobs}. Farm income lost: {farm}. The treasury kept {treasury}. Every number is measured against a Tollandia that never set a tariff.'
     },
     whoPays: {
       title: 'Who Pays?',
       short: 'Put a tariff on clothing and see who pays it.',
-      coach: 'Set the clothing dial to 25%, then press Next Year. Tollbridge says foreigners pay. Check the bar.',
+      coach: 'Drag the clothing slider to 25%, then press Next Year. Tollbridge says foreigners pay. Check the price tag.',
       takeaway: 'About 90 cents of every tariff dollar is paid at home.',
-      takeawayDetail: 'Foreign sellers absorbed only about {foreignCents} cents of each dollar. Shoppers and home makers paid the rest.'
+      takeawayDetail: 'Foreign sellers absorbed only about {foreignCents} cents of each dollar. Shoppers and Tollandia factories paid the rest.',
+      byYear: {
+        1: 'Drag the clothing slider and watch the price tag change. Where does the extra money go?',
+        2: 'New: a family\'s year, and the Diner Owner. Keep the tariff and see what families give up.',
+        3: 'New: a telegram offers a rebate. Choose Rebate or Keep, then watch the diner.'
+      }
     },
     savingMill: {
       title: 'Saving the Mill',
-      short: 'Protect the steel town and count the jobs.',
-      coach: 'Set the steel dial to 25%. Then look at the steel jobs and the car jobs side by side.',
+      short: 'Protect the steel town and count every job.',
+      coach: 'Drag the steel slider to 25%. Then compare the green steel figures with the red ones.',
       takeaway: 'A few protected jobs cost a lot each, and steel users lose more jobs than steel gains.',
-      takeawayDetail: 'Steel gained about {steelJobs} jobs, but car plants lost {carJobs}. Each steel job cost about {costPerJob} a year.'
+      takeawayDetail: 'Steel gained about {steelJobs} jobs. Car plants lost {carJobs} and shops lost {shopJobs}. Each steel job cost families about {costPerJob} a year.',
+      byYear: {
+        1: 'Drag the steel slider to 25%. Green figures are steel jobs. Red figures are car-plant jobs.',
+        2: 'Look at the red shop figures too. Families who pay more for cars and steel spend less in shops.',
+        3: 'Check the price per job. Is each new steel job worth what families pay for it?'
+      }
     },
     oneCountry: {
       title: 'Aim at One Country',
-      short: 'Tax Eastmark alone and watch where the trade goes.',
-      coach: 'Set the electronics dial to 25%, aimed at Eastmark only. Then see who sells the gadgets instead.',
-      takeaway: 'Trade moves to other countries more than it comes home.',
-      takeawayDetail: 'About {otherPct}% of Eastmark\'s lost sales went to other countries. Only {homePct}% came home.'
+      short: 'Tax Eastmark, then everyone, and watch where the trade goes.',
+      coach: 'Drag "Extra on Eastmark" to 25% and press Next Year. Then see which crates change.',
+      takeaway: 'Trade moves to other countries. Bringing it home takes a tariff on everyone, and it costs.',
+      takeawayDetail: 'About {otherPct}% of Eastmark\'s lost sales went to other countries. Tollandia factories gained about {homeJobs} jobs, at about {costPerJob} a year for each.',
+      byYear: {
+        1: 'Only "Extra on Eastmark" is open. Drag it up and watch the crates slide to other countries.',
+        2: '"On all countries" unlocks. Some crates come home, and the price rises more.',
+        3: '"Exempt parts and materials" unlocks. Switch it on and watch Tollandia factories hire.',
+        4: 'Last year. Compare the jobs with what each job costs families.'
+      }
     },
     hitBack: {
       title: 'They Hit Back',
       short: 'Tariffs are set. Eastmark answers where it hurts.',
-      coach: 'The tariffs are already in place this time. Press Next Year, then decide how to face the standoff.',
+      coach: 'The tariffs are already in place this time. Press Next Year, then choose how to face the standoff.',
       takeaway: 'Exporters pay for import tariffs.',
-      takeawayDetail: 'Farmers lost about {farmLossPct}% of their grain income a year. Farm aid cost the treasury ${aidB} billion.'
+      takeawayDetail: 'Farmers lost about {farmLossPct}% of their grain income a year. Farm aid cost the treasury ${aidB} billion.',
+      byYear: {
+        1: 'The tariffs on Eastmark are already in place. Press Next Year and see how it answers.',
+        2: 'Eastmark strikes at the grain. Choose to hold firm or make a deal.',
+        3: 'Farmers ask for aid. Choose whether to pay, and watch the grain.'
+      }
     },
-    takingAway: {
-      title: 'Taking It Away',
-      short: 'A court strikes the tariffs down. Watch the mess.',
-      coach: 'You cannot touch the dials here. Press Next Year and watch what a removal really does.',
-      takeaway: 'Removing a tariff is not a clean undo.',
-      takeawayDetail: 'The treasury took in ${grossB} billion, then had to refund ${refundB} billion, and refunds went to importers. Shop prices fell slowly.'
+    lettingGo: {
+      title: 'Letting Go',
+      short: 'Steel and electronics start protected. Decide when to lift each tariff.',
+      coach: 'Press "Lift the tariff" on a product when you think it can stand on its own. Watch the jobs and the factory.',
+      takeaway: 'A young industry can outgrow its tariff. A grown one just loses the jobs.',
+      takeawayDetail: 'Electronics ended with about {elecJobs} jobs, and its home price sits {homePricePct} compared with no tariff. Steel ended with {steelJobs} jobs.',
+      byYear: {
+        1: 'Both tariffs are on. Both factory owners will ask you to keep them. Watch the electronics factory grow.',
+        2: 'Lifting a tariff is final for this chapter. Steel jobs go at once, and prices stay sticky.',
+        3: 'The Strategist may say electronics is ready. The owners will still ask to keep their tariffs.',
+        4: 'Too long under a tariff and the factory turns lazy. Lift one if you have not yet.',
+        5: 'Last year. See which factories can stand on their own.'
+      }
     }
   };
 
   var promises = {
     title: 'The Promise Ledger',
-    intro: 'President Tollbridge made five promises. Here is each one, checked against your numbers.',
+    intro: 'President Tollbridge made six promises. Here is each one, checked against your numbers.',
     economistsLabel: 'What most economists expect',
     happenedLabel: 'What happened',
     stamps: { kept: 'Kept', partly: 'Partly kept', broken: 'Broken', untried: 'Not tried' },
@@ -498,26 +558,26 @@ var CONTENT = (function () {
       howChecked: 'Kept if foreign sellers pay half or more of the tariff. Here they always absorb about 10%, because that is what the studies found. No plan can keep this promise.'
     },
     jobsBack: {
-      promise: 'The jobs will come roaring back. Roaring! Steel towns will sing.',
-      economists: 'In 2018, 0 of 43 economists surveyed agreed steel tariffs help. Steel-using jobs were lost, at $650k to $900k per protected job.',
+      promise: 'Count every job. Tollandia will have more.',
+      economists: 'Steel gains jobs, but steel-using factories and shops lose more. Studies of the 2018 steel tariffs found $650k to $900k of cost per protected job.',
       happened: {
-        kept: 'Steel gained about {steelJobs} jobs, and car jobs changed by {carJobs}. Each steel job cost about {costPerJob} a year.',
-        partly: 'Steel gained about {steelJobs} jobs, but car jobs changed by {carJobs}. Each steel job cost about {costPerJob} a year.',
-        broken: 'Steel did not gain jobs. Car jobs changed by {carJobs}.',
-        untried: 'You set no steel tariff, so there was nothing to check.'
+        kept: 'Counting every job, Tollandia gained {netJobs}. Steel gained about {steelJobs}, with cars at {carJobs} and shops at {shopJobs}.',
+        partly: 'Counting every job, Tollandia changed by {netJobs}. Steel gained about {steelJobs}, but cars changed by {carJobs} and shops by {shopJobs}. Each steel job cost about {costPerJob} a year.',
+        broken: 'Counting every job, Tollandia changed by {netJobs}. Steel gained about {steelJobs}, but cars changed by {carJobs} and shops by {shopJobs}. Each steel job cost about {costPerJob} a year.',
+        untried: 'You set no tariffs, so there was nothing to count.'
       },
-      howChecked: 'Kept if steel gained over 200 jobs and steel plus car jobs together were not negative. Partly if steel gained but the total was negative. Here the car jobs lost always outweigh the steel jobs gained, at any rate, so the best this chapter gets is Partly kept.'
+      howChecked: 'Kept if all the job changes added up to more than 500 jobs. Partly if they stayed within 500 of zero. Here the car and shop jobs lost outweigh the steel jobs gained at the steel tariffs you can choose, so the model makes this promise Broken.'
     },
     factoriesHome: {
-      promise: 'The factories will come home. Every one! They are packing right now.',
-      economists: 'Trade moved to other countries more than it came home.',
+      promise: 'The factories will come home.',
+      economists: 'Trade moved to other countries more than it came home. Bringing factories back took a broad tariff, and families paid a lot for each job.',
       happened: {
-        kept: 'Of the sales Eastmark lost, {homePct}% moved home and {otherPct}% moved to other countries.',
-        partly: 'Of the sales Eastmark lost, {homePct}% moved home and {otherPct}% moved to other countries.',
-        broken: 'Of the sales Eastmark lost, only {homePct}% moved home. {otherPct}% moved to other countries.',
-        untried: 'You aimed no tariff at Eastmark alone, so there was nothing to check.'
+        kept: 'Tollandia factories gained about {homeJobs} jobs, at about {costPerJob} a year for each. Of Eastmark\'s lost sales, {otherPct}% still went to other countries.',
+        partly: 'Tollandia factories gained about {homeJobs} jobs, but {otherPct}% of Eastmark\'s lost sales went to other countries.',
+        broken: 'Tollandia factories gained only about {homeJobs} jobs. {otherPct}% of Eastmark\'s lost sales went to other countries.',
+        untried: 'You set no tariffs on these goods, so there was nothing to check.'
       },
-      howChecked: 'Kept if half or more of Eastmark\'s lost sales were made at home. Partly if a fifth or more. Here little or none comes home at any rate, so this chapter always breaks the promise.'
+      howChecked: 'Kept if Tollandia factories gained 1,000 jobs or more in the last tariff year. Partly if 250 or more. The model decides this: a tariff on Eastmark alone sends most sales elsewhere, while a tariff on everyone, with parts exempt, can bring jobs home at a high price.'
     },
     theyFold: {
       promise: 'They will fold fast, and farmers will be fine. Eastmark will beg. Fine, fine, fine.',
@@ -530,16 +590,28 @@ var CONTENT = (function () {
       },
       howChecked: 'A deal here means dropping your own tariffs, and Eastmark always answers a 25% tariff. So the best this promise can get is Partly kept.'
     },
+    standAlone: {
+      promise: 'Our factories will stand on their own, stronger than ever.',
+      bluster: 'Give them time and they will not need us. Just keep the tariffs on until I say so.',
+      economists: 'Temporary protection can help a young industry learn (Juhász 2018). It is rare in mature industries, and a factory kept behind a tariff too long loses the gain.',
+      happened: {
+        kept: 'Electronics stands on its own with no tariff and about {elecJobs} jobs. Its home price is {homePricePct} compared with no tariff. Steel changed by {steelJobs} jobs.',
+        partly: 'Electronics is still behind a tariff. It has about {elecJobs} jobs, and they depend on it. Steel changed by {steelJobs} jobs.',
+        broken: 'Electronics did not stand on its own. It has about {elecJobs} jobs, and its home price is {homePricePct} compared with no tariff. Steel changed by {steelJobs} jobs.',
+        untried: 'You never protected electronics, so there was nothing to check.'
+      },
+      howChecked: 'Kept if electronics has no tariff at the end, has grown up, and still holds more than 100 jobs. Partly if its tariff is still on. Anything else is Broken. The model decides this by timing: lift the tariff too early and the factory never grew up, too late and it turned lazy.'
+    },
     treasuryBillions: {
       promise: 'Billions and billions for the treasury. Mountains of money. We will not know where to put it.',
       economists: 'The revenue is real, but it shrinks as buyers cut back. In the court case, refunds went to importers, not shoppers.',
       happened: {
-        kept: 'Tariffs raised ${grossB} billion. After aid and refunds the treasury kept ${netB} billion.',
-        partly: 'Tariffs raised ${grossB} billion. After aid and refunds the treasury kept ${netB} billion. Refunds were ${refundB} billion.',
-        broken: 'Tariffs raised ${grossB} billion, but after aid and refunds the treasury kept only ${netB} billion.',
+        kept: 'Tariffs raised ${grossB} billion. After aid and refunds the treasury kept ${netB} billion. Rebate checks to families: ${rebateB} billion.',
+        partly: 'Tariffs raised ${grossB} billion. After aid and refunds the treasury kept ${netB} billion. Refunds were ${refundB} billion, and rebate checks to families were ${rebateB} billion.',
+        broken: 'Tariffs raised ${grossB} billion, but after aid, refunds and rebates the treasury kept only ${netB} billion.',
         untried: 'You raised no tariff money, so there was nothing to check.'
       },
-      howChecked: 'Kept if the treasury keeps three-quarters or more of what tariffs raise. Partly if a quarter or more. Here the refund takes back about a third of what was raised, so this chapter always lands on Partly kept.'
+      howChecked: 'Kept if the treasury keeps three-quarters or more of what tariffs raise, after aid, refunds and rebates. Partly if a quarter or more. In the model, a plan that keeps its tariff money, even after a court refund and farm aid, lands on Kept. Sending the money back to families every year as a rebate leaves the treasury with less than nothing, which is Broken.'
     }
   };
 
@@ -561,10 +633,38 @@ var CONTENT = (function () {
     courtLocked: 'The court has struck down the tariffs. Watch what happens next.'
   };
 
+  var pictures = {
+    tag: { title: 'The price tag', wasNow: 'Was {was}. Now {now}.', treasury: 'To the treasury', factories: 'To Tollandia factories', lost: 'Lost: nobody gets it', foreign: 'Eastmark paid this', none: 'No tariff on this.' },
+    figures: { title: 'Jobs', unit: 'Each figure is {n} jobs.', crowd: 'Each crowd is {n} jobs.', gained: 'Jobs gained', lost: 'Jobs lost', none: 'No jobs gained or lost.',
+      perJob: 'Each new job costs families {n} a year.',
+      rows: { steel: 'Steel', cars: 'Car plants', electronics: 'Electronics', clothing: 'Clothing', farm: 'Farms', shop: 'Shops and services' } },
+    crates: { title: 'Of every 20 bought', east: 'From Eastmark', other: 'From other countries', home: 'Made in Tollandia', fewer: '{n} fewer bought' },
+    sentence: { none: 'No noticeable change.', cost: 'A family pays {n} more a year for {product}.', jobsUp: 'About {n} more people work in {product}.', jobsDown: 'About {n} fewer people work in {product}.',
+      moved: 'Eastmark sells less; other countries sell most of the difference.', forecast: 'The advisers\' forecast, if nothing else changes.' },
+    items: { steel: 'a ton of steel', cars: 'a family car', electronics: 'a radio', clothing: 'a shirt' }
+  };
+
+  var people = {
+    diner: { name: 'The Diner Owner', role: 'Runs the diner on Main Street', image: 'assets/house-diner.jpg',
+      blurb: 'When families have less to spend, the lunch crowd thins first.',
+      customers: 'Customers spend {n} less per family', back: 'Customers are back', jobs: 'Shop and service jobs {n}',
+      statuses: { 'Steady': 'Busy lunch, full till.', 'Quieter': 'A few empty seats at lunch.', 'Slow': 'Half the booths sit empty.', 'Empty tables': 'The owner is thinking about closing early.' } },
+    envelope: { title: 'A family\'s year', tariff: 'Tariffs', rebate: 'Rebate check', rest: 'Everything else', net: '{n} a year after the rebate',
+      scale: 'Small for the whole country ({pct}). Big for some families.' },
+    economy: { title: 'The whole economy', counted: 'Counted directly: {pct}', assumed: 'Assumed slowdown: {pct}', total: 'Together: {pct}', how: 'How is this counted?',
+      note: 'Counted directly adds up what foreign sellers paid, minus what was lost, minus lost farm sales, and most plans come out about even or slightly ahead. The assumed slowdown is the game\'s own assumption: studies of past tariffs find economies end up slightly smaller (Yale Budget Lab; Furceri and others), but none gives this number, and one study of the 2025 tariffs puts the total anywhere from \u22120.13% to +0.10%. So in this game the minus sign comes from the assumption, not from the counting.' }
+  };
+
+  var controls = { allCountries: 'On all countries', extraEast: 'Extra on Eastmark', pays: 'Eastmark pays {e} \u00b7 Others pay {o}', copyAll: 'Copy to all products',
+    exempt: 'Exempt parts and materials', exemptNote: 'Tollandia factories\' imported parts are not taxed.', treasury: 'Tariff money', rebate: 'Rebate to families', keep: 'Keep',
+    lift: 'Lift the {product} tariff', lifted: 'Lifted in year {n}', lockedYear: 'Set for this year' };
+
+  var young = { young: 'Young', grown: 'Grown up', lazy: 'Grown lazy', note: 'Young industries can learn under protection (Juh\u00e1sz 2018). It is rare in mature ones.' };
+
   var promiseSourceNote = 'The president\'s promises echo common arguments made for tariffs in 2018 and 2025. The stamps are the game\'s own checks against its model.';
 
   return {
-    chapters: chapters, promises: promises, clarity: clarity, promiseSourceNote: promiseSourceNote,
+    chapters: chapters, promises: promises, pictures: pictures, people: people, controls: controls, young: young, clarity: clarity, promiseSourceNote: promiseSourceNote,
     title: title, tagline: tagline, country: country, partners: partners,
     products: products, grain: grain, households: households, economists: economists,
     consensus: consensus, president: president, events: events, lessons: lessons,

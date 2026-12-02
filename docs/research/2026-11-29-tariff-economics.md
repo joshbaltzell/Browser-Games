@@ -233,3 +233,41 @@ Direct evidence is thin. Be honest about this in the game.
 - Whether CIT ruled against Section 122 tariffs (May 2026): unconfirmed.
 - Armington ranges (my general knowledge), steel downstream:upstream job ratio, China shock "2.0-2.4M jobs".
 - Any post-rollback price data (Nov 2025 food exemptions, Feb 2026 IEEPA ruling): none found.
+
+## Whole-economy effects (added 2026-12-02)
+
+- **Yale Budget Lab, April 2026:**
+  - The US economy ends up about **0.1% smaller for good** (about $30B a year), and 0.16% if Section 122 is extended.
+  - Unemployment rises 0.04–0.16 points.
+  - Manufacturing grows slightly, while construction (−2.5%) and mining (−1.0%) shrink more.
+  - Source: https://budgetlab.yale.edu/research/state-us-tariffs-april-2-2026
+- **Furceri, Hannan, Ostry & Rose (2022), 151 countries:** tariff rises are followed by lasting drops in output and productivity, and higher unemployment and inequality. (From search summaries; verify before quoting numbers.)
+- **Kansas City Fed (Dec 2025):** about 19,000 fewer jobs a month, with an uncertain size. https://www.kansascityfed.org/documents/13574/EconomicBulletin25MatschkeDzholos1212.pdf
+- **Richmond Fed WP 26-08:** few big labor-market changes either way in 2025. https://www.richmondfed.org/-/media/RichmondFedOrg/publications/research/working_papers/2026/wp26-08.pdf
+- **Chicago Fed (Aug 2026):** the costs and the protection are both concentrated in manufacturing. https://www.chicagofed.org/publications/chicago-fed-insights/2026/2025-tariffs-short-run-employment-effects
+- **Boston Fed (2026):** the average tariff rose from about 2.5% to about 10%, adding about +0.5 points of core inflation after productivity offsets. https://www.bostonfed.org/publications/current-policy-perspectives/2026/how-much-did-labor-productivity-gains-offset-inflation-impacts-2025-tariffs
+- **Smoot-Hawley:** the tariff explains about a quarter of the 40% import collapse (Irwin, NBER w5509), or 27% with a welfare loss of about 0.2% of GDP (Mitchener & Pedemonte 2026). Retaliation deepened it (NBER w28616).
+- **Flaaen, Hortaçsu & Tintelnot (washers):** the home competitor raised prices and hired, at about $815k per job net of tariff revenue.
+- **Juhász 2018 (Napoleonic blockade):** temporary protection let a young industry modernize. It is rare in mature industries.
+- **KITE (Kiel Institute), https://kite-model.org/:** inspiration only. Its code is GPL-3 and its data is GTAP-based, and neither is used.
+
+### New PARAMS and what each leans on
+
+Sources are the `// source:` comments in `games/customs-house/params.js`. "Not in research file; verify" marks a citation that is not in the list above.
+
+| Param | Value | Source comment | Check |
+|---|---|---|---|
+| LEARN_DELAY | 1 | Design parameter; infant-industry case, Juhász 2018 | In research file |
+| LEARN_RATE | 0.01 | Design parameter; Lane 2020 survey of industrial policy, Juhász 2018 | Lane 2020: not in research file; verify |
+| LEARN_CAP | 0.04 | Design parameter; Lane 2020, Juhász 2018 | Lane 2020: not in research file; verify |
+| GROWN_AT | 0.03 | Design parameter; Juhász 2018 | In research file |
+| LAZY_AFTER | 5 | Design parameter; Lane 2020 on industries that never graduate | Lane 2020: not in research file; verify |
+| REST_JOB_SHARE | 0.3 | Design parameter; Autor-Dorn-Hanson local demand effects, Yale Budget Lab 2026 | Autor-Dorn-Hanson: not in research file; verify (Autor, Beck, Dorn, Hanson 2024 is on the sources page). Yale: in research file |
+| SPEND_PER_JOB | 150000 | Design scale; round figure for US consumer spending per retail and service job | No source; round figure |
+| ADJUST | 0.4 | Design parameter; Furceri et al 2022 impulse responses | Furceri: in research file, verify before quoting numbers |
+| DRAG | 0.2 | Assumption, tuned to Yale Budget Lab April 2026 and Furceri et al. 2022; no study gives this number | In research file; it is an assumption |
+| ITEMS | steel 900, cars 30000, electronics 60, clothing 20 | Design scale; round prices | No source; round figures |
+| FIGURE_UNIT | 250 | Design scale | None |
+| FIGURE_MAX | 40 | Design scale | None |
+| CROWD_UNIT | 2500 | Design scale | None |
+| CRATES | 20 | Design scale | None |
