@@ -493,7 +493,7 @@ var CONTENT = (function () {
         kept: 'Foreign sellers paid {foreignCents} cents of each tariff dollar. The promise held.',
         partly: 'Foreign sellers paid {foreignCents} cents of each tariff dollar. Some of it, not all.',
         broken: 'Foreign sellers paid only {foreignCents} cents of each tariff dollar. Buyers at home paid the rest.',
-        untried: 'You set no tariff on clothing, so there was nothing to check.'
+        untried: 'You set no tariffs, so there was nothing to check.'
       },
       howChecked: 'Kept if foreign sellers pay half or more of the tariff. Here they always absorb about 10%, because that is what the studies found. No plan can keep this promise.'
     },
@@ -506,7 +506,7 @@ var CONTENT = (function () {
         broken: 'Steel did not gain jobs. Car jobs changed by {carJobs}.',
         untried: 'You set no steel tariff, so there was nothing to check.'
       },
-      howChecked: 'Kept if steel gained over 200 jobs and steel plus car jobs together were not negative. Partly if steel gained but the total was negative. It depends on your choices.'
+      howChecked: 'Kept if steel gained over 200 jobs and steel plus car jobs together were not negative. Partly if steel gained but the total was negative. Here the car jobs lost always outweigh the steel jobs gained, at any rate, so the best this chapter gets is Partly kept.'
     },
     factoriesHome: {
       promise: 'The factories will come home. Every one! They are packing right now.',
@@ -517,7 +517,7 @@ var CONTENT = (function () {
         broken: 'Of the sales Eastmark lost, only {homePct}% moved home. {otherPct}% moved to other countries.',
         untried: 'You aimed no tariff at Eastmark alone, so there was nothing to check.'
       },
-      howChecked: 'Kept if half or more of Eastmark\'s lost sales were made at home. Partly if a fifth or more. It depends on your choices.'
+      howChecked: 'Kept if half or more of Eastmark\'s lost sales were made at home. Partly if a fifth or more. Here little or none comes home at any rate, so this chapter always breaks the promise.'
     },
     theyFold: {
       promise: 'They will fold fast, and farmers will be fine. Eastmark will beg. Fine, fine, fine.',
@@ -539,7 +539,7 @@ var CONTENT = (function () {
         broken: 'Tariffs raised ${grossB} billion, but after aid and refunds the treasury kept only ${netB} billion.',
         untried: 'You raised no tariff money, so there was nothing to check.'
       },
-      howChecked: 'Kept if the treasury keeps three-quarters or more of what tariffs raise. Partly if a quarter or more. It depends on your choices.'
+      howChecked: 'Kept if the treasury keeps three-quarters or more of what tariffs raise. Partly if a quarter or more. Here the refund takes back about a third of what was raised, so this chapter always lands on Partly kept.'
     }
   };
 
