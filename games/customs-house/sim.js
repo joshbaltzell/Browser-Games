@@ -3,22 +3,34 @@ var Sim = (function () {
   var P = (typeof PARAMS !== 'undefined') ? PARAMS : require('./params.js');
   var KEYS = P.PRODUCT_KEYS;
 
+  // Accepts {base, extra} or the legacy {rate, target}; always returns all four fields.
+  function norm(p) {
+    p = p || {};
+    var base, extra;
+    if (p.base != null || p.extra != null) {
+      base = p.base || 0; extra = p.extra || 0;
+      return { base: base, extra: extra, rate: base + extra, target: extra > 0 ? 'east' : (base > 0 ? 'all' : (p.target || 'east')) };
+    }
+    var r = p.rate || 0, t = p.target === 'all' ? 'all' : 'east';
+    return { base: t === 'all' ? r : 0, extra: t === 'all' ? 0 : r, rate: r, target: t };
+  }
+
   function zeroPolicy() {
     var p = {};
-    KEYS.forEach(function (k) { p[k] = { rate: 0, target: 'east' }; });
+    KEYS.forEach(function (k) { p[k] = norm({ base: 0, extra: 0 }); });
     return p;
   }
 
   function newEcon() {
-    var e = { prod: {}, retalYears: 0, grainLost: 0 };
+    var e = { prod: {}, retalYears: 0, grainLost: 0, absorbed: 0 };
     KEYS.forEach(function (k) {
-      e.prod[k] = { rate: 0, target: 'east', years: 0, D: 0, jobs: P.PRODUCTS[k].jobs, eastBase: P.PRODUCTS[k].east };
+      e.prod[k] = { base: 0, extra: 0, learn: 0, protYears: 0, grown: false, lazy: false, rate: 0, target: 'east', years: 0, D: 0, jobs: P.PRODUCTS[k].jobs, eastBase: P.PRODUCTS[k].east };
     });
     return e;
   }
 
   function create() {
-    return { year: 0, econ: newEcon(), shadow: newEcon(), history: [], totals: { revenueB: 0, aidB: 0, refundB: 0 } };
+    return { year: 0, econ: newEcon(), shadow: newEcon(), history: [], totals: { revenueB: 0, aidB: 0, refundB: 0, rebateB: 0 } };
   }
 
   function ces(ws, ps, s) {
@@ -38,11 +50,11 @@ var Sim = (function () {
     var out = { prod: {}, cost: 0, revenue: 0, foreign: 0, domExtra: 0, wasted: 0 };
     var steelPc = 1;
     KEYS.forEach(function (key) {
-      var b = P.PRODUCTS[key], st = econ.prod[key], pol = policy[key] || { rate: 0, target: 'east' };
-      if (pol.rate !== st.rate || pol.target !== st.target) st.years = 0;
-      st.rate = pol.rate; st.target = pol.target; st.years += 1;
+      var b = P.PRODUCTS[key], st = econ.prod[key], pol = norm(policy[key]);
+      if (pol.base !== st.base || pol.extra !== st.extra || pol.target !== st.target) st.years = 0;
+      st.base = pol.base; st.extra = pol.extra; st.rate = pol.rate; st.target = pol.target; st.years += 1;
       var w = (opts.world && opts.world[key] != null) ? opts.world[key] : 1;
-      var tE = st.rate, tO = st.target === 'all' ? st.rate : 0;
+      var tE = st.base + st.extra, tO = st.base;
       var PE = w * (1 + P.PASS_THROUGH * tE), PO = w * (1 + P.PASS_THROUGH * tO);
       var sigma = (P.SIGMA_SR + (P.SIGMA_LR - P.SIGMA_SR) * Math.min(1, (st.years - 1) / (P.SIGMA_YEARS - 1))) * b.sm;
       var sigF = sigma * P.SIGMA_FOREIGN;
@@ -53,7 +65,17 @@ var Sim = (function () {
       var Dstar = P.DOM_FOLLOW * (PM - 1);
       if (Dstar >= st.D) st.D += (Dstar - st.D) * P.RISE;
       else st.D = Dstar + (st.D - Dstar) * P.STICKY;
-      var PD = 1 + st.D + b.parts * (PM - 1);
+      if (b.young) {
+        if (tE > 0 || tO > 0) {
+          st.protYears += 1;
+          if (st.protYears > P.LAZY_AFTER) { st.lazy = true; st.learn = Math.max(0, st.learn - P.LEARN_RATE); }
+          else if (st.protYears > P.LEARN_DELAY) st.learn = Math.min(P.LEARN_CAP, st.learn + P.LEARN_RATE);
+        } else {
+          if (st.protYears > 0 && !st.grown) { st.grown = st.learn >= P.GROWN_AT - 1e-9 && !st.lazy; st.protYears = 0; }
+          if (!st.grown) { st.learn *= 0.5; if (st.learn < 0.001) st.learn = 0; }
+        }
+      }
+      var PD = 1 + st.D + (opts.exemptParts ? 0 : b.parts * (PM - 1)) - st.learn;
       if (key === 'cars') PD += P.STEEL_IN_CARS * (steelPc - 1);
       var wD = b.dom, wM = 1 - b.dom;
       var dD = wD * Math.pow(PD, -sigma), dM = wM * Math.pow(PM, -sigma);
@@ -71,7 +93,7 @@ var Sim = (function () {
       var domExtra = b.spend * (PD - 1) * qD;
       var wasted = 0.5 * b.spend * w * P.PASS_THROUGH * (tE * Math.max(0, wM * wE - qE) + tO * Math.max(0, wM * wO - qO));
       out.prod[key] = { PE: PE, PO: PO, PM: PM, PD: PD, Pc: Pc, shD: shD, shE: shE, qD: qD, qE: qE, qO: qO,
-        jobs: st.jobs, cost: cost, revenue: revenue, foreign: foreign, domExtra: domExtra, wasted: wasted };
+        learn: st.learn, grown: st.grown, lazy: st.lazy, jobs: st.jobs, cost: cost, revenue: revenue, foreign: foreign, domExtra: domExtra, wasted: wasted };
       out.cost += cost; out.revenue += revenue; out.foreign += foreign; out.domExtra += domExtra; out.wasted += wasted;
     });
     if (opts.retal) {
@@ -94,7 +116,7 @@ var Sim = (function () {
 
   function avgEastTariff(policy) {
     var s = 0;
-    KEYS.forEach(function (k) { s += policy[k].rate; });
+    KEYS.forEach(function (k) { s += norm(policy[k]).rate; });
     return s / KEYS.length;
   }
 
@@ -113,8 +135,24 @@ var Sim = (function () {
     return costPct < 2 ? 'Comfortable' : costPct < 4 ? 'Tight' : costPct < 7 ? 'Squeezed' : 'Struggling';
   }
 
+  function dinerStatus(squeeze) {
+    return squeeze < 50 ? 'Steady' : squeeze < 500 ? 'Quieter' : squeeze < 1500 ? 'Slow' : 'Empty tables';
+  }
+
+  // Deep copy that can be stepped without touching the original; keeps only the last history entry.
+  function fork(state) {
+    var last = state.history.length ? state.history[state.history.length - 1] : null;
+    return {
+      year: state.year, econ: JSON.parse(JSON.stringify(state.econ)), shadow: JSON.parse(JSON.stringify(state.shadow)),
+      history: last ? [last] : [], totals: JSON.parse(JSON.stringify(state.totals))
+    };
+  }
+
   function step(state, policy, opts) {
     opts = opts || {};
+    var np = {};
+    KEYS.forEach(function (k) { np[k] = norm(policy[k]); });
+    policy = np; // reports always carry {base, extra, rate, target}
     var actual = stepEconomy(state.econ, policy, opts);
     var noTariff = stepEconomy(state.shadow, zeroPolicy(), { world: opts.world });
     var prev = state.history.length ? state.history[state.history.length - 1] : null;
@@ -155,9 +193,28 @@ var Sim = (function () {
       households[hk] = { income: income, cost: cost, tariffPart: tariffPart, costPct: costPct, jobRatio: jobRatio, status: st };
     });
 
+    var returned = opts.rebate ? Math.max(0, actual.revenue - aid - refund) : 0;
+    var squeeze = Math.max(0, effect.cost - returned - bar.homeMakers) + Math.max(0, effect.farmLoss - aid);
+    var gap = squeeze - state.econ.absorbed;
+    var shopJobs = -gap * P.HOUSEHOLDS * P.REST_JOB_SHARE / P.SPEND_PER_JOB / 1000;
+    state.econ.absorbed += gap * P.ADJUST;
+    var gparts = { foreign: actual.foreign, lost: -actual.wasted, drag: -P.DRAG * Math.max(0, effect.cost), farm: -Math.max(0, effect.farmLoss) };
+    var economy = {
+      pulled: effect.cost, returned: returned, homeKept: bar.homeMakers, squeeze: squeeze, shopJobs: shopJobs,
+      gdpPct: 100 * (gparts.foreign + gparts.lost + gparts.drag + gparts.farm) / P.AVG_INCOME,
+      directPct: 100 * (gparts.foreign + gparts.lost + gparts.farm) / P.AVG_INCOME,
+      assumedPct: 100 * gparts.drag / P.AVG_INCOME,
+      parts: gparts, dinerStatus: dinerStatus(squeeze)
+    };
+    var pricePerJob = {};
+    KEYS.forEach(function (k) {
+      pricePerJob[k] = effect.jobs[k] > 0.2 ? (effect.prodCost[k] - P.PASS_THROUGH * actual.prod[k].revenue) * P.HOUSEHOLDS / (effect.jobs[k] * 1000) : null;
+    });
+
     var f = P.HOUSEHOLDS / 1e9;
-    var money = { revenueB: actual.revenue * f, aidB: aid * f, refundB: refund * f };
-    money.netB = money.revenueB - money.aidB - money.refundB;
+    var money = { revenueB: actual.revenue * f, aidB: aid * f, refundB: refund * f, rebateB: returned * f };
+    money.netB = money.revenueB - money.aidB - money.refundB - money.rebateB;
+    state.totals.rebateB += money.rebateB;
     state.totals.revenueB += money.revenueB;
     state.totals.aidB += money.aidB;
     state.totals.refundB += money.refundB;
@@ -165,7 +222,7 @@ var Sim = (function () {
     state.year += 1;
     var rep = {
       year: state.year, policy: policy, opts: opts, actual: actual, noTariff: noTariff, effect: effect, bar: bar,
-      aid: aid, refund: refund, households: households, money: money,
+      aid: aid, refund: refund, households: households, money: money, economy: economy, pricePerJob: pricePerJob,
       costPerSteelJob: effect.jobs.steel > 0.2 ? effect.prodCost.steel * P.HOUSEHOLDS / (effect.jobs.steel * 1000) : null
     };
     state.history.push(rep);
@@ -173,7 +230,7 @@ var Sim = (function () {
   }
 
   return {
-    zeroPolicy: zeroPolicy, create: create, step: step, avgEastTariff: avgEastTariff, lockDiversion: lockDiversion,
+    norm: norm, dinerStatus: dinerStatus, fork: fork, zeroPolicy: zeroPolicy, create: create, step: step, avgEastTariff: avgEastTariff, lockDiversion: lockDiversion,
     status: status, budgetStatus: budgetStatus, _stepEconomy: stepEconomy
   };
 })();

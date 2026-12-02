@@ -27,7 +27,7 @@ var Flow = (function () {
     var policy = Sim.zeroPolicy();
     return {
       sim: sim, year: 0, policy: policy,
-      flags: { lobby: null, retalHold: false, warnShot: false, deal: false, standoff: false, payAid: false, courtStruck: false, moved: [] },
+      flags: { lobby: null, retalHold: false, warnShot: false, deal: false, standoff: false, payAid: false, courtStruck: false, exemptParts: false, rebate: false, moved: [] },
       changes: 0, prevKey: null,
       startPolicy: clonePolicy(policy), // policy as it stood when the current year began (stable event variants)
       chosenYear: 0
@@ -66,7 +66,43 @@ var Flow = (function () {
 
   function setDial(game, key, rate, target) {
     if (dialsLocked(game) || !game.policy[key]) return;
-    game.policy[key] = { rate: rate, target: target === 'all' ? 'all' : 'east' };
+    game.policy[key] = Sim.norm({ rate: rate, target: target === 'all' ? 'all' : 'east' });
+  }
+
+  function snap(x) { return Math.min(1, Math.max(0, Math.round(x / 0.05) * 0.05)); }
+
+  function setRates(game, key, base, extra) {
+    if (dialsLocked(game) || !game.policy[key]) return;
+    var b = snap(base), e = snap(extra);
+    game.policy[key] = Sim.norm({ base: b, extra: e, target: game.policy[key].target });
+  }
+
+  function setExempt(game, on) {
+    if (dialsLocked(game)) return;
+    game.flags.exemptParts = !!on;
+  }
+
+  function setTreasury(game, mode) {
+    if (dialsLocked(game)) return;
+    game.flags.rebate = mode === 'rebate';
+  }
+
+  function copyBaseToAll(game, key) {
+    if (!game.policy[key]) return;
+    var b = game.policy[key].base;
+    KEYS.forEach(function (k) {
+      var e = game.policy[k].extra;
+      game.policy[k] = Sim.norm({ base: b, extra: e, target: game.policy[k].target });
+    });
+  }
+
+  // The advisers' forecast, if nothing else changes: this year's policy and flags on a copy of the sim,
+  // no retaliation, no refund, no world events. A locked court year forecasts the zero policy.
+  function forecast(game) {
+    var policy = dialsLocked(game) ? Sim.zeroPolicy() : clonePolicy(game.policy);
+    var opts = Rules.stepOpts({ policy: policy, flags: game.flags, retalEligible: false, refund: 0, world: {} });
+    opts.retal = false;
+    return Sim.step(Sim.fork(game.sim), policy, opts);
   }
 
   function choose(game, choiceId) {
@@ -125,7 +161,7 @@ var Flow = (function () {
 
   return {
     EXTREMES: EXTREMES, runExtreme: runExtreme, newGame: newGame, currentEvent: currentEvent, choose: choose,
-    setDial: setDial, dialsLocked: dialsLocked, nextYear: nextYear, isOver: isOver, movedProducts: movedProducts,
+    setDial: setDial, setRates: setRates, setExempt: setExempt, setTreasury: setTreasury, copyBaseToAll: copyBaseToAll, forecast: forecast, dialsLocked: dialsLocked, nextYear: nextYear, isOver: isOver, movedProducts: movedProducts,
     lessonFor: lessonFor
   };
 })();

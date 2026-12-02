@@ -6,13 +6,13 @@ var Rules = (function () {
 
   function clonePolicy(p) {
     var o = {};
-    KEYS.forEach(function (k) { o[k] = { rate: p[k].rate, target: p[k].target }; });
+    KEYS.forEach(function (k) { o[k] = Sim.norm(p[k]); });
     return o;
   }
 
   // Sets every rate to 0 and keeps the targets (mutates).
   function zeroRates(policy) {
-    KEYS.forEach(function (k) { policy[k] = { rate: 0, target: policy[k].target }; });
+    KEYS.forEach(function (k) { policy[k] = Sim.norm({ base: 0, extra: 0, target: policy[k].target }); });
   }
 
   function retaliates(policy, eligible) {
@@ -22,13 +22,16 @@ var Rules = (function () {
   // Mutates policy and flags.
   function applyChoice(policy, flags, eventId, choiceId) {
     if (eventId === 'surge') {
-      if (choiceId === 'protect') { policy.steel = { rate: 0.25, target: 'all' }; flags.lobby = 'accepted'; }
+      if (choiceId === 'protect') { policy.steel = Sim.norm({ rate: 0.25, target: 'all' }); flags.lobby = 'accepted'; }
       else if (choiceId === 'decline') flags.lobby = 'declined';
     } else if (eventId === 'eastmark') {
       if (choiceId === 'hold') flags.retalHold = true;
       else if (choiceId === 'deal') { zeroRates(policy); flags.deal = true; }
     } else if (eventId === 'farmaid') {
       if (choiceId === 'pay') flags.payAid = true;
+    } else if (eventId === 'treasury') {
+      if (choiceId === 'rebate') flags.rebate = true;
+      else if (choiceId === 'keep') flags.rebate = false;
     } else if (eventId === 'election') {
       if (choiceId === 'drop') zeroRates(policy);
     }
@@ -39,7 +42,9 @@ var Rules = (function () {
       world: a.world || {},
       retal: retaliates(a.policy, a.retalEligible),
       grainBonus: a.flags.deal ? P.DEAL_GRAIN_BONUS : 0,
-      payAid: !!a.flags.payAid
+      payAid: !!a.flags.payAid,
+      exemptParts: !!a.flags.exemptParts,
+      rebate: !!a.flags.rebate
     };
     if (a.refund > 0) opts.refund = a.refund;
     return opts;

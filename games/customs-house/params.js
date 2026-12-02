@@ -51,6 +51,35 @@ var PARAMS = (function () {
     // source: design parameter, grain sales bonus from a trade deal (reverse of retaliation losses, ERS)
     DEAL_GRAIN_BONUS: 0.10,
 
+    // source: design parameter, protected years before a young industry starts learning (infant-industry case; Juhasz 2018 on temporary protection that is conditional and time-limited)
+    LEARN_DELAY: 1,
+    // source: design parameter, fall in home costs per protected year while learning (learning-by-doing estimates, Lane 2020 survey of industrial policy; Juhasz 2018)
+    LEARN_RATE: 0.01,
+    // source: design parameter, largest total fall in home costs from learning (Lane 2020; Juhasz 2018)
+    LEARN_CAP: 0.04,
+    // source: design parameter, learning needed to stand alone once protection ends (Juhasz 2018: protection that ends on time lets the industry grow up)
+    GROWN_AT: 0.03,
+    // source: design parameter, protected years after which the industry turns lazy (long protection erodes the learning; Lane 2020 on industries that never graduate)
+    LAZY_AFTER: 5,
+    // source: design parameter, share of a spending squeeze that shows up as lost shop and service jobs in the first year (Autor-Dorn-Hanson local demand effects; Yale Budget Lab 2026)
+    REST_JOB_SHARE: 0.3,
+    // source: design scale, dollars of household spending per shop or service job (US consumer spending per retail and service job, round figure)
+    SPEND_PER_JOB: 150000,
+    // source: design parameter, share of the remaining squeeze the economy absorbs each year (adjustment over a few years; Furceri et al 2022 impulse responses)
+    ADJUST: 0.4,
+    // source: assumption, tuned to Yale Budget Lab April 2026 and Furceri et al. 2022; no study gives this number. The "slower economy" loss per dollar of tariff cost; chosen so a broad 10-12.5% tariff lands near -0.1% to -0.4% of output
+    DRAG: 0.2, // an assumption, not a measured number
+    // source: design scale, signature item prices for the price tag (round figures: a ton of steel, a car, a gadget bundle, a shirt)
+    ITEMS: { steel: { price: 900 }, cars: { price: 30000 }, electronics: { price: 60 }, clothing: { price: 20 } },
+    // source: design scale, jobs per figure in the job pictures
+    FIGURE_UNIT: 250,
+    // source: design scale, above this many figures the picture switches to crowd icons
+    FIGURE_MAX: 40,
+    // source: design scale, jobs per crowd icon
+    CROWD_UNIT: 2500,
+    // source: design scale, crates per product in the supply-chain picture
+    CRATES: 20,
+
     // spend: $ per average household per year; dom: home-made share of spending; east: Eastmark share of imports;
     // jobs: thousands; sm: substitution multiplier; parts: imported-input share of home makers' costs
     PRODUCTS: {
@@ -59,7 +88,7 @@ var PARAMS = (function () {
       // source: ~400k jobs is the downstream pool (design ratio to steel); elasticity ~1 for cars (research section 10)
       cars: { spend: 4000, dom: 0.55, east: 0.10, jobs: 400, sm: 1.0, parts: 0.30 },
       // source: mostly imported, small domestic industry (design); elasticity ~1 for electronics; Eastmark main supplier, trade diversion 30-70%
-      electronics: { spend: 3500, dom: 0.10, east: 0.70, jobs: 20, sm: 1.0, parts: 0.50 },
+      electronics: { spend: 3500, dom: 0.10, east: 0.70, jobs: 20, sm: 1.0, parts: 0.50, young: true },
       // source: mostly imported, tiny domestic industry (design); Eastmark main supplier, trade diversion 30-70%
       clothing: { spend: 3500, dom: 0.05, east: 0.60, jobs: 15, sm: 1.0, parts: 0.40 }
     },
