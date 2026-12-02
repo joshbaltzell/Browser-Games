@@ -87,7 +87,7 @@
 | REST_JOB_SHARE | 0.3 | Share of a spending squeeze that shows up as lost shop and service jobs in the first year |
 | SPEND_PER_JOB | 150000 | Dollars of household spending per shop or service job |
 | ADJUST | 0.4 | Share of the remaining squeeze the economy absorbs each year |
-| DRAG | 0.2 | Whole-economy efficiency loss per dollar of tariff cost (Furceri et al.; Yale Budget Lab) |
+| DRAG | 0.2 | **An assumption, not a measured number.** The "slower economy" loss per dollar of tariff cost. It was chosen so that a broad 10–12.5% tariff lands in the Yale Budget Lab's range (about −0.1% to −0.4%). Its `// source:` comment must say so: "assumption, tuned to Yale Budget Lab April 2026 and Furceri et al. 2022; no study gives this number" |
 | ITEMS | `{steel:{price:900}, cars:{price:30000}, electronics:{price:60}, clothing:{price:20}}` | Signature item prices for the price tag |
 | FIGURE_UNIT | 250 | Jobs per figure |
 | FIGURE_MAX | 40 | Above this many figures, switch to crowd icons |
@@ -117,6 +117,7 @@ Also set `PRODUCTS.electronics.young = true`.
   - `squeeze = max(0, effect.cost - returned - bar.homeMakers) + max(0, effect.farmLoss - aid)`
   - `gap = squeeze - econ.absorbed`; `shopJobs = -gap * HOUSEHOLDS * REST_JOB_SHARE / SPEND_PER_JOB / 1000`; then `econ.absorbed += gap * ADJUST`. `absorbed` starts at 0 on a new econ.
   - `parts = {foreign: actual.foreign, lost: -actual.wasted, drag: -DRAG * max(0, effect.cost), farm: -max(0, effect.farmLoss)}`; `gdpPct = 100 * (sum of parts) / AVG_INCOME`
+  - `directPct = 100 * (parts.foreign + parts.lost + parts.farm) / AVG_INCOME`. This is what the model counts directly, without the assumed drag. It can be slightly positive for a tariff with no retaliation, because foreign sellers pay about 10%. `assumedPct = 100 * parts.drag / AVG_INCOME`. The game always shows the two separately (see Task 5).
   - `dinerStatus = Sim.dinerStatus(squeeze)`: below 50 is `'Steady'`, below 500 is `'Quieter'`, below 1500 is `'Slow'`, and anything higher is `'Empty tables'`.
 - **`report.money`** gains `rebateB = returned * HOUSEHOLDS / 1e9`, and `netB` now also subtracts it. `state.totals` gains `rebateB`.
 - **`report.pricePerJob[k]`** `= effect.jobs[k] > 0.2 ? (effect.prodCost[k] - PASS_THROUGH * actual.prod[k].revenue) * HOUSEHOLDS / (effect.jobs[k] * 1000) : null`. This is the one "each new job costs families $X a year" number. `report.costPerSteelJob` stays for the old tests, but nothing new uses it.
@@ -143,6 +144,7 @@ const ALLB = r => ({steel:[r,0],cars:[r,0],electronics:[r,0],clothing:[r,0]});
 test('sim: norm round-trips both shapes', () => { const a = Sim.norm({rate:.25,target:'all'}), b = Sim.norm({rate:.25,target:'east'}), c = Sim.norm({base:.1,extra:.25}), z = Sim.norm({base:0,extra:0}); ok(a.base===.25&&a.extra===0&&a.target==='all'); ok(b.base===0&&b.extra===.25&&b.target==='east'); near(c.rate,.35,1e-12); ok(c.target==='east'); ok(z.rate===0&&z.target==='east'); const y = run(1, () => BE({steel:[.1,.25]}))[0]; near(y.actual.prod.steel.PE, 1+.9*.35, 1e-9); near(y.actual.prod.steel.PO, 1+.9*.1, 1e-9); ok(y.policy.steel.rate!==undefined && y.policy.cars.target==='east'); });
 test('sim: legacy and new shapes give the same year', () => { const a = run(3, () => pol({steel:[.25,'all'],clothing:[.25,'east']})), b = run(3, () => BE({steel:[.25,0],clothing:[0,.25]})); near(a[2].actual.cost, b[2].actual.cost, 1e-9); near(a[2].actual.mfgJobs, b[2].actual.mfgJobs, 1e-9); });
 test('sim: broad tariff shrinks the economy a little, like the research', () => { const r = run(4, () => BE(ALLB(.125))); ok(r[3].economy.gdpPct < -0.1 && r[3].economy.gdpPct > -0.4, r[3].economy.gdpPct); ok(r[0].economy.shopJobs < -70 && r[0].economy.shopJobs > -120, r[0].economy.shopJobs); ok(r[3].economy.shopJobs > r[0].economy.shopJobs * 0.4, 'the job loss fades'); const f = run(3, () => BE({})); near(f[2].economy.gdpPct, 0, 1e-12); near(f[2].economy.shopJobs, 0, 1e-12); ok(f[2].economy.dinerStatus === 'Steady'); });
+test('sim: the whole-economy number keeps its assumption separate', () => { const y = run(1, () => BE({clothing:[.25,0]}))[0].economy; ok(y.directPct > 0 && y.directPct < 0.15, 'counted directly, a tariff with no retaliation is about even: ' + y.directPct); ok(y.assumedPct < 0); near(y.directPct + y.assumedPct, y.gdpPct, 1e-12); const r = run(2, () => BE(ALLB(.5)), () => ({retal:true}))[1].economy, n = run(2, () => BE(ALLB(.5)))[1].economy; ok(r.directPct < n.directPct - 0.1, 'retaliation lowers the direct count'); const b = run(1, () => BE(ALLB(.125)))[0].economy; ok(b.directPct > 0 && b.gdpPct < 0, 'for a broad tariff the minus sign comes from the assumption'); ok(/assumption/i.test(require('fs').readFileSync(__dirname + '/../params.js', 'utf8').split('DRAG')[1].split('\n')[0]), 'DRAG is labelled an assumption in params.js'); });
 test('sim: a rebate gives the squeeze back but not the lost efficiency', () => { const k = run(3, () => BE(ALLB(.125))), b = run(3, () => BE(ALLB(.125)), () => ({rebate:true})); ok(b[2].economy.squeeze < 1 && k[2].economy.squeeze > 800); near(b[2].economy.gdpPct, k[2].economy.gdpPct, 1e-9); ok(b[2].money.netB < 1e-6 && b[2].money.rebateB > 40); ok(b[2].households.shopper.tariffPart - b[2].economy.returned < 0, 'the shopper comes out ahead'); });
 test('sim: exempt parts lets the home factories hire', () => { const t = run(4, () => BE({electronics:[.25,0]})), e = run(4, () => BE({electronics:[.25,0]}), () => ({exemptParts:true})); ok(t[3].effect.jobs.electronics < 0, 'taxed parts: no hiring'); ok(e[3].effect.jobs.electronics > 1.5 && e[3].effect.jobs.electronics < 3.2, e[3].effect.jobs.electronics); ok(e[3].pricePerJob.electronics > 1e6 && e[3].pricePerJob.electronics < 2.2e6, e[3].pricePerJob.electronics); ok(t[3].pricePerJob.electronics === null); });
 test('sim: price per job for steel sits near the research', () => { const y = run(3, () => BE({steel:[.25,0]}))[2]; ok(y.pricePerJob.steel > 4.2e5 && y.pricePerJob.steel < 5.8e5, y.pricePerJob.steel); });
@@ -154,7 +156,7 @@ test('flow: forecast does not mutate the game', () => { const g = playGame({...S
 - [ ] **Step 2: Run and see them fail.** Run `node games/customs-house/dev/check.js`. The new tests fail and the 59 old tests still pass.
 - [ ] **Step 3: Add the PARAMS, then port `sim.js`** from `calibration/proto-sim.js`. Add `Sim.fork` and `Sim.dinerStatus`.
 - [ ] **Step 4: Update `rules.js` and `flow.js`.**
-- [ ] **Step 5: Run and see everything pass.** Expected: `ok 68 tests`. The 59 old tests must pass **unchanged**. The prototype proves they can.
+- [ ] **Step 5: Run and see everything pass.** Expected: `ok 69 tests`. The 59 old tests must pass **unchanged**. The prototype proves they can.
 - [ ] **Step 6: Commit** (orchestrator). Message: "Customs House: base and extra rates, exempt parts, young industry, rest of the economy".
 
 ---
@@ -254,7 +256,7 @@ These expected values come from `calibration/proto-run-output.txt` and `proto-vo
 
 - [ ] **Step 2: Reshape `chapters.js`** per the tables.
 - [ ] **Step 3: Update `promises.js`** per the table.
-- [ ] **Step 4: Run and see everything pass.** Run `node games/customs-house/dev/check.js`. Expected: `ok 72 tests` (68 after Task 1, minus 8 replaced, plus 12). Content tests that name `takingAway` belong to Task 3, so if Task 3 has not landed, report those failures as expected.
+- [ ] **Step 4: Run and see everything pass.** Run `node games/customs-house/dev/check.js`. Expected: `ok 73 tests` (69 after Task 1, minus 8 replaced, plus 12). Content tests that name `takingAway` belong to Task 3, so if Task 3 has not landed, report those failures as expected.
 - [ ] **Step 5: Commit** (orchestrator). Message: "Customs House: five reshaped chapters, six promises".
 
 ---
@@ -297,6 +299,14 @@ Follow the writing rules in `docs/superpowers/plans/2026-11-29-customs-house/PLA
 - **`people`:**
   - `diner: {name:'The Diner Owner', role:'Runs the diner on Main Street', image:'assets/house-diner.jpg', blurb, customers:'Customers spend {n} less per family', back:'Customers are back', jobs:'Shop and service jobs {n}', statuses:{'Steady','Quieter','Slow','Empty tables'}}`
   - `envelope: {title:"A family's year", tariff:'Tariffs', rebate:'Rebate check', rest:'Everything else', net:'{n} a year after the rebate', scale:'Small for the whole country ({pct}). Big for some families.'}`
+  - `economy`:
+    - `{title:'The whole economy', counted:'Counted directly: {pct}', assumed:'Assumed slowdown: {pct}', total:'Together: {pct}', how:'How is this counted?', note}`
+    - **`note` is two or three plain sentences** that say:
+      - The first number adds up what the model counts: what foreign sellers paid, minus what was lost, minus lost farm sales. Without retaliation it can come out about even.
+      - The second number is the game's own assumption. Studies of past tariffs find economies end up slightly smaller (Yale Budget Lab; Furceri and others), but no study gives this exact number.
+      - One study of the 2025 tariffs puts the total anywhere from −0.13% to +0.10%, so the direction itself is uncertain for small tariffs.
+      - **It must say plainly that in this game the minus sign comes from the assumption.** Counted directly, most plans come out about even or slightly ahead (calibration: a broad 12.5% tariff counts +0.10% directly and −0.18% with the assumption; even Fortress with retaliation counts +0.02% directly).
+    - It must contain the word "assumption".
 - **`controls`:** `{allCountries:'On all countries', extraEast:'Extra on Eastmark', pays:'Eastmark pays {e} · Others pay {o}', copyAll:'Copy to all products', exempt:'Exempt parts and materials', exemptNote:"Tollandia factories' imported parts are not taxed.", treasury:'Tariff money', rebate:'Rebate to families', keep:'Keep', lift:'Lift the {product} tariff', lifted:'Lifted in year {n}', lockedYear:'Set for this year'}`
 - **`report.barLabels.homeMakers`** becomes "Tollandia factories (higher prices)", and `barLabels.wasted` becomes "Lost: nobody gets it". Search the whole file for "home maker", "home makers" and "wasted" in player text and fix each one.
 - **`young`:** `{young:'Young', grown:'Grown up', lazy:'Grown lazy', note:'Young industries can learn under protection (Juhász 2018). It is rare in mature ones.'}`
@@ -318,7 +328,7 @@ Follow the writing rules in `docs/superpowers/plans/2026-11-29-customs-house/PLA
 const C = require('../content.js');
 test('content3: chapters match the new list', () => { ok(!C.chapters.takingAway); ['whoPays','savingMill','oneCountry','hitBack','lettingGo'].forEach(id => { const c = C.chapters[id]; ok(c && c.title && c.short && c.coach && c.takeaway && c.takeawayDetail && c.byYear && c.byYear[1], id); }); ok(C.chapters.oneCountry.byYear[3] && C.chapters.lettingGo.byYear[5] && C.chapters.whoPays.byYear[3]); ok(C.chapters.savingMill.takeawayDetail.includes('{shopJobs}') && C.chapters.lettingGo.takeawayDetail.includes('{elecJobs}')); });
 test('content3: six promises', () => { ['foreignPays','jobsBack','factoriesHome','theyFold','standAlone','treasuryBillions'].forEach(id => { const p = C.promises[id]; ok(p && p.promise && p.economists && p.howChecked, id); ['kept','partly','broken','untried'].forEach(s => ok(p.happened[s], id + '.' + s)); }); });
-test('content3: new events, pictures, people, controls', () => { ok(C.events.treasury.main.choices.rebate && C.events.treasury.main.choices.keep && C.events.ready.main.body && C.president.events.treasury && C.president.events.ready); ['tag','figures','crates','sentence','items'].forEach(k => ok(C.pictures[k], k)); ok(C.pictures.tag.foreign && C.pictures.figures.perJob.includes('{n}') && C.pictures.sentence.none); ok(C.people.diner.image === 'assets/house-diner.jpg' && Object.keys(C.people.diner.statuses).length === 4 && C.people.envelope.scale.includes('{pct}')); ['allCountries','extraEast','pays','copyAll','exempt','rebate','keep','lift'].forEach(k => ok(C.controls[k], k)); ok(C.young.note); });
+test('content3: new events, pictures, people, controls', () => { ok(C.events.treasury.main.choices.rebate && C.events.treasury.main.choices.keep && C.events.ready.main.body && C.president.events.treasury && C.president.events.ready); ['tag','figures','crates','sentence','items'].forEach(k => ok(C.pictures[k], k)); ok(C.pictures.tag.foreign && C.pictures.figures.perJob.includes('{n}') && C.pictures.sentence.none); ok(C.people.diner.image === 'assets/house-diner.jpg' && Object.keys(C.people.diner.statuses).length === 4 && C.people.envelope.scale.includes('{pct}')); ok(/assumption/i.test(C.people.economy.note) && C.people.economy.counted.includes('{pct}') && C.people.economy.assumed.includes('{pct}')); ['allCountries','extraEast','pays','copyAll','exempt','rebate','keep','lift'].forEach(k => ok(C.controls[k], k)); ok(C.young.note); });
 test('content3: renamed terms', () => { const src = require('fs').readFileSync(__dirname + '/../content.js', 'utf8'); ok(!/home makers?/i.test(src), 'home maker'); ok(!/\bwasted\b/i.test(src.replace(/wasted:/g, '')), 'wasted in player text'); ok(!/trump/i.test(src)); ok(!/\bclick/i.test(src)); });
 ```
 
@@ -425,6 +435,7 @@ test('pic: pure module', () => { ok(!/Math\.random|Date|document|window/.test(re
    - The existing household cards, with the tariff cost as the main line, as today.
    - **The Diner Owner card** (from `report.economy` and `CONTENT.people.diner`): portrait, status stamp from `dinerStatus`, `customers` with `squeeze` (or `back` when `shopJobs > 0`), and `jobs` with `shopJobs`.
    - **The budget envelope** (`Pic.envelope` for the shopper): one horizontal bar with three labelled pieces (tariffs, rebate check, everything else), the `net` line, and the `scale` line with `economy.gdpPct`.
+   - **The whole-economy line is never shown as one bare number.** Wherever `gdpPct` appears (under the envelope and in the report's "Rest of the economy" section), show three lines from `CONTENT.people.economy`: `counted` with `directPct`, `assumed` with `assumedPct`, and `total` with `gdpPct`. Add a "How is this counted?" toggle that shows `note`. `directPct` may be positive, and when it is, show it with a plus sign.
    - In chapters, show only `def.households` plus whatever `def.reveal(year)` adds. In Your Plan, show all.
 7. **Reports and takeaways.**
    - The annual report modal stays as it is, with the two renames.

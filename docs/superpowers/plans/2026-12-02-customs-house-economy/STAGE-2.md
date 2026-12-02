@@ -27,6 +27,7 @@
 - **Reading per year must not grow.** The Gazette page replaces the report modal as the default. The full report is one tap behind it.
 - **The verdict fits one screen's worth of sections,** with detail behind taps. On a 390×844 phone the verdict page is at most 1,800px tall with everything collapsed.
 - **Honest in both directions.** Every promise row shows a "what he got right" line and a "what he left out" line, whatever its stamp. The Vote and the mandate never change a grade or a stamp.
+- **No Gazette headline, vote line or other new text may state the whole-economy number as fact.** It is part assumption (see Stage 1, `economy.directPct` and `assumedPct`). Where it appears, it keeps the counted, assumed and total split, with the "How is this counted?" note.
 - **Sound** is off until the player's first tap and has a mute button. No sound plays when `prefers-reduced-motion` is set, unless the player unmutes.
 - **Art** is already in `games/customs-house/assets/`, generated before Stage 1: `president-bet`, `president-caught`, `chap-who-pays|mill|one-country|hit-back|letting-go|your-plan`, `gaz-steel-town|car-plant|silo|port|diner-busy|diner-empty|court`, `factory-young|grown|lazy` (all `.jpg`). Do not regenerate it.
 

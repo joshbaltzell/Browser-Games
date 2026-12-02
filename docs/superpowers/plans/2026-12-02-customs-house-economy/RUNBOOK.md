@@ -125,4 +125,5 @@ Stage 1 Task 3 also needs one older test updated (`content2: chapters` names `ta
 - **Five chapters plus Your Plan.** The ripple lives in chapters 1 and 2, and the home-factory trade-off lives in chapter 3.
 - **The treasury choice is Rebate or Keep.**
 - **Outcomes the model fixes are disclosed** in "How we checked".
+- **The whole-economy number is shown as "counted directly" plus "assumed slowdown".** The slowdown factor (`DRAG`) is the planner's own assumption, tuned to published ranges, and the game says so. Do not present it as measured.
 - **New or replaced images are fine.**

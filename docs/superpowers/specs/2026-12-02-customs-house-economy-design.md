@@ -67,6 +67,11 @@ The board has three zones and nothing else: **dials**, **one picture with one li
 
 - **The Diner Owner is a fifth household** (new portrait). The card shows that customers have less to spend: spending per family, shop and service jobs, and a status stamp.
 - **The shopper's budget envelope.** One bar shows a family's year: the tariff slice grows, "everything else" shrinks, and a rebate check comes back as a visible piece.
+- **The whole-economy number is part assumption, and the game says so** (side-agent note, 2026-12-02).
+  - Counted directly, a tariff with no retaliation comes out about even in this model, because foreign sellers pay about 10%.
+  - The planner added a "slower economy" factor, tuned so that broad tariffs land in the Yale Budget Lab's range. No study supplies that factor, and one study of the 2025 tariffs puts the total between −0.13% and +0.10%.
+  - So the game always shows two lines, "Counted directly" and "Assumed slowdown", with a note explaining both. This is the same kind of labelling the letter grades get.
+  - **Calibration check:** counted directly, a broad 12.5% tariff comes to +0.10%, and −0.18% with the assumption. Fortress with retaliation counts +0.02% directly. So in this game the minus sign comes from the assumption, and the note says so.
 - **Honest scale.** The Gazette and the envelope say it plainly: "Small for the whole country (about −0.2%). Big for some families." The Diner Owner's losses are calibrated small.
 - **"Tollandia factories" replaces "home maker" everywhere.**
 - **One price per job, with one definition for every product and every screen:** "Each new job costs families $X a year". It is (extra that households paid for that product − tariff money collected on it) ÷ jobs gained, which is the washer study's definition. This fixes today's verdict, which shows two different steel figures.
