@@ -51,21 +51,21 @@ var PARAMS = (function () {
     // source: design parameter, grain sales bonus from a trade deal (reverse of retaliation losses, ERS)
     DEAL_GRAIN_BONUS: 0.10,
 
-    // source: design parameter, protected years before a young industry starts learning (infant-industry case; Juhasz 2018 on temporary protection that is conditional and time-limited)
+    // source: design parameter; direction from Juhasz 2018 (temporary protection helped a young industry); the delay is a game choice, no study gives it
     LEARN_DELAY: 1,
-    // source: design parameter, fall in home costs per protected year while learning (learning-by-doing estimates, Lane 2020 survey of industrial policy; Juhasz 2018)
+    // source: design parameter; direction from Juhasz 2018 (temporary protection helped a young industry); size is a game choice, no study gives it
     LEARN_RATE: 0.01,
-    // source: design parameter, largest total fall in home costs from learning (Lane 2020; Juhasz 2018)
+    // source: design parameter; direction from Juhasz 2018 (temporary protection helped a young industry); size is a game choice, no study gives it
     LEARN_CAP: 0.04,
-    // source: design parameter, learning needed to stand alone once protection ends (Juhasz 2018: protection that ends on time lets the industry grow up)
+    // source: design parameter; direction from Juhasz 2018 (protection that ends lets a young industry stand alone); the threshold is a game choice
     GROWN_AT: 0.03,
-    // source: design parameter, protected years after which the industry turns lazy (long protection erodes the learning; Lane 2020 on industries that never graduate)
+    // source: design parameter; game choice that long protection stops the learning; Lane 2025 (Korea) found gains came from directed credit as well as protection, so protection alone is not enough
     LAZY_AFTER: 5,
-    // source: design parameter, share of a spending squeeze that shows up as lost shop and service jobs in the first year (Autor-Dorn-Hanson local demand effects; Yale Budget Lab 2026)
+    // source: design parameter, tuned so a 25% tariff on one product costs thousands, not millions, of shop jobs; direction from Yale Budget Lab 2026 (construction and mining shrink more than manufacturing grows)
     REST_JOB_SHARE: 0.3,
     // source: design scale, dollars of household spending per shop or service job (US consumer spending per retail and service job, round figure)
     SPEND_PER_JOB: 150000,
-    // source: design parameter, share of the remaining squeeze the economy absorbs each year (adjustment over a few years; Furceri et al 2022 impulse responses)
+    // source: design parameter; Furceri et al 2022 (unverified summary) says output losses persist
     ADJUST: 0.4,
     // source: assumption, tuned to Yale Budget Lab April 2026 and Furceri et al. 2022; no study gives this number. The "slower economy" loss per dollar of tariff cost; chosen so a broad 10-12.5% tariff lands near -0.1% to -0.4% of output
     DRAG: 0.2, // an assumption, not a measured number

@@ -257,14 +257,14 @@ Sources are the `// source:` comments in `games/customs-house/params.js`. "Not i
 
 | Param | Value | Source comment | Check |
 |---|---|---|---|
-| LEARN_DELAY | 1 | Design parameter; infant-industry case, Juhász 2018 | In research file |
-| LEARN_RATE | 0.01 | Design parameter; Lane 2020 survey of industrial policy, Juhász 2018 | Lane 2020: not in research file; verify |
-| LEARN_CAP | 0.04 | Design parameter; Lane 2020, Juhász 2018 | Lane 2020: not in research file; verify |
-| GROWN_AT | 0.03 | Design parameter; Juhász 2018 | In research file |
-| LAZY_AFTER | 5 | Design parameter; Lane 2020 on industries that never graduate | Lane 2020: not in research file; verify |
-| REST_JOB_SHARE | 0.3 | Design parameter; Autor-Dorn-Hanson local demand effects, Yale Budget Lab 2026 | Autor-Dorn-Hanson: not in research file; verify (Autor, Beck, Dorn, Hanson 2024 is on the sources page). Yale: in research file |
+| LEARN_DELAY | 1 | Design parameter; direction from Juhász 2018; delay is a game choice | In research file |
+| LEARN_RATE | 0.01 | Design parameter; direction from Juhász 2018; size is a game choice, no study gives it | Juhász in research file |
+| LEARN_CAP | 0.04 | Design parameter; direction from Juhász 2018; size is a game choice, no study gives it | Juhász in research file |
+| GROWN_AT | 0.03 | Design parameter; direction from Juhász 2018; threshold is a game choice | In research file |
+| LAZY_AFTER | 5 | Design parameter; game choice; Lane 2025 (Korea): gains came from directed credit as well as protection | Lane QJE 2025 in research file |
+| REST_JOB_SHARE | 0.3 | Design parameter, tuned so a 25% tariff on one product costs thousands of shop jobs; direction from Yale Budget Lab 2026 | Yale: in research file |
 | SPEND_PER_JOB | 150000 | Design scale; round figure for US consumer spending per retail and service job | No source; round figure |
-| ADJUST | 0.4 | Design parameter; Furceri et al 2022 impulse responses | Furceri: in research file, verify before quoting numbers |
+| ADJUST | 0.4 | Design parameter; Furceri et al 2022 (unverified summary) says output losses persist | Furceri: from search summaries, verify before quoting numbers |
 | DRAG | 0.2 | Assumption, tuned to Yale Budget Lab April 2026 and Furceri et al. 2022; no study gives this number | In research file; it is an assumption |
 | ITEMS | steel 900, cars 30000, electronics 60, clothing 20 | Design scale; round prices | No source; round figures |
 | FIGURE_UNIT | 250 | Design scale | None |

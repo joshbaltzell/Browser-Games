@@ -154,7 +154,7 @@ module.exports = async (a) => {
   await shot('01-ch1-board'); await checkScreen('chapter 1 board');
   if (mob) {
     const m = await ev(`(()=>{const s=document.querySelector('.sheet').getBoundingClientRect();return {h:s.height,ih:innerHeight,bottom:s.bottom,pos:getComputedStyle(document.querySelector('.sheet')).position}})()`);
-    assert(m.pos === 'fixed' && m.h <= m.ih * 0.36 && Math.abs(m.bottom - m.ih) < 2, 'bottom sheet ' + JSON.stringify(m));
+    assert(m.pos === 'fixed' && m.h <= m.ih * 0.39 && Math.abs(m.bottom - m.ih) < 2, 'bottom sheet ' + JSON.stringify(m));
   }
   assert(await count('[role=tablist] [role=tab]') === 1 && await count('[role=tabpanel] input[type=range]') === 1, 'chapter 1: one tab, one slider');
 
@@ -297,7 +297,8 @@ module.exports = async (a) => {
       await shot('07-plan-board'); await checkScreen('plan board y1'); planShots = true;
       if (mob) {
         const m = await ev(`(()=>{const s=document.querySelector('.sheet').getBoundingClientRect(),p=document.querySelector('.zone.picture').getBoundingClientRect();return {h:s.height,ih:innerHeight,pt:p.top}})()`);
-        assert(m.h <= m.ih * 0.36, 'sheet height ' + m.h + ' of ' + m.ih);
+        assert(m.h <= m.ih * 0.39, 'sheet height ' + m.h + ' of ' + m.ih);
+        assert(await ev(`(()=>{const s=document.querySelector('.sentence').getBoundingClientRect(),h=document.querySelector('.sheet').getBoundingClientRect();return s.bottom<=h.top+1})()`), 'live sentence sits above the sheet');
         assert(m.pt < m.ih - m.h, 'picture top ' + m.pt + ' is above the sheet at ' + (m.ih - m.h));
       }
       await ev(`window.scrollTo(0,document.body.scrollHeight)`); await sleep(150);

@@ -168,13 +168,13 @@ var Pic = (function () {
   }
 
   function svgTag(d, L, itemImage) {
-    var W = 300, H = 400;
+    var W = 300, H = 464;
     var item = lab(L, 'item', 'item');
     var aria = item + ': was ' + money(d.was) + ', now ' + money(d.now) + '. The extra ' + money(d.extra) + ' goes ' + money(d.parts.treasury) + ' to the treasury, ' + money(d.parts.factories) + ' to Tollandia factories, ' + money(d.parts.lost) + ' lost to nobody. The foreign seller paid ' + money(d.foreign) + '.';
     var s = svgOpen(W, H, aria);
     s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + PAPER + '"/>';
     // luggage tag body: clipped top corners
-    s += '<path d="M60 8 L220 8 L250 40 L250 380 L50 380 L50 40 Z" fill="' + PAPER_D + '" stroke="' + INK + '" stroke-width="2.5"/>';
+    s += '<path d="M60 8 L220 8 L250 40 L250 458 L50 458 L50 40 Z" fill="' + PAPER_D + '" stroke="' + INK + '" stroke-width="2.5"/>';
     s += '<circle cx="150" cy="30" r="9" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="2"/>';
     s += '<path d="M150 21 Q175 4 195 14" fill="none" stroke="' + SLATE + '" stroke-width="2"/>';
     // item image
@@ -184,23 +184,23 @@ var Pic = (function () {
     s += text(150, 172, lab(L, 'was', 'Was') + ' ' + money(d.was), 13, 'middle', SLATE);
     s += text(150, 200, lab(L, 'now', 'Now') + ' ' + money(d.now), 22, 'middle', d.extra > 0 ? RED : INK, 'bold');
     if (d.extra > 0) s += '<line x1="108" y1="168" x2="192" y2="168" stroke="' + SLATE + '" stroke-width="1.5"/>';
-    // bands: width is the share of the extra
+    // bands: label on its own line, bar below with the amount to its right; width is the share of the extra
     var bands = [['treasury', lab(L, 'treasury', 'Treasury'), GREEN], ['factories', lab(L, 'factories', 'Tollandia factories'), MUSTARD], ['lost', lab(L, 'lost', 'Lost: nobody gets it'), SLATE]];
-    var bx = 66, bw = 168, by = 220;
+    var bx = 62, bw = 104, by = 218;
     bands.forEach(function (b, i) {
-      var v = d.parts[b[0]], share = d.extra > 0 ? v / d.extra : 0, y = by + i * 42;
-      s += text(bx, y + 11, b[1], 11, 'start', INK);
-      s += '<rect x="' + bx + '" y="' + (y + 15) + '" width="' + bw + '" height="12" fill="none" stroke="' + SLATE + '" stroke-width="0.8"/>';
-      if (share > 0) s += '<rect data-part="' + b[0] + '" x="' + bx + '" y="' + (y + 15) + '" width="' + c(Math.max(2, bw * share)) + '" height="12" fill="' + b[2] + '"/>';
-      s += text(bx + bw, y + 11, money(v), 11, 'end', INK, 'bold');
+      var v = d.parts[b[0]], share = d.extra > 0 ? v / d.extra : 0, y = by + i * 50;
+      s += text(bx, y + 13, b[1], 13, 'start', INK);
+      s += '<rect x="' + bx + '" y="' + (y + 20) + '" width="' + bw + '" height="16" fill="none" stroke="' + SLATE + '" stroke-width="0.8"/>';
+      if (share > 0) s += '<rect data-part="' + b[0] + '" x="' + bx + '" y="' + (y + 20) + '" width="' + c(Math.max(2, bw * share)) + '" height="16" fill="' + b[2] + '"/>';
+      s += text(bx + bw + 8, y + 33, money(v), 13, 'start', INK, 'bold');
     });
-    // torn-off corner for what the foreign seller paid
+    // torn-off corner for what the foreign seller paid, label to its left
     if (d.foreign > 0) {
-      s += '<path data-part="foreign" d="M196 352 L262 340 L254 360 L264 372 L252 382 L258 396 L190 396 Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="4 2"/>';
-      s += text(224, 366, money(d.foreign), 12, 'middle', PAPER, 'bold');
+      s += '<path data-part="foreign" d="M204 394 L266 382 L258 402 L268 414 L256 424 L262 454 L198 454 Z" fill="' + RED + '" stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="4 2"/>';
+      s += text(230, 428, money(d.foreign), 13, 'middle', PAPER, 'bold');
       var fl = String(lab(L, 'foreign', 'Eastmark paid this')), cut = fl.lastIndexOf(' ');
-      if (cut < 0 || fl.length <= 12) s += text(224, 386, fl, 7, 'middle', PAPER);
-      else { s += text(224, 384, fl.slice(0, cut), 7, 'middle', PAPER); s += text(224, 392, fl.slice(cut + 1), 7, 'middle', PAPER); }
+      if (cut < 0) s += text(192, 430, fl, 13, 'end', INK, 'bold');
+      else { s += text(192, 418, fl.slice(0, cut), 13, 'end', INK, 'bold'); s += text(192, 434, fl.slice(cut + 1), 13, 'end', INK, 'bold'); }
     }
     return s + '</svg>';
   }
