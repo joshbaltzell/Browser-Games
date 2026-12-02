@@ -224,7 +224,7 @@ var CONTENT = (function () {
     pitch: {
       main: {
         title: 'Telegram: The President Speaks',
-        body: 'STOP. FROM THE OFFICE OF THE PRESIDENT. STOP. TARIFFS WILL MAKE TOLLANDIA GREAT AGAIN. STOP. SET THE DIALS. YEARS ONE TO EIGHT. STOP.',
+        body: 'FROM THE OFFICE OF THE PRESIDENT. STOP. TARIFFS WILL MAKE TOLLANDIA GREAT AGAIN. STOP. SET THE DIALS. YEARS ONE TO EIGHT. STOP.',
         choices: {},
         teach: 'A tariff is a tax on imports. Over the next eight years you set the rate on each product.'
       }
@@ -232,7 +232,7 @@ var CONTENT = (function () {
     surge: {
       main: {
         title: 'Telegram: Cheap Steel Pours In',
-        body: 'STOP. STEEL PRICES HAVE FALLEN FAST. STOP. SHOPPERS AND CAR PLANTS CHEER. STOP. THE STEEL TOWN IS WORRIED. STOP. THE MILL OWNERS BEG FOR A 25 PERCENT TARIFF. STOP.',
+        body: 'STEEL PRICES HAVE FALLEN FAST. STOP. SHOPPERS AND CAR PLANTS CHEER. STOP. THE STEEL TOWN IS WORRIED. STOP. THE MILL OWNERS BEG FOR A 25 PERCENT TARIFF. STOP.',
         choices: { protect: 'Protect the mills (25% on steel)', decline: 'Let prices fall' },
         teach: 'Cheap steel helps everyone who buys it, but it can close mills. A tariff helps the mill and costs the buyers.'
       }
@@ -240,19 +240,19 @@ var CONTENT = (function () {
     eastmark: {
       standoff: {
         title: 'Telegram: Eastmark Strikes Back',
-        body: 'STOP. YOUR TARIFFS ON EASTMARK ARE TOO HIGH. STOP. EASTMARK WILL STOP BUYING TOLLANDIAN GRAIN UNLESS YOU BACK DOWN. STOP. FARMERS ARE WATCHING. STOP.',
+        body: 'YOUR TARIFFS ON EASTMARK ARE TOO HIGH. STOP. EASTMARK WILL STOP BUYING TOLLANDIAN GRAIN UNLESS YOU BACK DOWN. STOP. FARMERS ARE WATCHING. STOP.',
         choices: { hold: 'Hold firm', deal: 'Make a deal' },
         teach: 'High tariffs on one country invite retaliation, and partners aim it at farmers. A deal costs tariffs but wins grain sales back.'
       },
       warning: {
         title: 'Telegram: A Warning From Eastmark',
-        body: 'STOP. EASTMARK NOTES YOUR NEW TARIFFS. STOP. THEY ARE NOT YET HIGH ENOUGH TO ANSWER. STOP. DO NOT RAISE THEM FURTHER. STOP.',
+        body: 'EASTMARK NOTES YOUR NEW TARIFFS. STOP. THEY ARE NOT YET HIGH ENOUGH TO ANSWER. STOP. DO NOT RAISE THEM FURTHER. STOP.',
         choices: {},
         teach: 'Partners usually warn first. A small tariff may be tolerated, but one more step can trigger a trade war.'
       },
       calm: {
         title: 'Telegram: Eastmark Is Quiet',
-        body: 'STOP. EASTMARK HAS NOTHING TO SAY. STOP. TRADE CONTINUES AS USUAL. STOP.',
+        body: 'EASTMARK HAS NOTHING TO SAY. STOP. TRADE CONTINUES AS USUAL. STOP.',
         choices: {},
         teach: 'When tariffs on a partner stay low, partners rarely retaliate. Calm trade is quiet trade.'
       }
@@ -260,13 +260,13 @@ var CONTENT = (function () {
     farmaid: {
       hit: {
         title: 'Telegram: Farmers Ask For Help',
-        body: 'STOP. GRAIN EXPORTS HAVE COLLAPSED. STOP. FARMERS ASK THE TREASURY FOR AID. STOP. THE BILL IS BIG. STOP.',
+        body: 'GRAIN EXPORTS HAVE COLLAPSED. STOP. FARMERS ASK THE TREASURY FOR AID. STOP. THE BILL IS BIG. STOP.',
         choices: { pay: 'Pay farm aid', refuse: 'Refuse' },
         teach: 'After the real 2018 trade war, US soybean exports to China fell 75%. About $28 billion of aid followed.'
       },
       harvest: {
         title: 'Telegram: A Good Harvest',
-        body: 'STOP. THE GRAIN HARVEST IS EXCELLENT. STOP. EXPORTS ARE STRONG. STOP. FARMERS ASK FOR NOTHING. STOP.',
+        body: 'THE GRAIN HARVEST IS EXCELLENT. STOP. EXPORTS ARE STRONG. STOP. FARMERS ASK FOR NOTHING. STOP.',
         choices: {},
         teach: 'With no retaliation, farmers keep selling abroad and the treasury owes them nothing.'
       }
@@ -274,13 +274,13 @@ var CONTENT = (function () {
     court: {
       struck: {
         title: 'Telegram: The Court Rules',
-        body: 'STOP. THE HIGH COURT STRIKES DOWN YOUR TARIFFS. STOP. ALL RATES FALL TO ZERO. STOP. LAST YEAR\'S TARIFF MONEY MUST BE REFUNDED. STOP. IMPORTERS WILL RECEIVE THE CHEQUES. STOP.',
+        body: 'THE HIGH COURT STRIKES DOWN YOUR TARIFFS. STOP. ALL RATES FALL TO ZERO. STOP. LAST YEAR\'S TARIFF MONEY MUST BE REFUNDED. STOP. IMPORTERS WILL RECEIVE THE CHEQUES. STOP.',
         choices: {},
         teach: 'When a court strikes down a tariff, the refunds go to the importers who paid it, not to shoppers.'
       },
       nothing: {
         title: 'Telegram: The Court Rules',
-        body: 'STOP. THE HIGH COURT RULES THAT TARIFFS NEED A BETTER LAW. STOP. YOU HAD NONE IN PLACE. STOP. THE RULING CHANGES NOTHING. STOP.',
+        body: 'THE HIGH COURT RULES THAT TARIFFS NEED A BETTER LAW. STOP. YOU HAD NONE IN PLACE. STOP. THE RULING CHANGES NOTHING. STOP.',
         choices: {},
         teach: 'A tariff that is not there cannot be struck down. This year you can only watch the others.'
       }
@@ -288,13 +288,13 @@ var CONTENT = (function () {
     newlaw: {
       moved: {
         title: 'Telegram: Supply Chains Moved',
-        body: 'STOP. A NEW LAW LETS TARIFFS BE SET AGAIN. STOP. BUT SOME FACTORIES HAVE LEFT EASTMARK FOR ISLEVIA. STOP. THEY ARE NOT COMING BACK. STOP.',
+        body: 'A NEW LAW. STOP. THE TARIFF DIALS ARE FREE TO SET AGAIN. STOP. BUT SOME FACTORIES HAVE LEFT EASTMARK FOR ISLEVIA. STOP. THEY ARE NOT COMING BACK. STOP.',
         choices: {},
         teach: 'Tariffs on one country shift trade to other countries more than they bring it home. Once supply chains move, they stay.'
       },
       none: {
         title: 'Telegram: A New Law',
-        body: 'STOP. A NEW LAW LETS TARIFFS BE SET AGAIN. STOP. NO SUPPLY CHAINS HAVE MOVED. STOP. THE FIELD IS OPEN. STOP.',
+        body: 'A NEW LAW. STOP. THE TARIFF DIALS ARE FREE TO SET AGAIN. STOP. NO SUPPLY CHAINS HAVE MOVED. STOP. THE FIELD IS OPEN. STOP.',
         choices: {},
         teach: 'You never aimed a tariff at one country long enough to push its factories elsewhere.'
       }
@@ -302,7 +302,7 @@ var CONTENT = (function () {
     election: {
       main: {
         title: 'Telegram: Election Year',
-        body: 'STOP. VOTERS ARE ASKING ABOUT TARIFFS. STOP. SOME LOVE THEM. SOME CANNOT PAY THE BILLS. STOP. KEEP THEM OR DROP THEM. STOP.',
+        body: 'VOTERS ARE ASKING ABOUT TARIFFS. STOP. SOME LOVE THEM. SOME CANNOT PAY THE BILLS. STOP. KEEP THEM OR DROP THEM. STOP.',
         choices: { keep: 'Keep tariffs as they are', drop: 'Drop every tariff' },
         teach: 'Protection is popular where jobs are protected. The cost is spread out, so fewer people notice it.'
       }
@@ -310,7 +310,7 @@ var CONTENT = (function () {
     final: {
       main: {
         title: 'Telegram: The Last Year',
-        body: 'STOP. ONE YEAR REMAINS. STOP. SET THE DIALS ONE LAST TIME. STOP. THE ECONOMISTS WILL SOON REPORT. STOP.',
+        body: 'ONE YEAR REMAINS. STOP. SET THE DIALS ONE LAST TIME. STOP. THE ECONOMISTS WILL SOON REPORT. STOP.',
         choices: {},
         teach: 'Policies that flip every year cost firms and households too. Steady rules help plans hold together.'
       }
@@ -432,7 +432,139 @@ var CONTENT = (function () {
     realist: 'Starts at 100. Loses points for each year of retaliation, for changing course often, and for a messy unwind after a court ruling.'
   };
 
+  var chapters = {
+    listTitle: 'Chapters',
+    listIntro: 'Five short lessons, one idea each. Then run the whole country in Your Plan.',
+    yourPlan: {
+      title: 'Your Plan',
+      short: 'Eight years. Every dial. Your call.',
+      coach: 'Set the dials for each year. Watch who pays, then read what the economists say.',
+      recapTitle: 'The two extremes, in short',
+      recap: 'With a fortress of tariffs, a household paid {cost} a year, and the shopper gave up {shopperPct} of income. Steel jobs: {steelJobs}. Car jobs: {carJobs}. Farm income lost: {farm}. The treasury kept {treasury}. Every number is measured against a Tollandia that never set a tariff.'
+    },
+    whoPays: {
+      title: 'Who Pays?',
+      short: 'Put a tariff on clothing and see who pays it.',
+      coach: 'Set the clothing dial to 25%, then press Next Year. Tollbridge says foreigners pay. Check the bar.',
+      takeaway: 'About 90 cents of every tariff dollar is paid at home.',
+      takeawayDetail: 'Foreign sellers absorbed only about {foreignCents} cents of each dollar. Shoppers and home makers paid the rest.'
+    },
+    savingMill: {
+      title: 'Saving the Mill',
+      short: 'Protect the steel town and count the jobs.',
+      coach: 'Set the steel dial to 25%. Then look at the steel jobs and the car jobs side by side.',
+      takeaway: 'A few protected jobs cost a lot each, and steel users lose more jobs than steel gains.',
+      takeawayDetail: 'Steel gained about {steelJobs} jobs, but car plants lost {carJobs}. Each steel job cost about {costPerJob} a year.'
+    },
+    oneCountry: {
+      title: 'Aim at One Country',
+      short: 'Tax Eastmark alone and watch where the trade goes.',
+      coach: 'Set the electronics dial to 25%, aimed at Eastmark only. Then see who sells the gadgets instead.',
+      takeaway: 'Trade moves to other countries more than it comes home.',
+      takeawayDetail: 'About {otherPct}% of Eastmark\'s lost sales went to other countries. Only {homePct}% came home.'
+    },
+    hitBack: {
+      title: 'They Hit Back',
+      short: 'Tariffs are set. Eastmark answers where it hurts.',
+      coach: 'The tariffs are already in place this time. Press Next Year, then decide how to face the standoff.',
+      takeaway: 'Exporters pay for import tariffs.',
+      takeawayDetail: 'Farmers lost about {farmLossPct}% of their grain income a year. Farm aid cost the treasury ${aidB} billion.'
+    },
+    takingAway: {
+      title: 'Taking It Away',
+      short: 'A court strikes the tariffs down. Watch the mess.',
+      coach: 'You cannot touch the dials here. Press Next Year and watch what a removal really does.',
+      takeaway: 'Removing a tariff is not a clean undo.',
+      takeawayDetail: 'The treasury took in ${grossB} billion, then had to refund ${refundB} billion, and refunds went to importers. Shop prices fell slowly.'
+    }
+  };
+
+  var promises = {
+    title: 'The Promise Ledger',
+    intro: 'President Tollbridge made five promises. Here is each one, checked against your numbers.',
+    economistsLabel: 'What most economists expect',
+    happenedLabel: 'What happened',
+    stamps: { kept: 'Kept', partly: 'Partly kept', broken: 'Broken', untried: 'Not tried' },
+    howCheckedLabel: 'How we checked',
+    foreignPays: {
+      promise: 'Foreigners pay it. Not one cent from you. Not one! Tremendous, believe me.',
+      economists: 'Studies of recent tariffs found about 90% of the tax was passed on to buyers at home.',
+      happened: {
+        kept: 'Foreign sellers paid {foreignCents} cents of each tariff dollar. The promise held.',
+        partly: 'Foreign sellers paid {foreignCents} cents of each tariff dollar. Some of it, not all.',
+        broken: 'Foreign sellers paid only {foreignCents} cents of each tariff dollar. Buyers at home paid the rest.',
+        untried: 'You set no tariff on clothing, so there was nothing to check.'
+      },
+      howChecked: 'Kept if foreign sellers pay half or more of the tariff. Here they always absorb about 10%, because that is what the studies found. No plan can keep this promise.'
+    },
+    jobsBack: {
+      promise: 'The jobs will come roaring back. Roaring! Steel towns will sing.',
+      economists: 'In 2018, 0 of 43 economists surveyed agreed steel tariffs help. Steel-using jobs were lost, at $650k to $900k per protected job.',
+      happened: {
+        kept: 'Steel gained about {steelJobs} jobs, and car jobs changed by {carJobs}. Each steel job cost about {costPerJob} a year.',
+        partly: 'Steel gained about {steelJobs} jobs, but car jobs changed by {carJobs}. Each steel job cost about {costPerJob} a year.',
+        broken: 'Steel did not gain jobs. Car jobs changed by {carJobs}.',
+        untried: 'You set no steel tariff, so there was nothing to check.'
+      },
+      howChecked: 'Kept if steel gained over 200 jobs and steel plus car jobs together were not negative. Partly if steel gained but the total was negative. It depends on your choices.'
+    },
+    factoriesHome: {
+      promise: 'The factories will come home. Every one! They are packing right now.',
+      economists: 'Trade moved to other countries more than it came home.',
+      happened: {
+        kept: 'Of the sales Eastmark lost, {homePct}% moved home and {otherPct}% moved to other countries.',
+        partly: 'Of the sales Eastmark lost, {homePct}% moved home and {otherPct}% moved to other countries.',
+        broken: 'Of the sales Eastmark lost, only {homePct}% moved home. {otherPct}% moved to other countries.',
+        untried: 'You aimed no tariff at Eastmark alone, so there was nothing to check.'
+      },
+      howChecked: 'Kept if half or more of Eastmark\'s lost sales were made at home. Partly if a fifth or more. It depends on your choices.'
+    },
+    theyFold: {
+      promise: 'They will fold fast, and farmers will be fine. Eastmark will beg. Fine, fine, fine.',
+      economists: 'After the 2018 trade war, soybean exports to China fell 75%, and about $28 billion in aid followed.',
+      happened: {
+        kept: 'Eastmark folded and farmers were fine.',
+        partly: 'You made a deal, but only by dropping your own tariffs. Farmers lost about {farmLossPct}% of grain income a year, and aid cost ${aidB} billion.',
+        broken: 'Eastmark did not fold. Farmers lost about {farmLossPct}% of grain income a year, and aid cost ${aidB} billion.',
+        untried: 'Eastmark never answered, so there was nothing to check.'
+      },
+      howChecked: 'A deal here means dropping your own tariffs, and Eastmark always answers a 25% tariff. So the best this promise can get is Partly kept.'
+    },
+    treasuryBillions: {
+      promise: 'Billions and billions for the treasury. Mountains of money. We will not know where to put it.',
+      economists: 'The revenue is real, but it shrinks as buyers cut back. In the court case, refunds went to importers, not shoppers.',
+      happened: {
+        kept: 'Tariffs raised ${grossB} billion. After aid and refunds the treasury kept ${netB} billion.',
+        partly: 'Tariffs raised ${grossB} billion. After aid and refunds the treasury kept ${netB} billion. Refunds were ${refundB} billion.',
+        broken: 'Tariffs raised ${grossB} billion, but after aid and refunds the treasury kept only ${netB} billion.',
+        untried: 'You raised no tariff money, so there was nothing to check.'
+      },
+      howChecked: 'Kept if the treasury keeps three-quarters or more of what tariffs raise. Partly if a quarter or more. It depends on your choices.'
+    }
+  };
+
+  var clarity = {
+    tariffCost: 'Tariffs cost them {n}/yr',
+    allPrices: 'All price changes {n}/yr',
+    toggleNote: 'Eastmark only: other countries can still sell at the old price.',
+    chapterYear: 'Year {n} of {m}',
+    startChapter: 'Start',
+    nextChapter: 'Next chapter',
+    backToChapters: 'All chapters',
+    done: 'Done',
+    whatIfLead: 'You didn\'t try it here. This is what a 25% tariff would have done:',
+    sections: {
+      bar: 'Who paid?', people: 'How households did', jobs: 'Which jobs changed?',
+      trade: 'Where did the trade go?', grain: 'What happened to grain?',
+      treasury: 'What did the treasury get?', prices: 'What happened to prices?'
+    },
+    courtLocked: 'The court has struck down the tariffs. Watch what happens next.'
+  };
+
+  var promiseSourceNote = 'The president\'s promises echo common arguments made for tariffs in 2018 and 2025. The stamps are the game\'s own checks against its model.';
+
   return {
+    chapters: chapters, promises: promises, clarity: clarity, promiseSourceNote: promiseSourceNote,
     title: title, tagline: tagline, country: country, partners: partners,
     products: products, grain: grain, households: households, economists: economists,
     consensus: consensus, president: president, events: events, lessons: lessons,
