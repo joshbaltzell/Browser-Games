@@ -15,6 +15,7 @@ body {
 }
 body.modal-open { overflow: hidden; }
 [hidden] { display: none !important; }
+#app, .dialog { -webkit-user-select: none; user-select: none; }
 h1, h2, h3, p, ul, dl, dd, table { margin: 0; }
 p, li, h2, h3, dd, dt, span, button, a { overflow-wrap: anywhere; }
 img { max-width: 100%; }
@@ -73,20 +74,52 @@ img { max-width: 100%; }
 .tagline { font: italic 18px var(--serif); margin: 6px 0 4px; }
 .title-card .stack { max-width: 420px; margin-left: auto; margin-right: auto; }
 
-/* ---- extremes ---- */
-.receipts { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
-.receipt { font-family: var(--mono); background: #fbf5e4; }
-.receipt h2 { font: 400 20px/1.15 var(--display); }
+/* ---- tables and lists ---- */
 .tbl { width: 100%; border-collapse: collapse; font: 13px/1.3 var(--mono); table-layout: fixed; }
 .tbl th, .tbl td { padding: 6px 2px; border-bottom: 1px dashed rgba(29, 26, 22, .4); text-align: right; vertical-align: middle; }
 .tbl th[scope=row], .tbl thead th:first-child { text-align: left; font-weight: 700; width: 34%; }
 .tbl thead th { font-weight: 700; color: var(--slate); }
-.tbl td.filled { animation: pop .3s ease-out; }
 .tbl.jobs th { width: auto; }
-.receipt-sum { font: 14px/1.45 var(--mono); margin-top: 10px; padding-top: 8px; border-top: 2px solid var(--ink); }
-.intro p, .takeaway p { font-size: 17px; }
-.takeaway .btn { width: 100%; margin-top: 12px; }
-@keyframes pop { from { background: var(--mustard); } to { background: transparent; } }
+.tbl.rep th[scope=row] { width: 46%; }
+.intro p { font-size: 17px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 0; }
+.kv dt, .kv dd { padding: 8px 0; border-bottom: 1px dashed rgba(29, 26, 22, .4); }
+.kv dt { padding-right: 10px; }
+.kv dd { font: 700 15px var(--mono); text-align: right; }
+
+/* ---- chapter list, promise card, takeaway ---- */
+.chlist { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
+.chcard { display: grid; grid-template-columns: 48px 1fr 70px; gap: 12px; align-items: center; width: 100%; min-height: 76px; text-align: left; color: var(--ink); font: 16px/1.3 var(--serif); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.chcard:focus-visible { outline: 3px solid var(--oxblood); outline-offset: 2px; }
+.chcard:active { transform: translateY(2px); }
+.chnum { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: var(--oxblood); color: var(--paper); border: 2px solid var(--ink); border-radius: 50%; font: 400 22px var(--display); }
+.chtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chtext strong { font: 400 18px/1.15 var(--display); }
+.chslot { min-height: 28px; display: flex; justify-content: flex-end; }
+.pc-title { font: 400 22px/1.15 var(--display); margin-bottom: 10px; }
+.promisecard .coach { margin: 12px 0 0; padding: 10px 12px; border-left: 5px solid var(--mustard); background: #fbf5e4; }
+.promisecard .recap { font-size: 15px; }
+.chtitle { text-transform: uppercase; letter-spacing: .08em; font-family: var(--mono); }
+.whatif { background: #fbf5e4; border-left: 8px solid var(--mustard); }
+.whatif p { font: 700 16px/1.4 var(--serif); }
+.bigtake { font: 400 26px/1.2 var(--display); border: 3px double var(--oxblood); color: var(--oxblood); padding: 12px; margin: 8px 0 12px; transform: rotate(-1deg); }
+.takedetail { font-size: 17px; }
+.promise h3 { font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; margin: 12px 0 4px; color: var(--slate); }
+.promise .quote { font-size: 17px; }
+.stampline { display: flex; justify-content: flex-end; padding: 10px 6px 4px; }
+.pstamp { font: 400 26px/1.1 var(--display); padding: 6px 16px; border-width: 5px; }
+.stamp.slate { color: var(--slate); }
+.stamp.donemark { font-size: 11px; }
+.ledger-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.lrow { padding: 10px 0; border-bottom: 1px dashed rgba(29, 26, 22, .5); }
+.lrow .quote { font-weight: 700; margin-bottom: 4px; }
+.lrow .stampline { padding: 14px 8px 6px; }
+.lrow .pstamp { font-size: 18px; padding: 3px 10px; border-width: 4px; }
+.before h3 { font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--slate); margin-bottom: 4px; }
+.courtnote p { font: 700 16px/1.4 var(--serif); color: var(--oxblood); }
+.toggle-note { margin-top: 6px; }
+.costline { font-weight: 700; color: var(--ink); }
+.promise-note { margin-bottom: 8px; }
 
 /* ---- board ---- */
 .strip { display: grid; gap: 10px; }
@@ -154,8 +187,7 @@ img { max-width: 100%; }
 .hlist { list-style: none; padding: 0; }
 .hrow { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px dashed rgba(29, 26, 22, .4); align-items: center; }
 .hname { font-weight: 700; }
-.hnum { font: 700 13px var(--mono); text-align: right; }
-.hrow .small.hnum { font-weight: 400; grid-column: 2; }
+.hrow .small { grid-column: 1 / -1; }
 .treasury-line { font: 13px/1.5 var(--mono); margin-top: 12px; padding: 8px; background: var(--paper-dark); border-radius: 4px; }
 .lesson { margin: 14px 0 4px; padding: 10px 12px; border-left: 5px solid var(--oxblood); background: #fbf5e4; }
 .lesson strong { font-family: var(--mono); text-transform: uppercase; font-size: 12px; letter-spacing: .1em; }
@@ -185,11 +217,11 @@ img { max-width: 100%; }
 .srclist li { padding: 8px 0; border-bottom: 1px dashed rgba(29, 26, 22, .4); }
 .srclist a { color: var(--oxblood); font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; }
 
-@media (max-width: 480px) { .tbl { font-size: 11px; } .tbl th[scope=row], .tbl thead th:first-child { width: 29%; } .tbl td, .tbl th { padding: 6px 1px; } }
+@media (max-width: 480px) { .tbl { font-size: 12px; } .tbl th[scope=row], .tbl thead th:first-child { width: 40%; } .tbl.jobs th[scope=row] { width: auto; } .tbl td, .tbl th { padding: 6px 1px; } }
 
 /* ---- wide screens ---- */
 @media (min-width: 640px) {
-  .receipts { grid-template-columns: 1fr 1fr; }
+  .chlist { grid-template-columns: 1fr 1fr; }
   .houses { grid-template-columns: repeat(2, 1fr); }
   .econ { grid-template-columns: 80px 1fr auto; }
   .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
@@ -201,4 +233,4 @@ img { max-width: 100%; }
   .chip { font-size: 12px; letter-spacing: -.02em; white-space: nowrap; }
   .houses { grid-template-columns: repeat(4, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .tbl td.filled { animation: none; } .btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

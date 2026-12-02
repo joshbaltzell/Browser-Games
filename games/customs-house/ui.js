@@ -86,11 +86,18 @@ var UI = (function () {
     return box;
   }
 
-  function stamp(text, tone, cls) {
+  // small rubber-stamp label for statuses and grades
+  function mark(text, tone, cls) {
     return el('span', { class: 'stamp ' + (tone || 'oxblood') + ' ' + (cls || ''), text: text });
+  }
+  // promise stamp: kind is kept | partly | broken | untried. The kind always comes from Promises.
+  var STAMP_TONE = { kept: 'green', partly: 'mustard', broken: 'oxblood', untried: 'slate' };
+  function stamp(kind, text) {
+    if (typeof document === 'undefined') return null;
+    return el('span', { class: 'stamp pstamp ' + (STAMP_TONE[kind] || 'slate'), 'data-stamp': kind, text: text });
   }
 
   return { money: money, moneySigned: moneySigned, billions: billions, jobs: jobs, jobsSigned: jobsSigned,
-    pct: pct, pctSigned: pctSigned, fill: fill, el: el, img: img, stamp: stamp };
+    pct: pct, pctSigned: pctSigned, fill: fill, el: el, img: img, mark: mark, stamp: stamp };
 })();
 if (typeof module !== 'undefined') module.exports = UI;

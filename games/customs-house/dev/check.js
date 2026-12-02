@@ -1,6 +1,8 @@
 // Customs House tests. Run: node games/customs-house/dev/check.js
 // Prints "ok <n> tests" and exits 0, or "FAIL <name>: <message>" per failure and exits 1.
-// Later tasks append their test sections above the "// ---- run ----" marker.
+// Later tasks append their test sections above the "test('ui: stamp kinds', () => { var U = require('../ui.js'); ok(typeof U.stamp === 'function'); ok(typeof U.mark === 'function'); });
+
+// ---- run ----" marker.
 var PARAMS = require('../params.js');
 var Sim = require('../sim.js');
 var Flow = require('../flow.js');
@@ -125,6 +127,8 @@ test('content2: clarity and sources note', () => { ['tariffCost','allPrices','to
 test('content2: STOP ends clauses and newlaw frees the dials', () => { const bodies = []; for (const id in C.events) for (const v in C.events[id]) bodies.push(C.events[id][v].body); ok(bodies.every(b => !/(^|\n)\s*STOP\./.test(b) && !/^STOP/.test(b)), 'no line starts with STOP'); ok(/dial|tariff/i.test(C.events.newlaw.moved.body) && /again/i.test(C.events.newlaw.none.body + C.events.newlaw.moved.body)); });
 test('content2: fixed outcomes are disclosed', () => { ok(/always|no plan|every plan/i.test(C.promises.foreignPays.howChecked)); ok(/best|at most|cannot/i.test(C.promises.theyFold.howChecked)); });
 test('content2: still never names the real president', () => { ok(!/trump/i.test(require('fs').readFileSync(__dirname + '/../content.js', 'utf8'))); });
+
+test('ui: stamp kinds', () => { var U = require('../ui.js'); ok(typeof U.stamp === 'function'); ok(typeof U.mark === 'function'); });
 
 // ---- run ----
 var failed = 0;
