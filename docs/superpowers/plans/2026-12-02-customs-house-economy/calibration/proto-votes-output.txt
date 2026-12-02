@@ -1,0 +1,6 @@
+FREE       steel mean 0.00 min 0.00 | cars min 0.00 statuses Secure | farm unpaid yrs 0 paid yrs 0 | shopper net% 0.00 | squeeze mean 0 | gdp mean 0.000 shop min 0 | jobsNet(steel yrs) n/a | elec last 0.00 
+FORT       steel mean 3.32 min -0.40 | cars min -17.87 statuses Laid Off,At Risk,Uneasy | farm unpaid yrs 1 paid yrs 5 | shopper net% 8.70 | squeeze mean 3329 | gdp mean -0.965 shop min -378 | jobsNet(steel yrs) -180.97 | elec last -0.59 G
+FORTNOAID  steel mean 3.32 min -0.40 | cars min -17.87 statuses Laid Off,At Risk,Uneasy | farm unpaid yrs 6 paid yrs 0 | shopper net% 8.70 | squeeze mean 3398 | gdp mean -0.965 shop min -378 | jobsNet(steel yrs) -184.66 | elec last -0.59 G
+STEEL      steel mean 2.34 min 0.00 | cars min -4.64 statuses Secure,Uneasy | farm unpaid yrs 0 paid yrs 0 | shopper net% 0.06 | squeeze mean 14 | gdp mean -0.011 shop min -2 | jobsNet(steel yrs) -1.21 | elec last 0.00 
+DEAL       steel mean 0.77 min -0.01 | cars min -1.05 statuses Uneasy,Secure | farm unpaid yrs 0 paid yrs 0 | shopper net% 0.69 | squeeze mean 249 | gdp mean -0.067 shop min -99 | jobsNet(steel yrs) -79.55 | elec last -0.01 
+MILD       steel mean 1.10 min 0.19 | cars min -3.58 statuses Uneasy | farm unpaid yrs 0 paid yrs 0 | shopper net% 1.72 | squeeze mean 659 | gdp mean -0.125 shop min -75 | jobsNet(steel yrs) -35.25 | elec last 0.50 G

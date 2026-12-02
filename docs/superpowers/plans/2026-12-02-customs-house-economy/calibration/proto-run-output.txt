@@ -1,0 +1,39 @@
+legacy identical: false
+
+== broad tariffs, Keep vs Rebate (all products base) ==
+rate 0.1 rebate false cost 897 sq 753 shop -75.3k gdp -0.137 | cost 921 sq 754 shop -45.2k gdp -0.143 | cost 931 sq 753 shop -27.1k gdp -0.146 | cost 935 sq 753 shop -16.2k gdp -0.148
+rate 0.1 rebate true cost 897 sq 0 shop 0.0k gdp -0.137 | cost 921 sq 0 shop 0.0k gdp -0.143 | cost 931 sq 0 shop 0.0k gdp -0.146 | cost 935 sq 0 shop 0.0k gdp -0.148
+rate 0.125 rebate false cost 1121 sq 942 shop -94.2k gdp -0.176 | cost 1152 sq 942 shop -56.6k gdp -0.184 | cost 1166 sq 942 shop -33.9k gdp -0.188 | cost 1171 sq 941 shop -20.3k gdp -0.190
+rate 0.125 rebate true cost 1121 sq 0 shop 0.0k gdp -0.176 | cost 1152 sq 0 shop 0.0k gdp -0.184 | cost 1166 sq 0 shop 0.0k gdp -0.188 | cost 1171 sq 0 shop 0.0k gdp -0.190
+rate 0.25 rebate false cost 2242 sq 1887 shop -188.7k gdp -0.396 | cost 2307 sq 1888 shop -113.4k gdp -0.414 | cost 2338 sq 1888 shop -68.0k gdp -0.424 | cost 2352 sq 1886 shop -40.6k gdp -0.430
+rate 0.25 rebate true cost 2242 sq 0 shop 0.0k gdp -0.396 | cost 2307 sq 0 shop 0.0k gdp -0.414 | cost 2338 sq 0 shop 0.0k gdp -0.424 | cost 2352 sq 0 shop 0.0k gdp -0.430
+fortress gdp -1.078 shop -389k | gdp -1.137 shop -236k | gdp -1.158 shop -142k
+
+== ch1 clothing base 25: Y1,Y2 keep; Y3 rebate vs keep ==
+rebateY3 false cost 772 ret 0 sq 748 shop -74.8k shopperNet 695 | cost 776 ret 0 sq 748 shop -44.9k shopperNet 698 | cost 778 ret 0 sq 748 shop -26.9k shopperNet 700
+rebateY3 true cost 772 ret 0 sq 748 shop -74.8k shopperNet 695 | cost 776 ret 0 sq 748 shop -44.9k shopperNet 698 | cost 778 ret 780 sq 0 shop 47.9k shopperNet -80
+clothing 0.1 Pc 1.088 tag20 -> 21.76 shop -29.9
+clothing 0.5 Pc 1.441 tag20 -> 28.81 shop -149.7
+
+== ch2 steel base r, 3 yrs: steel/cars/shop jobs (k), net, pricePerJob net vs gross ==
+r 0.1 steel 0.98 cars -1.03 shop -0.80/-0.48/-0.28 net -0.56 ppj net 504299/415877/360954 gross 635078
+r 0.25 steel 2.03 cars -2.52 shop -1.97/-1.16/-0.68 net -1.76 ppj net 687977/563981/493024 gross 777353
+r 0.5 steel 3.00 cars -4.88 shop -3.89/-2.29/-1.32 net -4.38 ppj net 1046237/859197/758971 gross 1067439
+r 1 steel 3.44 cars -9.33 shop -7.76/-4.61/-2.69 net -10.91 ppj net 2015782/1696857/1529250 gross 1915346
+
+== ch3 electronics unlock paths (4 yrs) ==
+extra25 only                   jobs -0.24 u -1.2% ppj null | jobs -0.20 u -0.8% ppj null | jobs -0.07 u 0.3% ppj null | jobs 0.15 u 1.9% ppj null homeShare 0.0% other 67.4% crates E/O/H of 20: 9.6/7.6/2.0 tot 19.2
+Y2+ base25                     jobs -0.24 u -1.2% ppj null | jobs -0.68 u -3.4% ppj null | jobs -0.66 u -3.2% ppj null | jobs -0.55 u -2.2% ppj null homeShare -2.2% other 35.7% crates E/O/H of 20: 9.8/6.5/2.0 tot 18.2
+Y2 base25, Y3+ exempt          jobs -0.24 u -1.2% ppj null | jobs -0.68 u -3.4% ppj null | jobs 0.90 u 12.4% ppj 11916002 | jobs 2.16 u 17.1% ppj 5405078 homeShare 5.2% other 32.4% crates E/O/H of 20: 9.6/6.3/2.3 tot 18.3
+base25 only + exempt all yrs   jobs 0.59 u 5.9% ppj 5359804 | jobs 1.13 u 8.3% ppj 3095220 | jobs 1.73 u 11.6% ppj 2111241 | jobs 2.44 u 15.8% ppj 1526148 homeShare 22.8% other -42.9% crates E/O/H of 20: 11.6/5.0/2.3 tot 18.9
+extra25 + exempt from Y1       jobs 0.41 u 4.1% ppj 10035034 | jobs 0.80 u 6.0% ppj 6225285 | jobs 1.26 u 8.6% ppj 4600844 | jobs 1.81 u 11.8% ppj 3604995 homeShare 6.2% other 63.8% crates E/O/H of 20: 9.5/7.5/2.2 tot 19.3
+Y2 base10,Y3 exempt            jobs -0.24 u -1.2% ppj null | jobs -0.45 u -2.3% ppj null | jobs 0.67 u 8.9% ppj 10212731 | jobs 1.60 u 12.7% ppj 4729462 homeShare 4.1% other 47.6% crates E/O/H of 20: 9.8/6.8/2.3 tot 18.9
+
+== ch5 letting go: prerun 2 yrs steel base25 + electronics base25 exempt; lift electronics effective chapter year L (6 = never) ==
+lift@ 1 L0.01 j-0.23 PD1.015 | L0.00 j-0.15 PD1.004 | L0.00 j-0.08 PD1.001 | L0.00 j-0.05 PD1.001 | L0.00 j-0.03 PD1.000
+lift@ 2 L0.02 j1.73 PD1.059 | L0.01 j-0.20 PD1.014 | L0.01 j-0.12 PD1.002 | L0.00 j-0.06 PD1.000 | L0.00 j-0.02 PD0.999
+lift@ 3 L0.02 j1.73 PD1.059 | L0.03 j2.44 PD1.054 | L0.03G j0.07 PD0.995 | L0.03G j0.26 PD0.978 | L0.03G j0.47 PD0.972
+lift@ 4 L0.02 j1.73 PD1.059 | L0.03 j2.44 PD1.054 | L0.04 j3.30 PD1.047 | L0.04G j0.21 PD0.986 | L0.04G j0.43 PD0.968
+lift@ 5 L0.02 j1.73 PD1.059 | L0.03 j2.44 PD1.054 | L0.04 j3.30 PD1.047 | L0.03Z j3.89 PD1.059 | L0.01Z j-0.17 PD1.012
+lift@ 6 L0.02 j1.73 PD1.059 | L0.03 j2.44 PD1.054 | L0.04 j3.30 PD1.047 | L0.03Z j3.89 PD1.059 | L0.02Z j3.97 PD1.069
+steel lift@3: j2.67 PD1.101 | j3.26 PD1.107 | j-1.22 PD1.025 | j-0.83 PD1.008 | j-0.50 PD1.002
