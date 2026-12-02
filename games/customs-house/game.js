@@ -6,30 +6,24 @@
   var YEARS = 8;
 
   var T = {
-    yearOf: 'Year {n} of 8', treasury: 'Treasury', setTariffs: 'Set the tariffs', thePeople: 'How they are doing',
-    imports: 'Imports {a}% · Eastmark {b}%', price: 'Price', jobs: 'Jobs',
-    jobSecurity: 'Job security', sold: 'Grain sold to Eastmark', ofNormal: '{n}% of normal',
-    retalStamp: 'Retaliation', telegram: 'Telegram', year: 'Year {n}',
-    noTariffs: 'No tariffs this year', cents: '{n}¢', perDollar: 'of every $1 the tariff cost you',
-    revenue: 'Tariff money', aid: 'Farm aid', refunds: 'Refunds', netTreasury: 'Treasury this year',
-    lesson: 'What this shows', steel: 'Steel', cars: 'Cars', electronics: 'Electronics', clothing: 'Clothing', farm: 'Farm',
+    cents: '{n}¢', perDollar: 'of every $1 the tariff cost you', noTariffs: 'No tariffs this year',
+    revenue: 'Tariff money', aid: 'Farm aid', refunds: 'Refunds', rebates: 'Rebate checks', netTreasury: 'Treasury this year',
+    telegram: 'Telegram', year: 'Year {n}', lesson: 'What this shows', steel: 'Steel', cars: 'Cars', electronics: 'Electronics', clothing: 'Clothing', farm: 'Farm',
     howGraded: 'How is this graded?', facts: 'By the numbers',
     fCost: 'Tariff cost per household, per year', fShopper: 'The shopper\'s income lost to tariffs',
     fSteel: 'Most steel jobs saved', fPerJob: 'Cost per steel job saved, per year', fCars: 'Worst car jobs lost',
     fFarm: 'Average farm income lost', fTreasury: 'Net to the treasury, all years', glossary: 'Words used', sourceList: 'Sources',
-    // chapter labels (content.js has no key for these)
-    chapterN: 'Chapter {n}: {t}', promiseLabel: 'The promise', beforeCourt: 'Before the court', steelPrice: 'Steel price',
-    clothingPrice: 'Clothing price', steelJobsNow: 'Steel jobs', atStart: 'At start', now: 'Now', eastShare: 'Eastmark share of imports',
-    otherShare: 'Other countries\' share', product: 'Product', imported: 'Imports', homeMade: 'Home-made', grainSold: 'Grain sold to Eastmark',
-    farmLost: 'Farm income lost', farmUp: 'Farm income up', treasuryAll: 'Treasury, incl. years before the court', aidPaid: 'Farm aid paid', done: 'DONE', planNo: '6',
+    chapterN: 'Chapter {n}: {t}', promiseLabel: 'The promise', eastShare: 'Eastmark share of imports',
+    otherShare: 'Other countries\' share', product: 'Product', imported: 'Imports', homeMade: 'Tollandia factories', grainSold: 'Grain sold to Eastmark', ofNormal: '{n}% of normal',
+    farmLost: 'Farm income lost', farmUp: 'Farm income up', aidPaid: 'Farm aid paid', done: 'DONE', planNo: '6', atStart: 'At start', now: 'Now',
     pricesNote: 'Price change compared with before any tariff.'
   };
-  var HOUSES = ['shopper', 'steelworker', 'carworker', 'farmer'];
-  var PROGRESS_KEY = 'customs-house-progress', memDone = {};
+    var PROGRESS_KEY = 'customs-house-progress', memDone = {};
 
   var game = Flow.newGame();
   var CH = window.CH = { game: game, cg: null, screen: 'title', show: show, startChapter: startChapter, progress: progress,
-    debug: { playTo: playTo, storageBroken: false } };
+    forecast: function () { return Board.forecast(); }, picture: null, tab: null,
+    debug: { playTo: playTo, storageBroken: false, modal: function () { return modalOpen; } } };
   var mode = 'plan'; // 'plan' = the 8-year game, 'ch' = a chapter
   var prevScreen = 'title', lastAct = 0, quipN = 0, bubble = '';
 
@@ -37,7 +31,7 @@
   function guard() { var n = Date.now(); if (n - lastAct < 350) return false; lastAct = n; return true; }
   function setGame(g) { game = g; CH.game = g; }
   function G() { return mode === 'ch' ? CH.cg : game; }
-  function nextBtns() { return [$('next-year'), $('ch-next')]; }
+  function nextBtns() { return [$('next-year'), $('ch-next')].filter(Boolean); }
 
   // ---------- screens ----------
   function show(name) {
@@ -66,6 +60,9 @@
     $('overlay').hidden = true;
     $('dialog').innerHTML = '';
     document.body.classList.remove('modal-open');
+    // the second tap of a double tap on a modal button must not land on the board behind it (Lift cannot be undone)
+    document.body.classList.add('shield');
+    setTimeout(function () { document.body.classList.remove('shield'); }, 350);
     modalOpen = false;
     nextBtns().forEach(function (b) { b.disabled = false; });
   }
@@ -91,7 +88,7 @@
       el('div', { class: 'ribbon' }, [el('h1', { text: C.title })]),
       el('p', { class: 'tagline', text: C.tagline }),
       el('div', { class: 'stack' }, [
-        el('button', { class: 'btn big', type: 'button', text: C.ui.start, onclick: function () { if (guard()) showChapters(); } }),
+        el('button', { class: 'btn big', type: 'button', text: C.ui.start, onclick: function () { if (guard()) playOrList(); } }),
         el('button', { class: 'btn ghost', type: 'button', text: C.ui.sources, onclick: function () { if (guard()) openSources(); } })
       ])
     ]));
@@ -100,15 +97,22 @@
   // ---------- number helpers ----------
   function b1(n) { var s = Math.abs(n).toFixed(1); return (n < 0 && +s !== 0 ? '-' : '') + s; }
   function rnd(n) { var r = Math.round(n); return r === 0 ? 0 : r; }
-  // Fill a promise or takeaway line from Promises numbers. signed: show carJobs as -2,513 (promise lines) instead of 2,513 (takeaway).
+  // Fill a promise or takeaway line from Promises numbers. signed: show job changes with a sign (promise lines) instead of absolute (takeaways).
   function fillNums(tpl, n, signed) {
     var o = {};
-    if (n.costPerJob == null) tpl = tpl.replace(/\s*Each steel job cost about \{costPerJob\} a year\./, '');
-    else o.costPerJob = UI.money(Math.round(n.costPerJob / 1000) * 1000);
+    if (n.costPerJob == null) {
+      tpl = tpl.replace(/\s*Each steel job cost (?:families )?about \{costPerJob\} a year\./, '').replace(/,? at about \{costPerJob\} a year for each/, '');
+    } else o.costPerJob = Board.cpj(n.costPerJob);
     ['foreignCents', 'homePct', 'otherPct', 'farmLossPct'].forEach(function (k) { if (n[k] != null) o[k] = rnd(n[k]); });
-    ['aidB', 'grossB', 'netB', 'refundB'].forEach(function (k) { if (n[k] != null) o[k] = b1(n[k]); });
+    ['aidB', 'grossB', 'netB', 'refundB', 'rebateB'].forEach(function (k) { if (n[k] != null) o[k] = b1(n[k]); });
+    function jobsOf(v, sgn) { var k = Math.round(v / 10) * 10 / 1000; return sgn ? UI.jobsSigned(k) : UI.jobs(Math.abs(k)); }
     if (n.steelJobs != null) o.steelJobs = UI.jobs(Math.round(Math.max(0, n.steelJobs) / 10) * 10 / 1000);
-    if (n.carJobs != null) o.carJobs = signed ? UI.jobsSigned(Math.round(n.carJobs / 10) * 10 / 1000) : UI.jobs(Math.round(Math.abs(n.carJobs) / 10) * 10 / 1000);
+    if (n.carJobs != null) o.carJobs = jobsOf(n.carJobs, signed);
+    if (n.shopJobs != null) o.shopJobs = jobsOf(n.shopJobs, signed);
+    if (n.netJobs != null) o.netJobs = jobsOf(n.netJobs, true);
+    if (n.homeJobs != null) o.homeJobs = jobsOf(n.homeJobs, false);
+    if (n.elecJobs != null) o.elecJobs = jobsOf(n.elecJobs, false);
+    if (n.homePricePct != null) o.homePricePct = UI.pctSigned(n.homePricePct, 1);
     return UI.fill(tpl, o);
   }
   function happened(res) { return fillNums(C.promises[res.id].happened[res.stamp], res.numbers, true); }
@@ -127,7 +131,7 @@
       var d = C.chapters[id], isPlan = id === 'yourPlan';
       list.appendChild(el('button', { class: 'chcard card', type: 'button', 'data-ch': id, onclick: function () {
         if (!guard() || modalOpen) return;
-        if (isPlan) openPlanCard(); else openPromiseCard(id);
+        if (isPlan) openPlanCard(); else startChapter(id);
       } }, [
         el('span', { class: 'chnum', text: isPlan ? T.planNo : String(i + 1) }),
         el('span', { class: 'chtext' }, [el('strong', { text: d.title }), el('span', { class: 'small', text: d.short })]),
@@ -143,18 +147,9 @@
     var go = el('button', { class: 'btn big', type: 'button', text: C.clarity.startChapter, onclick: function () { if (go.disabled) return; go.disabled = true; startFn(); } });
     return el('div', { class: 'stack' }, [go, el('button', { class: 'btn ghost', type: 'button', text: C.ui.back, onclick: closeModal })]);
   }
-  function openPromiseCard(id) {
-    var p = C.promises[id === 'whoPays' ? 'foreignPays' : Chapters.def(id).promise], d = C.chapters[id];
-    openModal([
-      el('h2', { class: 'pc-title', text: T.chapterN.replace('{n}', Chapters.def(id).n).replace('{t}', d.title) }),
-      el('div', { class: 'tg-pres' }, [
-        UI.img(C.president.images.pitch, C.president.name, 'pres-img'),
-        el('div', {}, [el('strong', { text: C.president.name }), el('p', { class: 'quote', text: p.promise })])
-      ]),
-      el('h3', { text: C.promises.economistsLabel }), el('p', { class: 'small', text: p.economists }),
-      el('p', { class: 'coach', text: d.coach }),
-      cardButtons(function () { startChapter(id); })
-    ], 'promisecard');
+  // Play: straight into chapter 1 when nothing is done yet, otherwise the chapter list.
+  function playOrList() {
+    if (Object.keys(progress()).length === 0) startChapter('whoPays'); else showChapters();
   }
   function openPlanCard() {
     var d = C.chapters.yourPlan;
@@ -183,7 +178,8 @@
   function startChapter(id) {
     if (modalOpen) closeModal();
     CH.cg = Chapters.start(id);
-    mode = 'ch'; quipN = 0;
+    mode = 'ch'; quipN = 0; CH.lastDial = 0;
+    Board.reset(true);
     show('chapter');
     beginChapterYear();
   }
@@ -191,152 +187,51 @@
     if (modalOpen) closeModal();
     CH.cg = null; mode = 'plan';
     setGame(Flow.newGame());
-    quipN = 0;
+    quipN = 0; CH.lastDial = 0;
+    Board.reset(true);
     show('board');
     beginYear();
   }
   function beginYear() {
     var ev = Flow.currentEvent(game);
     bubble = C.president.events[ev.id] || '';
+    Board.reset(false);
     renderBoard();
     openTelegram(ev);
   }
   function beginChapterYear() {
-    var cg = CH.cg, ev = Chapters.currentEvent(cg);
-    bubble = (ev && C.president.events[ev.id]) || C.chapters[cg.id].coach;
+    var cg = CH.cg, ev = Chapters.currentEvent(cg), p = C.promises[cg.id === 'whoPays' ? 'foreignPays' : cg.def.promise];
+    if (ev) bubble = C.president.events[ev.id] || bubble;
+    else if (cg.year === 0 || !bubble) bubble = p.promise;
+    Board.reset(false);
     renderBoard();
     if (ev) openTelegram(ev);
   }
 
-  // ---------- the board (both modes) ----------
-  function isLocked() { return mode === 'ch' ? Chapters.dialsLocked(CH.cg) : Flow.dialsLocked(game); }
-  function shownPolicy(k) {
-    var p = G().policy[k];
-    return mode === 'ch' || !Flow.dialsLocked(game) ? p : { rate: 0, target: p.target };
+  // ---------- the board (both modes): drawn by board-ui.js ----------
+  function renderBoard() {
+    $(mode === 'ch' ? 'board-body' : 'chapter-body').innerHTML = ''; // one board in the page at a time (ids are unique)
+    Board.mount($(mode === 'ch' ? 'chapter-body' : 'board-body'));
+    Board.render();
   }
-  function lastRep() { var h = G().sim.history; return h.length ? h[h.length - 1] : null; }
-  function treasuryB() { var t = G().sim.totals; return t.revenueB - t.aidB - t.refundB; }
-
-  function deedCard(k) {
-    var pr = C.products[k], b = P.PRODUCTS[k], rep = lastRep(), pol = shownPolicy(k), locked = isLocked();
-    var showToggle = mode === 'plan' || CH.cg.def.target === null;
-    var shD = rep ? rep.actual.prod[k].shD : b.dom;
-    var shE = rep ? rep.actual.prod[k].shE : G().sim.econ.prod[k].eastBase;
-    var price = rep ? (rep.actual.prod[k].Pc - 1) * 100 : 0;
-    var jobs = rep ? rep.actual.prod[k].jobs : b.jobs;
-    var chips = P.RATES.map(function (r) {
-      return el('button', { class: 'chip', type: 'button', 'aria-pressed': String(pol.rate === r), disabled: locked, 'data-fk': k + '-' + r,
-        text: Math.round(r * 100) + '%', onclick: function () { onDial(k, r, pol.target); } });
-    });
-    function tgt(name, label) {
-      return el('button', { class: 'seg', type: 'button', 'aria-pressed': String(pol.target === name), disabled: locked, 'data-fk': k + '-' + name,
-        text: label, onclick: function () { onDial(k, pol.rate, name); } });
+  Board.init({
+    isCh: function () { return mode === 'ch'; }, g: G, modalOpen: function () { return modalOpen; }, bubble: function () { return bubble; },
+    nextYear: function () { nextYear(); }, renderAll: function () { renderBoard(); },
+    quip: function (which, v) {
+      var up = v > (CH.lastDial || 0); CH.lastDial = v;
+      var list = up ? C.president.dialQuips : C.president.removeQuips, b = $('bubble');
+      bubble = list[quipN++ % list.length];
+      if (b) b.textContent = bubble;
     }
-    return el('article', { class: 'deed card', style: '--c: var(' + pr.color + '); --cf: var(' + (pr.color === '--mustard' ? '--ink' : '--paper') + ')', 'data-key': k }, [
-      el('div', { class: 'deed-top' }, [
-        UI.img(pr.image, pr.name, 'deed-img'),
-        el('div', { class: 'deed-info' }, [
-          el('h3', { class: 'banner', text: pr.name }),
-          el('p', { class: 'small', text: UI.fill(T.imports, { a: Math.round((1 - shD) * 100), b: Math.round(shE * 100) }) }),
-          el('p', { class: 'status', text: T.price + ' ' + UI.pctSigned(price, 0) + ' · ' + T.jobs + ' ' + UI.jobs(jobs) })
-        ])
-      ]),
-      el('div', { class: 'chips', role: 'group', 'aria-label': pr.name + ' tariff' }, chips),
-      showToggle ? el('div', { class: 'segs', role: 'group' }, [tgt('east', C.ui.eastOnly), tgt('all', C.ui.everyone)]) : null,
-      showToggle ? el('p', { class: 'small toggle-note', text: C.clarity.toggleNote }) : null,
-      locked ? el('p', { class: 'lock', text: C.ui.locked }) : null
-    ]);
-  }
+  });
 
-  function grainCard() {
-    var rep = lastRep(), g = C.grain, lost = rep ? rep.actual.grainLost : 0, retal = rep && rep.actual.retal;
-    return el('article', { class: 'deed card grain', style: '--c: var(' + g.color + ')' }, [
-      el('div', { class: 'deed-top' }, [
-        UI.img(g.image, g.name, 'deed-img'),
-        el('div', { class: 'deed-info' }, [
-          el('h3', { class: 'banner', text: g.name }),
-          el('p', { class: 'small', text: g.blurb }),
-          el('p', { class: 'status', text: T.sold + ': ' + UI.fill(T.ofNormal, { n: Math.round((1 - lost) * 100) }) })
-        ])
-      ]),
-      retal ? el('div', { class: 'retal' }, [UI.mark(T.retalStamp, 'oxblood'), el('p', { class: 'small', text: g.retalNote })]) : null
-    ]);
-  }
-
+  var HOUSES = ['shopper', 'steelworker', 'carworker', 'farmer'];
   var STAMP_TONE = { Secure: 'green', Comfortable: 'green', Uneasy: 'mustard', Tight: 'mustard', 'At Risk': 'oxblood', Squeezed: 'oxblood', 'Laid Off': 'oxblood', Struggling: 'oxblood' };
   // the two money lines: what tariffs cost them, then what every price change cost them
   function costLines(h) {
     return [el('p', { class: 'small costline', text: UI.fill(C.clarity.tariffCost, { n: UI.money(h ? h.tariffPart : 0) }) }),
       el('p', { class: 'small allprices', text: UI.fill(C.clarity.allPrices, { n: UI.moneySigned(h ? h.cost : 0) }) })];
   }
-  function householdCard(hk, h) {
-    var d = C.households[hk], def = P.HOUSEHOLDS_DEF[hk];
-    var st = h ? h.status : (def.job ? 'Secure' : 'Comfortable');
-    var ratio = h ? h.jobRatio : (def.job ? 1 : null);
-    var meter = null;
-    if (ratio != null) {
-      var w = Math.max(0, Math.min(1, ratio)) * 100;
-      meter = el('div', { class: 'meter', role: 'img', 'aria-label': T.jobSecurity }, [el('div', { class: 'meter-fill', style: 'width:' + w.toFixed(0) + '%' })]);
-    }
-    return el('article', { class: 'house card' }, [
-      UI.img(d.image, d.name, 'house-img'),
-      el('div', { class: 'house-info' }, [el('h3', { text: d.name }), UI.mark(st, STAMP_TONE[st] || 'oxblood', 'tilt')].concat(costLines(h), [meter]))
-    ]);
-  }
-
-  function beforeCourtStrip() {
-    var pre = CH.cg.preReports, r = pre[pre.length - 1];
-    function pc(k) { return UI.pctSigned((r.actual.prod[k].Pc - 1) * 100, 0); }
-    return el('div', { class: 'card before' }, [
-      el('h3', { text: T.beforeCourt }),
-      el('p', { class: 'status', text: T.steelPrice + ' ' + pc('steel') + ' · ' + T.clothingPrice + ' ' + pc('clothing') + ' · ' + T.steelJobsNow + ' ' + UI.jobs(r.actual.prod.steel.jobs) })
-    ]);
-  }
-
-  function renderBoard() {
-    var ch = mode === 'ch', g = G(), def = ch ? g.def : null, body = $(ch ? 'chapter-body' : 'board-body');
-    var active = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-fk');
-    var rep = lastRep(), keys = ch ? def.dials : KEYS, houses = ch ? def.households : HOUSES;
-    body.innerHTML = '';
-    body.appendChild(el('div', { class: 'strip card' }, [
-      ch ? el('p', { class: 'small chtitle', text: UI.fill(T.chapterN, { n: def.n, t: C.chapters[g.id].title }) }) : null,
-      el('div', { class: 'strip-nums' }, [
-        el('div', { class: 'yearno', text: ch ? UI.fill(C.clarity.chapterYear, { n: Math.min(def.years, g.year + 1), m: def.years }) : UI.fill(T.yearOf, { n: Math.min(YEARS, g.year + 1) }) }),
-        el('div', { class: 'treas' }, [el('span', { class: 'small', text: ch && g.id === 'takingAway' ? T.treasuryAll : T.treasury }), el('strong', { text: UI.billions(treasuryB()) })])
-      ]),
-      el('div', { class: 'pres' }, [
-        UI.img(C.president.images.pitch, C.president.name, 'pres-img'),
-        el('p', { class: 'bubble', text: bubble })
-      ])
-    ]));
-    if (ch && def.dials.length === 0) {
-      body.appendChild(el('div', { class: 'card courtnote' }, [el('p', { text: C.clarity.courtLocked })]));
-      body.appendChild(beforeCourtStrip());
-    }
-    if (keys.length) {
-      body.appendChild(el('h2', { class: 'sec', text: T.setTariffs }));
-      var grid = el('div', { class: 'deeds' });
-      keys.forEach(function (k) { grid.appendChild(deedCard(k)); });
-      if (!ch || def.showGrain) grid.appendChild(grainCard());
-      body.appendChild(grid);
-    }
-    body.appendChild(el('h2', { class: 'sec', text: T.thePeople }));
-    var hg = el('div', { class: 'houses' });
-    houses.forEach(function (hk) { hg.appendChild(householdCard(hk, rep ? rep.households[hk] : null)); });
-    body.appendChild(hg);
-    if (active) { var f = body.querySelector('[data-fk="' + active + '"]'); if (f && !f.disabled) { try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
-  }
-
-  function onDial(k, rate, target) {
-    if (modalOpen || isLocked()) return;
-    var old = G().policy[k];
-    if (old.rate === rate && old.target === target) return;
-    if (mode === 'ch') Chapters.setDial(CH.cg, k, rate, target); else Flow.setDial(game, k, rate, target);
-    var list = rate < old.rate ? C.president.removeQuips : C.president.dialQuips;
-    bubble = list[quipN++ % list.length];
-    renderBoard();
-  }
-
   // ---------- telegram ----------
   function openTelegram(ev) {
     var g = G(), data = C.events[ev.id][ev.variant];
@@ -346,7 +241,7 @@
     function finish(choice) {
       if (done || !guard()) return;
       done = true;
-      if (choice) { if (mode === 'ch') Chapters.choose(g, choice); else Flow.choose(g, choice); }
+      if (choice) { if (mode === 'ch') Chapters.choose(g, choice); else Flow.choose(g, choice); Board.touch(); }
       Array.prototype.forEach.call($('dialog').querySelectorAll('button'), function (b) { b.disabled = true; });
       closeModal();
       bubble = C.president.events[ev.id] || '';
@@ -374,16 +269,18 @@
     if (modalOpen || (ch ? Chapters.isOver(g) : Flow.isOver(g)) || !guard()) return;
     nextBtns().forEach(function (b) { b.disabled = true; });
     var rep = ch ? Chapters.nextYear(g) : Flow.nextYear(g), h = g.sim.history, prev = h.length > 1 ? h[h.length - 2] : null;
+    Board.reset(false);
+    renderBoard();
     openReport(rep, prev);
   }
 
   function lessonText(rep, prev) {
-    var key = mode === 'ch' ? Chapters.lessonFor(CH.cg, rep, prev) : Flow.lessonFor(rep, prev, game), cpj = rep.costPerSteelJob;
+    var key = mode === 'ch' ? Chapters.lessonFor(CH.cg, rep, prev) : Flow.lessonFor(rep, prev, game), cpj = rep.pricePerJob.steel;
     var txt = UI.fill(C.lessons[key], {
       foreignCents: rep.actual.revenue > 0 ? Math.round(rep.actual.foreign / rep.actual.revenue * 100) : Math.round((1 - P.PASS_THROUGH) * 100),
       carJobs: UI.jobs(Math.abs(rep.effect.jobs.cars)),
       steelJobs: UI.jobs(Math.max(0, rep.effect.jobs.steel)),
-      costPerJob: cpj == null ? '' : UI.money(cpj)
+      costPerJob: cpj == null ? '' : Board.cpj(cpj)
     });
     if (cpj == null) txt = txt.replace(/\s*Steel gained[^.]*\./, '');
     return txt;
@@ -434,7 +331,7 @@
           return el('tr', {}, [el('th', { scope: 'row', text: T[k] }), el('td', { text: UI.jobsSigned(rep.effect.jobs[k]) })]);
         }))])]);
     } else if (sec === 'treasury') {
-      body = kv([[T.revenue, UI.billions(m.revenueB)], [T.aid, UI.billions(-m.aidB)], [T.refunds, UI.billions(-m.refundB)], [T.netTreasury, UI.billions(m.netB)]]);
+      body = kv([[T.revenue, UI.billions(m.revenueB)], [T.aid, UI.billions(-m.aidB)], [T.refunds, UI.billions(-m.refundB)]].concat(m.rebateB > 0 ? [[T.rebates, UI.billions(-m.rebateB)]] : [], [[T.netTreasury, UI.billions(m.netB)]]));
     } else if (sec === 'trade') {
       var rows = [];
       CH.cg.def.dials.forEach(function (k) {
@@ -452,6 +349,14 @@
     } else if (sec === 'grain') {
       body = kv([[T.grainSold, UI.fill(T.ofNormal, { n: Math.round((1 - rep.actual.grainLost) * 100) })],
         farmRow(rep), [T.aidPaid, UI.billions(m.aidB)]]);
+    } else if (sec === 'economy') {
+      var e = rep.economy, B = Board.L, inc = P.AVG_INCOME;
+      var part = function (v) { return Board.sg(v / inc * 100, 2); };
+      return [el('h3', { text: B.restTitle }), el('div', { class: 'restecon' }, [
+        kv([[B.pulled, UI.fill(B.perYear, { n: UI.money(e.pulled) })], [B.returned, UI.fill(B.perYear, { n: UI.money(e.returned) })], [B.shopJobs, UI.jobsSigned(e.shopJobs)],
+          [B.pForeign, part(e.parts.foreign)], [B.pLost, part(e.parts.lost)], [B.pDrag, part(e.parts.drag)], [B.pFarm, part(e.parts.farm)]]),
+        Board.economyBlock(e, false)
+      ])];
     } else return [];
     return [el('h3', { text: C.clarity.sections[sec] }), body];
   }
@@ -469,6 +374,7 @@
       if (sec === 'lesson') parts.push(el('div', { class: 'lesson' }, [el('strong', { text: T.lesson }), el('p', { text: lessonText(rep, prev) })]));
       else parts = parts.concat(section(sec, rep, houses));
     });
+    parts = parts.concat(section('economy', rep, houses));
     parts.push(el('div', { class: 'stack' }, [go]));
     openModal(parts, 'report');
   }
@@ -503,7 +409,7 @@
     s.appendChild(el('div', { class: 'stack' }, [
       el('button', { class: 'btn big', type: 'button', 'data-act': 'next', text: nextLabel, onclick: function () {
         if (!guard()) return;
-        if (idx < Chapters.IDS.length - 1) openPromiseCard(Chapters.IDS[idx + 1]); else openPlanCard();
+        if (idx < Chapters.IDS.length - 1) startChapter(Chapters.IDS[idx + 1]); else openPlanCard();
       } }),
       el('button', { class: 'btn ghost', type: 'button', 'data-act': 'all', text: C.clarity.backToChapters, onclick: function () { if (guard()) showChapters(); } })
     ]));
@@ -560,11 +466,13 @@
       ]));
     });
     s.appendChild(panel);
+    var lastPJ = null;
+    game.sim.history.forEach(function (r) { if (r.pricePerJob.steel != null) lastPJ = r.pricePerJob.steel; });
     var facts = [
       [T.fCost, UI.money(m.avgTariffCostPerHH)],
       [T.fShopper, UI.pct(m.shopperPct, 1)],
       [T.fSteel, UI.jobs(Math.max(0, m.maxSteelJobsSaved) / 1000)],
-      m.costPerSteelJob == null ? null : [T.fPerJob, UI.money(m.costPerSteelJob)],
+      lastPJ == null ? null : [T.fPerJob, Board.cpj(lastPJ)],
       [T.fCars, UI.jobs(Math.max(0, -m.worstCarJobs) / 1000)],
       [T.fFarm, UI.pct(m.farmLossMean / P.GRAIN_EXPORT * 100, 0)],
       [T.fTreasury, UI.billions(m.netTreasuryB)]
@@ -602,19 +510,19 @@
     script = script || {};
     mode = 'plan'; CH.cg = null;
     setGame(Flow.newGame());
+    Board.reset(true);
     while (game.year < year) {
       var ev = Flow.currentEvent(game);
       if (ev.choices.length) Flow.choose(game, (script.choices && script.choices[ev.id]) || ev.choices[0]);
       Object.keys(script.dials || {}).forEach(function (k) { Flow.setDial(game, k, script.dials[k].rate, script.dials[k].target); });
       Flow.nextYear(game);
+      Board.reset(false);
     }
     bubble = C.president.events[Flow.currentEvent(game).id] || '';
     show('board');
     renderBoard();
   }
 
-  $('next-year').addEventListener('click', nextYear);
-  $('ch-next').addEventListener('click', nextYear);
   buildTitle();
   show('title');
 })();
