@@ -263,6 +263,11 @@ These expected values come from a calibration run of the same model on 2026-12-0
       - theyFold: soybean exports fell 75% and $28B in aid followed.
       - treasuryBillions: the revenue is real but shrinks, and court refunds went to importers.
     - **`theyFold.happened.kept`** must still exist. It is never shown, so make it short.
+  - **Fixed outcomes are disclosed.** Two promises cannot go another way in this model, and their text must say so plainly:
+    - **`foreignPays.howChecked`:** foreign sellers always absorb about 10% of a tariff here, because that is what the studies found, so no plan can keep this promise.
+    - **`theyFold.howChecked`:** a deal here means dropping your own tariffs, and Eastmark always answers a 25% tariff, so the best this promise can get is "Partly kept".
+    
+    The other three `howChecked` lines state their threshold and that the result depends on the player's choices.
   - `clarity`:
     - `{ tariffCost:'Tariffs cost them {n}/yr', allPrices:'All price changes {n}/yr', toggleNote:'Eastmark only: other countries can still sell at the old price.', chapterYear:'Year {n} of {m}', startChapter:'Start', nextChapter:'Next chapter', backToChapters:'All chapters', done:'Done', whatIfLead:"You didn't try it here. This is what a 25% tariff would have done:" }`
     - `sections: {bar:'Who paid?', people:'How households did', jobs:'Which jobs changed?', trade:'Where did the trade go?', grain:'What happened to grain?', treasury:'What did the treasury get?', prices:'What happened to prices?'}`
@@ -280,13 +285,14 @@ test('content2: chapters', () => { ['whoPays','savingMill','oneCountry','hitBack
 test('content2: promises', () => { ['foreignPays','jobsBack','factoriesHome','theyFold','treasuryBillions'].forEach(id => { const p = C.promises[id]; ok(p && p.promise && p.economists && p.howChecked, id); ['kept','partly','broken','untried'].forEach(s => ok(p.happened[s], id + '.' + s)); }); ok(/43/.test(C.promises.jobsBack.economists) && /90/.test(C.promises.foreignPays.economists)); ['kept','partly','broken','untried'].forEach(s => ok(C.promises.stamps[s], s)); });
 test('content2: clarity and sources note', () => { ['tariffCost','allPrices','toggleNote','chapterYear','nextChapter','backToChapters','whatIfLead','courtLocked'].forEach(k => ok(C.clarity[k], k)); ['bar','people','jobs','trade','grain','treasury','prices'].forEach(k => ok(C.clarity.sections[k], k)); ok(/2018/.test(C.promiseSourceNote)); });
 test('content2: STOP ends clauses and newlaw frees the dials', () => { const bodies = []; for (const id in C.events) for (const v in C.events[id]) bodies.push(C.events[id][v].body); ok(bodies.every(b => !/(^|\n)\s*STOP\./.test(b) && !/^STOP/.test(b)), 'no line starts with STOP'); ok(/dial|tariff/i.test(C.events.newlaw.moved.body) && /again/i.test(C.events.newlaw.none.body + C.events.newlaw.moved.body)); });
+test('content2: fixed outcomes are disclosed', () => { ok(/always|no plan|every plan/i.test(C.promises.foreignPays.howChecked)); ok(/best|at most|cannot/i.test(C.promises.theyFold.howChecked)); });
 test('content2: still never names the real president', () => { ok(!/trump/i.test(require('fs').readFileSync(__dirname + '/../content.js', 'utf8'))); });
 ```
 
 - [ ] **Step 2: Run it and see it fail.** Run `node games/customs-house/dev/content2-check.js`.
 - [ ] **Step 3: Write the content.**
-- [ ] **Step 4: Run it and see it pass.** Expected: `ok 5 tests`. Then run `node games/customs-house/dev/check.js`, which must still pass, because the existing content tests use the same file.
-- [ ] **Step 5: Commit** (orchestrator). Merge the five tests into `check.js` above `// ---- run ----`, delete `content2-check.js`, and run the checks, expecting `ok 57 tests` if Task 1 has already been merged. Message: "Customs House: chapter, promise and clarity text".
+- [ ] **Step 4: Run it and see it pass.** Expected: `ok 6 tests`. Then run `node games/customs-house/dev/check.js`, which must still pass, because the existing content tests use the same file.
+- [ ] **Step 5: Commit** (orchestrator). Merge the six tests into `check.js` above `// ---- run ----`, delete `content2-check.js`, and run the checks, expecting `ok 58 tests` if Task 1 has already been merged. Message: "Customs House: chapter, promise and clarity text".
 
 ---
 
@@ -360,7 +366,7 @@ test('ui: stamp kinds', () => { ok(typeof UI.stamp === 'function'); });
 - [ ] **Step 4: Build the screens and clarity fixes** in `index.html`, `style.css` and `game.js`. Remove the Act I screen and its code. If `game.js` grows past about 800 lines, move the chapter screens into `chapters-ui.js`, loaded after `game.js`, and add it to the script order.
 
 - [ ] **Step 5: Run every check.**
-  - `node games/customs-house/dev/check.js` prints `ok 58 tests`.
+  - `node games/customs-house/dev/check.js` prints `ok 59 tests`.
   - Both walkthroughs pass: desktop, and `MOB=1 VW=390 VH=844`.
   - `node tools/pages-check.js games/customs-house` prints `pages ok`.
   - `node tools/cdp-smoke.js games/customs-house/index.html` prints `smoke ok`.

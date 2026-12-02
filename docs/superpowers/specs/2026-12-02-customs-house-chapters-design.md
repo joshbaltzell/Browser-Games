@@ -87,7 +87,8 @@ Josh asked: can the game show that what the president says will happen and what 
 - **Truthfulness rules:**
   - **Tollbridge stays fictional, and no real person is quoted.** The economist lines restate the research: about 90% pass-through; 0 of 43 in the 2018 IGM survey; protected jobs cost $650k–$900k each; trade diversion beats reshoring; soybean exports fell 75% and $28B in aid followed; refunds went to importers.
   - **The sources page gets one line:** the promises echo common arguments made for tariffs in 2018 and 2025, and the stamps are the game's own checks against its model.
-  - **The strategist and labor economists keep their real arguments for some protection.** The ledger checks promises; it does not grade the policy.
+  - **Outcomes the model fixes are disclosed** (side-agent note, 2026-12-02). "Foreigners pay" is always Broken, because the model holds foreign sellers to about 10%, as the research found. "They'll fold" is at best Partly kept, because a deal means dropping your own tariffs. Each one's "How we checked" line says this plainly, so the ledger can't read as rigged.
+- **The strategist and labor economists keep their real arguments for some protection.** The ledger checks promises; it does not grade the policy.
 
 ## Clarity fixes in Your Plan (and wherever the same parts appear)
 
