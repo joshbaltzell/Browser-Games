@@ -315,6 +315,16 @@ const GAMES = [
     accent: "#ff6b95",
     art: `<img class="scene" src="games/look-alive/assets/hub-card.jpg" alt="" loading="lazy" />`,
   },
+  {
+    title: "Customs House",
+    description:
+      "A short lesson in tariffs: decide six petitions for protection, from sweatpants to computer chips, and see who really pays.",
+    path: "games/customs-house/index.html",
+    play: "phone",
+    tags: ["Lesson", "Economics"],
+    accent: "#D9A436",
+    art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
+  },
 ];
 
 const PLAY_MARKS = {
