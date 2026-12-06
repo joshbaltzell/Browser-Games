@@ -1,0 +1,48 @@
+{
+  "slug": "customs-house",
+  "outDir": "games/customs-house/art-src",
+  "cap": 20,
+  "style": "Style: 1930s American board-game box art and property-card lithograph. Flat limited palette: cream paper (#F3E9D2), oxblood red (#8E2A22), bottle green (#2F5D46), mustard yellow (#D9A436), and ink black, with fine engraved cross-hatching, a light halftone dot texture and a slightly off-register print feel. Bold confident ink outlines and cheerful cartoon proportions. No text, no letters, no numbers, no logos, no flags with symbols, no borders or frames, no signature.",
+  "requests": [
+    { "id": "CH-00", "file": "title-harbour.png", "size": "1536x864",
+      "prompt": "Title illustration for a board game about trade: a grand old stone customs house with columns and a clock tower stands on a busy harbour. A cargo steamship is docked, a dock crane swings a pallet of wooden crates, dock workers roll barrels, stacks of crates are marked only with simple stripes, gulls overhead, a plain pennant flies from the roof. Sunny morning, wide composition with open sky at the top for a title to be added later." },
+
+    { "id": "CH-01", "file": "president-pitch.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a waist-up caricature of President Duke Tollbridge, a fictional comic head of state in the style of a 1930s newspaper political cartoon: a tall, heavy-set older man with a huge swooping wave of golden-blond hair, a deep orange tan with pale rings around his eyes, a small pursed mouth, squinting confident eyes, a navy suit, white shirt and an absurdly long red tie hanging well past his belt. He is mid-speech, jabbing one finger at the viewer and holding up an oversized rubber stamp in the other hand, very pleased with himself. Plain cream paper background." },
+    { "id": "CH-02", "file": "president-proud.png", "size": "1024x1024", "refs": ["title-harbour.png", "president-pitch.png"],
+      "prompt": "Using the attached images as the style and character reference, draw the same character, President Duke Tollbridge (same golden swoop of hair, orange tan, navy suit, very long red tie), waist-up, beaming with both thumbs up, chest puffed out, a few paper confetti pieces falling around him. Plain cream paper background." },
+    { "id": "CH-03", "file": "president-sulk.png", "size": "1024x1024", "refs": ["title-harbour.png", "president-pitch.png"],
+      "prompt": "Using the attached images as the style and character reference, draw the same character, President Duke Tollbridge (same golden swoop of hair, orange tan, navy suit, very long red tie), waist-up, arms folded tight, lower lip pushed out in a big sulk, eyebrows down, a tiny cartoon rain cloud hanging over his hair. Plain cream paper background." },
+
+    { "id": "CH-04", "file": "econ-free-trader.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional economist, The Free-Trader: a cheerful, energetic woman in her forties with round tortoiseshell spectacles, short curly dark hair and a mustard bow blouse, holding a small desk globe with a toy cargo ship balanced on top. Friendly, optimistic expression. Plain cream paper background." },
+    { "id": "CH-05", "file": "econ-strategist.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional economist, The Industrial Strategist: a stern, broad-shouldered older man with a grey brush moustache and a three-piece suit, a short steel I-beam resting on one shoulder and a rolled blueprint under his arm. Serious, determined expression. Plain cream paper background." },
+    { "id": "CH-06", "file": "econ-labor.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional economist, The Labor Economist: a warm, practical Black woman in her fifties with her hair tied up in a headscarf and a bottle-green cardigan, holding a clipboard and a worker's metal lunch pail, small factory chimneys in the distance behind her. Thoughtful, concerned expression. Plain cream paper background." },
+    { "id": "CH-07", "file": "econ-budget-hawk.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional economist, The Budget Hawk: a thin, sharp-featured middle-aged East Asian man wearing a green accountant's eyeshade visor, sleeve garters and a bow tie, peering over a thick open ledger book with a fountain pen in hand. Exacting, sceptical expression. Plain cream paper background." },
+    { "id": "CH-08", "file": "econ-realist.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional economist, The Realist: a shrewd silver-haired older woman in a tweed jacket with a string of pearls, holding up a single chess knight piece between two fingers, one eyebrow raised and a knowing half smile. Plain cream paper background." },
+
+    { "id": "CH-09", "file": "house-shopper.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional character, The Shopper: a young Latina shop clerk in a simple work dress with a name-tag shape (no text), carrying a paper shopping bag with a folded shirt and a small radio poking out, counting coins in her palm with a slightly worried look. Plain cream paper background." },
+    { "id": "CH-10", "file": "house-steelworker.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional character, The Steelworker: a burly man with a red beard, a leather welding apron and goggles pushed up on his forehead, holding heavy tongs, a glow of molten metal at the edge of the picture. Proud, sturdy expression. Plain cream paper background." },
+    { "id": "CH-11", "file": "house-carworker.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional character, The Car-Plant Worker: a South Asian woman in her thirties in blue coveralls and a cap, a big wrench over her shoulder, standing beside the curved fender of a rounded 1930s-style car. Determined, practical expression. Plain cream paper background." },
+    { "id": "CH-12", "file": "house-farmer.png", "size": "1024x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a head-and-shoulders portrait of a fictional character, The Farmer: a weathered older man in denim overalls and a straw hat, hefting a burlap sack of grain over one shoulder, golden wheat field and a red barn behind him. Steady, hard-working expression. Plain cream paper background." },
+
+    { "id": "CH-13", "file": "deed-steel.png", "size": "1536x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a small vignette for a property card: a steel mill with tall smokestacks, a glowing furnace mouth and stacked steel girders in the yard. Simple, bold, readable at a small size. Plain cream paper background around the scene." },
+    { "id": "CH-14", "file": "deed-cars.png", "size": "1536x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a small vignette for a property card: a car factory with a sawtooth roof, a rounded 1930s-style car rolling out of the big doors and a second car body on the line inside. Simple, bold, readable at a small size. Plain cream paper background around the scene." },
+    { "id": "CH-15", "file": "deed-electronics.png", "size": "1536x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a small vignette for a property card: a stack of vintage wooden cabinet radios, a candlestick telephone and a small early television set, sitting on an open shipping crate with packing straw. Simple, bold, readable at a small size. Plain cream paper background around the scene." },
+    { "id": "CH-16", "file": "deed-clothing.png", "size": "1536x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a small vignette for a property card: a tailor's dress form wearing a jacket, bolts of patterned cloth, a rack of shirts on hangers and a pair of shears. Simple, bold, readable at a small size. Plain cream paper background around the scene." },
+    { "id": "CH-17", "file": "deed-grain.png", "size": "1536x1024", "refs": ["title-harbour.png"],
+      "prompt": "Using the attached image only as the style reference, draw a small vignette for a property card: a grain farm with a tall silo, a red barn, rows of golden wheat and a horse-drawn wagon piled with grain sacks heading toward a distant harbour. Simple, bold, readable at a small size. Plain cream paper background around the scene." }
+  ]
+}
