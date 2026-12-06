@@ -1,0 +1,139 @@
+// Customs House tests. Run: node games/customs-house/dev/check.js
+// Prints "ok <n> tests" and exits 0, or "FAIL <name>: <message>" per failure and exits 1.
+// Later tasks append their test sections above the "test('ui: stamp kinds', () => { var U = require('../ui.js'); ok(typeof U.stamp === 'function'); ok(typeof U.mark === 'function'); });
+
+// ---- run ----" marker.
+var PARAMS = require('../params.js');
+var Sim = require('../sim.js');
+var Flow = require('../flow.js');
+var Verdict = require('../verdict.js');
+var Rules = require('../rules.js');
+var Chapters = require('../chapters.js');
+var Promises = require('../promises.js');
+
+var tests = [];
+function test(name, fn) { tests.push({ name: name, fn: fn }); }
+function ok(cond, msg) { if (!cond) throw new Error(msg === undefined ? 'assertion failed' : String(msg)); }
+function near(a, b, tol) { if (!(Math.abs(a - b) <= tol)) throw new Error('expected ' + a + ' to be within ' + tol + ' of ' + b); }
+
+// run(years, policyFn, optsFn) -> YearReport[]; y starts at 1
+function run(years, policyFn, optsFn) {
+  var s = Sim.create(), out = [];
+  for (var y = 1; y <= years; y++) out.push(Sim.step(s, policyFn(y), optsFn ? optsFn(y) : {}));
+  return out;
+}
+// pol({steel:[0.25,'all']}) -> full Policy; missing products are zero
+function pol(o) {
+  var p = Sim.zeroPolicy();
+  Object.keys(o).forEach(function (k) { p[k] = { rate: o[k][0], target: o[k][1] }; });
+  return p;
+}
+// true unless some nested number is non-finite
+function allFinite(obj) {
+  if (typeof obj === 'number') return isFinite(obj);
+  if (obj && typeof obj === 'object') return Object.keys(obj).every(function (k) { return allFinite(obj[k]); });
+  return true;
+}
+
+// ---- sim tests ----
+test('sim: free trade is the baseline', () => { const r = run(4, () => pol({})); r.forEach(y => { near(y.effect.cost, 0, 1e-9); near(y.actual.prod.steel.jobs, 60, 1e-9); near(y.actual.revenue, 0, 1e-9); }); });
+test('sim: 90% pass-through on the targeted source', () => { const y = run(1, () => pol({steel:[0.25,'east']}))[0]; near(y.actual.prod.steel.PE, 1.225, 1e-9); near(y.actual.prod.steel.PO, 1, 1e-9); });
+test('sim: broad 12.5% costs a household ~$1,000 a year', () => { const y = run(2, () => pol({steel:[.125,'all'],cars:[.125,'all'],electronics:[.125,'all'],clothing:[.125,'all']}))[1]; ok(y.actual.cost > 900 && y.actual.cost < 1400, y.actual.cost); });
+test('sim: steel tariff saves few, very costly jobs and costs car jobs', () => { const y = run(3, () => pol({steel:[.25,'all']}))[2]; const gain = y.actual.prod.steel.jobs - 60; ok(gain > 1.5 && gain < 5, gain); ok(y.costPerSteelJob > 5e5 && y.costPerSteelJob < 1.2e6, y.costPerSteelJob); ok(400 - y.actual.prod.cars.jobs > gain, 'car losses exceed steel gains'); });
+test('sim: Eastmark-only tariff diverts 30-80% to other countries', () => { const y = run(2, () => pol({electronics:[.25,'east']}))[1]; const p = y.actual.prod.electronics, lostE = 0.9*0.7 - p.qE, gainO = p.qO - 0.9*0.3; ok(gainO/lostE > 0.3 && gainO/lostE < 0.8, gainO/lostE); ok(p.jobs <= 20*1.05, p.jobs); });
+test('sim: removal drops import prices at once, home prices stay sticky', () => { const r = run(5, y => y <= 3 ? pol({clothing:[.25,'all'], steel:[.25,'all']}) : pol({})); near(r[3].actual.prod.clothing.PE, 1, 1e-9); ok(r[3].actual.prod.clothing.PD > 1.005); ok(r[4].actual.prod.clothing.PD < r[3].actual.prod.clothing.PD); ok(r[3].actual.prod.steel.jobs < r[2].actual.prod.steel.jobs, 'protected jobs vanish'); });
+test('sim: fortress is very costly and loses manufacturing jobs', () => { const all = pol({steel:[.5,'all'],cars:[.5,'all'],electronics:[.5,'all'],clothing:[.5,'all']}); const r = run(4, () => all, () => ({retal:true})); ok(r[1].actual.cost > 3000); ok(r[3].actual.mfgJobs < 495); near(r[0].actual.farmLoss, 109.2, 0.01); near(r[1].actual.farmLoss, 126, 0.01); });
+test('sim: grain sales come back slowly after retaliation ends', () => { const r = run(3, () => pol({}), y => ({retal: y <= 2})); near(r[2].actual.farmLoss, 63, 0.01); });
+test('sim: shadow world isolates the tariff effect', () => { const y = run(2, () => pol({}), () => ({world:{steel:0.85}}))[1]; near(y.effect.cost, 0, 1e-9); ok(y.actual.cost < 0); });
+test('sim: tariffs hit the shopper harder as a share of income', () => { const y = run(2, () => pol({steel:[.125,'all'],cars:[.125,'all'],electronics:[.125,'all'],clothing:[.125,'all']}))[1]; ok(y.households.shopper.tariffPart/32000 > y.effect.cost/80000); });
+test('sim: status thresholds', () => { ok(Sim.status(1.0, 1.0) === 'Secure'); ok(Sim.status(0.98, 0.98) === 'Uneasy'); ok(Sim.status(0.95, 0.95) === 'At Risk'); ok(Sim.status(0.9, 0.9) === 'Laid Off'); ok(Sim.status(1.0, 1.04) === 'Uneasy'); ok(Sim.budgetStatus(3) === 'Tight'); });
+test('sim: locked diversion persists after the tariff goes', () => { const s = Sim.create(); for (let i = 0; i < 2; i++) Sim.step(s, pol({electronics:[.25,'east']}), {}); Sim.lockDiversion(s, 'electronics'); const y = Sim.step(s, pol({}), {}); ok(s.econ.prod.electronics.eastBase < 0.7); near(y.actual.prod.electronics.shE, s.econ.prod.electronics.eastBase, 1e-9); });
+test('sim: every rate/target combo stays finite', () => { for (const r1 of PARAMS.RATES) for (const t of ['east','all']) { const rep = run(8, y => pol({steel:[r1,t], cars:[PARAMS.RATES[y%5],'all'], electronics:[1,t], clothing:[y%2?r1:0,t]}), y => ({retal: y%3===0, world: y<4?{steel:.85}:{} })); rep.forEach(y => ok(allFinite({...y, costPerSteelJob: 0}), 'every number finite')); } });
+test('sim: deterministic, no Math.random or Date', () => { const src = require('fs').readFileSync(__dirname + '/../sim.js', 'utf8'); ok(!/Math\.random|Date/.test(src)); ok(JSON.stringify(run(3, () => pol({steel:[.25,'all']}))) === JSON.stringify(run(3, () => pol({steel:[.25,'all']})))); });
+
+// ---- flow and verdict tests ----
+// playGame(script): script = { dials(y, game) -> Policy|null, choices: {surge, eastmark, farmaid, election}, stopAfter }
+function playGame(script) {
+  const g = Flow.newGame(), last = script.stopAfter || 8;
+  for (let y = 1; y <= last; y++) {
+    const ev = Flow.currentEvent(g), c = script.choices[ev.id];
+    if (c && ev.choices.includes(c)) Flow.choose(g, c);
+    const p = script.dials(y, g);
+    if (p) Object.keys(p).forEach(k => Flow.setDial(g, k, p[k].rate, p[k].target));
+    Flow.nextYear(g);
+  }
+  return g;
+}
+const ALL = r => ({steel:[r,'all'],cars:[r,'all'],electronics:[r,'all'],clothing:[r,'all']});
+const FREE = {dials: () => pol({}), choices:{surge:'decline', eastmark:'hold', farmaid:'refuse', election:'keep'}};
+const FORT = {dials: () => pol(ALL(.5)), choices:{surge:'protect', eastmark:'hold', farmaid:'pay', election:'keep'}};
+const STEEL = {dials: y => y >= 2 ? pol({steel:[.25,'all']}) : pol({}), choices:{surge:'protect', eastmark:'hold', farmaid:'refuse', election:'keep'}};
+const DEAL = {dials: y => y <= 2 ? pol({steel:[.25,'east'],cars:[.25,'east'],electronics:[.25,'east'],clothing:[.25,'east']}) : null, choices:{surge:'decline', eastmark:'deal', farmaid:'refuse', election:'keep'}};
+const FLIP = {dials: y => pol(y % 2 ? ALL(.25) : {}), choices:{surge:'decline', eastmark:'hold', farmaid:'refuse', election:'keep'}};
+test('flow: year 1 is the pitch', () => { const g = Flow.newGame(); ok(Flow.currentEvent(g).id === 'pitch'); });
+test('flow: protect sets a 25% steel tariff on everyone', () => { const g = Flow.newGame(); Flow.nextYear(g); Flow.choose(g, 'protect'); ok(g.policy.steel.rate === .25 && g.policy.steel.target === 'all'); });
+test('flow: standoff offers hold or deal; deal clears tariffs and adds a grain bonus', () => { const g = playGame({...DEAL, stopAfter: 3}); ok(g.flags.deal); ok(Sim.avgEastTariff(g.policy) === 0); ok(g.sim.history[2].opts.grainBonus === .1); });
+test('flow: court year locks dials at zero and refunds last year', () => { const g = playGame({...FORT, stopAfter: 4}); ok(Flow.currentEvent(g).id === 'court' && Flow.dialsLocked(g)); Flow.setDial(g, 'steel', .5, 'all'); const r = Flow.nextYear(g); ok(r.policy.steel.rate === 0); near(r.refund, g.sim.history[3].actual.revenue, 1e-9); });
+test('flow: supply chains that moved stay moved', () => { const g = playGame({...DEAL, dials: y => y <= 4 ? pol({electronics:[.25,'east']}) : pol({}), choices:{...DEAL.choices, eastmark:'hold'}}); ok(g.flags.moved.includes('electronics')); ok(g.sim.econ.prod.electronics.eastBase < 0.7); });
+test('flow: a full game is 8 years', () => { const g = playGame(FREE); ok(Flow.isOver(g) && g.sim.history.length === 8); });
+test('flow: newGame after a finished game is fresh', () => { playGame(DEAL); const g = Flow.newGame(); ok(g.year === 0 && !g.flags.deal && g.flags.moved.length === 0 && g.sim.econ.prod.electronics.eastBase === 0.7); });
+test('flow: extremes', () => { const f = Flow.runExtreme('free'), x = Flow.runExtreme('fortress'); ok(f.length === 4 && x.length === 4); ok(x.every(y => y.actual.retal)); ok(f.every(y => y.effect.cost === 0)); });
+test('flow: lessons', () => { const g = playGame({...STEEL, stopAfter: 5}); ok(Flow.lessonFor(g.sim.history[4], g.sim.history[3], g) === 'refunds'); const h = playGame({...FREE, stopAfter: 1}); ok(Flow.lessonFor(h.sim.history[0], null, h) === 'calm'); });
+test('verdict: free trade', () => { const v = Verdict.judge(playGame(FREE)); ok(v.consensus.grade === 'A'); ok(v.panel.strategist.grade === 'D'); ok(v.panel.realist.grade === 'A'); ok(v.panel.labor.reasonKey === 'steelTown'); });
+test('verdict: fortress', () => { const v = Verdict.judge(playGame(FORT)); ok(v.consensus.grade === 'F'); ok(v.panel.freeTrader.grade === 'F'); ok(v.presidentMood === 'proud'); });
+test('verdict: steel protection is a real tradeoff', () => { const s = Verdict.judge(playGame(STEEL)), f = Verdict.judge(playGame(FREE)); ok(s.consensus.grade === 'B', s.consensus.score); ok(s.panel.labor.score > f.panel.labor.score); ok(['A','B'].includes(s.panel.strategist.grade)); });
+test('verdict: leverage that worked', () => { ok(Verdict.judge(playGame(DEAL)).panel.strategist.grade === 'A'); });
+test('verdict: flip-flopping', () => { ok(['D','F'].includes(Verdict.judge(playGame(FLIP)).panel.realist.grade)); });
+
+// ---- content (Task 3) ----
+const C = require('../content.js');
+test('content: every event variant has text and choice labels', () => { const need = {'pitch.main':[], 'surge.main':['protect','decline'], 'eastmark.standoff':['hold','deal'], 'eastmark.warning':[], 'eastmark.calm':[], 'farmaid.hit':['pay','refuse'], 'farmaid.harvest':[], 'court.struck':[], 'court.nothing':[], 'newlaw.moved':[], 'newlaw.none':[], 'election.main':['keep','drop'], 'final.main':[]}; for (const k in need) { const [id, v] = k.split('.'); const e = C.events[id][v]; ok(e && e.title && e.body && e.teach, k); need[k].forEach(c => ok(e.choices[c], k + ' ' + c)); } });
+test('content: every economist reason key has good and bad lines', () => { const keys = {freeTrader:['cost','retal','protection','clean'], strategist:['steelSecure','deal','tooCostly','retal','noIndustry'], labor:['layoffs','steelTown','farm','squeeze','clean'], hawk:['revenue','squeeze','refunds','clean'], realist:['retal','flipflop','messyUnwind','clean']}; for (const a in keys) keys[a].forEach(k => ok(C.economists[a].lines[k].good && C.economists[a].lines[k].bad, a + '.' + k)); });
+test('content: lessons, grades and sources', () => { ['passThrough','domesticFollow','downstream','diversion','retaliation','removal','refunds','surge','calm'].forEach(k => ok(C.lessons[k], k)); 'ABCDF'.split('').forEach(g => ok(C.consensus[g], g)); ok(C.sources.length >= 10 && C.sources.every(s => /^https?:\/\//.test(s.url))); });
+test('content: every image path exists', () => { const fs = require('fs'), path = require('path'); const imgs = JSON.stringify(C).match(/assets\/[a-z-]+\.jpg/g); ok(imgs.length >= 17); imgs.forEach(p => ok(fs.existsSync(path.join(__dirname, '..', p)), p)); });
+test('content: grades are labelled as judgment calls', () => { ok(/judg/i.test(C.gradeNote)); ['consensus','freeTrader','strategist','labor','hawk','realist'].forEach(k => ok(C.howGraded[k], k)); });
+test('content: never names the real president', () => { ok(!/trump/i.test(require('fs').readFileSync(__dirname + '/../content.js', 'utf8'))); });
+
+// ---- ui (Task 4) ----
+const UI = require('../ui.js');
+test('ui: money formatting', () => { ok(UI.money(1120.4) === '$1,120'); ok(UI.money(-80) === '-$80'); ok(UI.money(-0) === '$0'); ok(UI.money(NaN) === '\u2014'); ok(UI.billions(50.34) === '$50.3B'); ok(UI.jobs(61.3) === '61,300'); ok(UI.fill('a {x} b', {x: 2}) === 'a 2 b'); });
+
+// ---- chapter and promise tests ----
+// chap(id, fn): start a chapter, call fn(cg, y) at the start of each year (y from 1), step to the end, return the game.
+function chap(id, fn) { const cg = Chapters.start(id); for (let y = 1; !Chapters.isOver(cg); y++) { fn(cg, y); Chapters.nextYear(cg); } return cg; }
+const P25 = {steel:[.25,'all'],cars:[.25,'all'],electronics:[.25,'all'],clothing:[.25,'all']};
+test('rules: flow still behaves after the move', () => { const g = playGame(STEEL); ok(g.sim.history.length === 8); ok(typeof Rules.applyChoice === 'function' && typeof Rules.stepOpts === 'function'); });
+test('rules: retaliation needs eligibility and a 25% Eastmark average', () => { const p = pol(P25); ok(Rules.retaliates(p, true)); ok(!Rules.retaliates(p, false)); ok(!Rules.retaliates(pol({steel:[.25,'all']}), true)); });
+test('flow: standoff is recorded', () => { const g = playGame({...FORT, stopAfter: 3}); ok(g.flags.standoff === true); ok(playGame({...FREE, stopAfter: 3}).flags.standoff === false); });
+test('chapters: whoPays at 25% shows who pays', () => { const cg = chap('whoPays', (c) => Chapters.setDial(c, 'clothing', .25, 'east')); ok(cg.policy.clothing.target === 'all', 'target forced'); ok(Chapters.mustSee(cg)); const r = Chapters.result(cg); ok(r.shown && r.promise.stamp === 'broken'); near(r.promise.numbers.foreignCents, 10, 1e-6); });
+test('chapters: savingMill costs more car jobs than it saves', () => { const r = Chapters.result(chap('savingMill', c => Chapters.setDial(c, 'steel', .25, 'all'))); ok(r.shown && r.promise.stamp === 'partly', r.promise.stamp); ok(r.promise.numbers.steelJobs > 1500 && r.promise.numbers.steelJobs < 2500, r.promise.numbers.steelJobs); ok(r.promise.numbers.carJobs < -r.promise.numbers.steelJobs); ok(r.promise.numbers.costPerJob > 6.5e5 && r.promise.numbers.costPerJob < 1e6, r.promise.numbers.costPerJob); });
+test('chapters: oneCountry diverts trade, home gains nothing', () => { const cg = chap('oneCountry', c => Chapters.setDial(c, 'electronics', .25, 'east')); ok(Chapters.mustSee(cg)); const p = Chapters.result(cg).promise; ok(p.stamp === 'broken'); ok(p.numbers.otherPct > 60 && p.numbers.otherPct < 80, p.numbers.otherPct); ok(p.numbers.homePct < 5); });
+test('chapters: oneCountry with Everyone falls back to the what-if', () => { const cg = chap('oneCountry', c => Chapters.setDial(c, 'electronics', .25, 'all')); ok(!Chapters.mustSee(cg)); const r = Chapters.result(cg); ok(!r.shown && r.from !== cg && r.promise.stamp === 'broken'); });
+test('chapters: hitBack retaliates in year 1 and the dials are locked', () => { const cg = Chapters.start('hitBack'); ok(Chapters.dialsLocked(cg)); Chapters.setDial(cg, 'steel', 0, 'east'); const y1 = Chapters.nextYear(cg); ok(y1.actual.retal); near(y1.actual.farmLoss, 109.2, 0.01); ok(Chapters.currentEvent(cg).variant === 'standoff'); });
+test('chapters: hitBack deal is partly kept, hold is broken', () => { const play = c1 => chap('hitBack', (c, y) => { const e = Chapters.currentEvent(c); if (e && e.choices.length) Chapters.choose(c, e.id === 'eastmark' ? c1 : 'refuse'); }); const d = Chapters.result(play('deal')).promise, h = Chapters.result(play('hold')).promise; ok(d.stamp === 'partly' && h.stamp === 'broken'); ok(h.numbers.farmLossPct > 25 && h.numbers.farmLossPct < 35, h.numbers.farmLossPct); });
+test('chapters: takingAway removal is not a clean undo', () => { const cg = chap('takingAway', () => {}); const R = Chapters.reports(cg); ok(R.length === 5); const y1 = R[3]; near(y1.actual.prod.clothing.PE, 1, 1e-9); ok(y1.actual.prod.clothing.PD > 1.005); ok(y1.refund > 0); ok(y1.actual.prod.steel.jobs < R[2].actual.prod.steel.jobs); ok(cg.flags.moved.includes('clothing')); ok(R[4].actual.prod.clothing.shE < 0.55); const p = Chapters.result(cg).promise; ok(p.stamp === 'partly', p.stamp + ' ' + p.value); });
+test('chapters: mustSee false at rate 0 and whatIf shows it', () => { Chapters.IDS.slice(0, 3).forEach(id => { const cg = chap(id, () => {}); ok(!Chapters.mustSee(cg), id); const r = Chapters.result(cg); ok(!r.shown && Chapters.mustSee(r.from), id + ' whatIf'); ok(r.promise.stamp !== 'untried', id); }); });
+test('chapters: start() is fresh after a finished chapter', () => { chap('takingAway', () => {}); chap('hitBack', (c) => { const e = Chapters.currentEvent(c); if (e && e.choices.length) Chapters.choose(c, e.choices[1]); }); const a = Chapters.start('takingAway'), b = Chapters.start('hitBack'); ok(a.year === 0 && a.preReports.length === 3 && a.flags.moved.length === 0); ok(!b.flags.deal && b.policy.steel.rate === .25); ok(Chapters.start('oneCountry').sim.econ.prod.electronics.eastBase === 0.7); });
+test('chapters: lessons', () => { const cg = chap('takingAway', () => {}); const R = Chapters.reports(cg); ok(Chapters.lessonFor(cg, R[3], R[2]) === 'refunds' && Chapters.lessonFor(cg, R[4], R[3]) === 'removal'); const z = chap('savingMill', () => {}); ok(Chapters.lessonFor(z, z.sim.history[1], z.sim.history[0]) === 'calm'); });
+test('promises: untried when nothing to judge', () => { const L = Promises.ledger(playGame(FREE)); ok(L.length === 5 && L.every(p => p.stamp === 'untried'), L.map(p => p.stamp).join()); ok(allFinite(L.map(p => p.numbers))); });
+test('promises: ledger for fortress', () => { const L = Promises.ledger(playGame(FORT)); const s = Object.fromEntries(L.map(p => [p.id, p.stamp])); ok(s.foreignPays === 'broken' && s.theyFold === 'broken'); ok(['partly','kept'].includes(s.treasuryBillions)); ok(s.factoriesHome === 'untried', 'fortress targets everyone'); });
+test('promises: deal ledger', () => { const s = Object.fromEntries(Promises.ledger(playGame(DEAL)).map(p => [p.id, p.stamp])); ok(s.theyFold === 'partly'); });
+test('pure modules: no Date or Math.random', () => { ['rules.js','chapters.js','promises.js'].forEach(f => ok(!/Math\.random|Date/.test(require('fs').readFileSync(__dirname + '/../' + f, 'utf8')), f)); });
+
+// ---- content (chapters plan, Task 2) ----
+test('content2: chapters', () => { ['whoPays','savingMill','oneCountry','hitBack','takingAway'].forEach(id => { const c = C.chapters[id]; ok(c && c.title && c.short && c.coach && c.takeaway && c.takeawayDetail, id); }); ok(C.chapters.yourPlan.recap.includes('{cost}') && /never set a tariff/.test(C.chapters.yourPlan.recap)); ok(C.chapters.whoPays.takeawayDetail.includes('{foreignCents}') && C.chapters.savingMill.takeawayDetail.includes('{carJobs}')); });
+test('content2: promises', () => { ['foreignPays','jobsBack','factoriesHome','theyFold','treasuryBillions'].forEach(id => { const p = C.promises[id]; ok(p && p.promise && p.economists && p.howChecked, id); ['kept','partly','broken','untried'].forEach(s => ok(p.happened[s], id + '.' + s)); }); ok(/43/.test(C.promises.jobsBack.economists) && /90/.test(C.promises.foreignPays.economists)); ['kept','partly','broken','untried'].forEach(s => ok(C.promises.stamps[s], s)); });
+test('content2: clarity and sources note', () => { ['tariffCost','allPrices','toggleNote','chapterYear','nextChapter','backToChapters','whatIfLead','courtLocked'].forEach(k => ok(C.clarity[k], k)); ['bar','people','jobs','trade','grain','treasury','prices'].forEach(k => ok(C.clarity.sections[k], k)); ok(/2018/.test(C.promiseSourceNote)); });
+test('content2: STOP ends clauses and newlaw frees the dials', () => { const bodies = []; for (const id in C.events) for (const v in C.events[id]) bodies.push(C.events[id][v].body); ok(bodies.every(b => !/(^|\n)\s*STOP\./.test(b) && !/^STOP/.test(b)), 'no line starts with STOP'); ok(/dial|tariff/i.test(C.events.newlaw.moved.body) && /again/i.test(C.events.newlaw.none.body + C.events.newlaw.moved.body)); });
+test('content2: fixed outcomes are disclosed', () => { ok(/always|no plan|every plan/i.test(C.promises.foreignPays.howChecked)); ok(/best|at most|cannot/i.test(C.promises.theyFold.howChecked)); });
+test('content2: still never names the real president', () => { ok(!/trump/i.test(require('fs').readFileSync(__dirname + '/../content.js', 'utf8'))); });
+
+test('ui: stamp kinds', () => { var U = require('../ui.js'); ok(typeof U.stamp === 'function'); ok(typeof U.mark === 'function'); });
+
+// ---- run ----
+var failed = 0;
+tests.forEach(function (t) {
+  try { t.fn(); } catch (e) { failed++; console.log('FAIL ' + t.name + ': ' + e.message); }
+});
+if (failed) { console.log(failed + ' of ' + tests.length + ' tests failed'); process.exit(1); }
+console.log('ok ' + tests.length + ' tests');
