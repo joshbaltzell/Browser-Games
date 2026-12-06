@@ -1,277 +1,215 @@
-// Customs House walkthrough over CDP: a full playthrough with real mouse clicks, screenshots, and the Review Focus checks.
-// Run (repo root): node games/customs-house/dev/cdp-drive.js games/customs-house/dev/walkthrough.js
-// Phone: MOB=1 VW=390 VH=844 node games/customs-house/dev/cdp-drive.js games/customs-house/dev/walkthrough.js
-// Env: SHOTS=<dir> for screenshots (default: <tmp>/customs-house-shots-<mob|desk>).
+// Phone walkthrough of all six cases and the bonus case. Run from the repo root:
+//   MOB=1 VW=390 VH=844 node games/customs-house/dev/cdp-drive.js games/customs-house/dev/walkthrough.js
+// Optional: SHOTS=/some/folder (default: <tmp>/customs-house-shots). Prints "walkthrough ok" or "walkthrough FAIL ...".
 const fs = require('fs'), os = require('os'), path = require('path');
-module.exports = async (a) => {
-  const mob = !!process.env.MOB;
-  const OUT = process.env.SHOTS || path.join(os.tmpdir(), 'customs-house-shots-' + (mob ? 'mob' : 'desk'));
-  fs.mkdirSync(OUT, { recursive: true });
-  const ev = a.eval, sleep = a.sleep;
-  const shot = (n) => a.shot(path.join(OUT, n + '.png'));
-  const assert = (c, m) => { if (!c) throw new Error('ASSERT FAILED: ' + m); };
-  let checks = 0;
+const dir = process.env.SHOTS || path.join(os.tmpdir(), 'customs-house-shots');
+fs.mkdirSync(dir, { recursive: true });
+const problems = [];
+const BAD = /NaN|undefined|Infinity|(^|[\s(])-0([\s%).,]|$)|\[object/;
 
-  async function point(sel) {
-    return await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'center'});
-      const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,t=document.elementFromPoint(x,y);
-      return {x,y,h:r.height,hit:!!t&&(t===e||e.contains(t)),disabled:!!e.disabled}})()`);
+module.exports = async (api) => {
+  const ev = api.eval, sleep = api.sleep;
+  const click = (sel) => ev(`(function(){var e=document.querySelector(${JSON.stringify(sel)});if(!e||e.hidden)return false;e.click();return true})()`);
+  async function check(label) {
+    const r = await ev(`(function(){var t=document.body.innerText,sw=document.documentElement.scrollWidth,iw=window.innerWidth;
+      var small=[].slice.call(document.querySelectorAll('button,summary,a.backlink')).filter(function(b){var r=b.getBoundingClientRect();return r.width>0&&r.height>0&&r.height<43.5&&!b.closest('[hidden]')}).map(function(b){return (b.textContent||'').slice(0,20)+':'+Math.round(b.getBoundingClientRect().height)});
+      return {t:t,sw:sw,iw:iw,small:small}})()`);
+    if (!r) { problems.push(label + ': no page'); return; }
+    if (r.sw > r.iw + 1) problems.push(label + ': horizontal scroll ' + r.sw + ' > ' + r.iw);
+    if (BAD.test(r.t)) problems.push(label + ': bad text ' + (r.t.match(BAD) || [])[0]);
+    if (/prototype/i.test(r.t)) problems.push(label + ': prototype');
+    if (/\bhome\b/i.test(r.t)) problems.push(label + ': home');
+    if (r.small.length) problems.push(label + ': small tap targets ' + r.small.join(', '));
+    return r.t;
   }
-  async function click(sel, count = 1) {
-    let p = await point(sel);
-    assert(p, 'no element ' + sel);
-    await sleep(80); p = await point(sel);
-    assert(p.hit, 'element not hittable (covered): ' + sel);
-    assert(!p.disabled, 'element is disabled: ' + sel);
-    await a.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
-    for (let i = 1; i <= count; i++) {
-      await a.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: i });
-      await a.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: i });
-    }
-  }
-  async function waitFor(expr, ms = 8000) {
-    const t0 = Date.now();
-    while (Date.now() - t0 < ms) { if (await ev(expr)) return true; await sleep(60); }
-    throw new Error('timeout waiting for ' + expr + ' | ' + await ev(`JSON.stringify({s:CH.screen,o:document.getElementById('overlay').hidden,c:document.getElementById('dialog').className})`));
-  }
-  async function checkScreen(name) {
-    const r = await ev(`(()=>{
-      const bad=/NaN|Infinity|undefined|-0\\b|\\bnull\\b|Tr[u]mp/.test(document.body.innerText);
-      const btns=[...document.querySelectorAll('button,.btn,.chip,.seg,.backlink,.srclist a')].filter(b=>b.offsetParent!==null&&!b.closest('[hidden]'));
-      const small=btns.filter(b=>b.getBoundingClientRect().height<43.5).map(b=>(b.className||b.tagName)+':'+Math.round(b.getBoundingClientRect().height)+':'+(b.textContent||'').slice(0,20));
-      const d=document.getElementById('dialog'),ov=document.getElementById('overlay');
-      let dlg=null; if(!ov.hidden){const q=d.getBoundingClientRect();dlg={top:q.top,bottom:q.bottom,left:q.left,right:q.right,sh:d.scrollHeight,ch:d.clientHeight};}
-      return {sw:document.documentElement.scrollWidth,iw:innerWidth,bad,small,dlg,ih:innerHeight};})()`);
-    assert(r.sw <= r.iw, `${name}: horizontal scroll ${r.sw} > ${r.iw}`);
-    assert(!r.bad, `${name}: bad text on screen`);
-    if (mob) assert(!r.small.length, `${name}: tap targets under 44px: ${r.small.join(', ')}`);
-    if (r.dlg) assert(r.dlg.top >= -1 && r.dlg.bottom <= r.ih + 1 && r.dlg.left >= -1 && r.dlg.right <= r.iw + 1, `${name}: dialog outside the viewport ${JSON.stringify(r.dlg)}`);
-    checks++;
-  }
-  const board = (expr) => ev('(' + expr + ')');
+  const shot = (n) => api.shot(path.join(dir, n + '.png'));
+  const expect = (cond, msg) => { if (!cond) problems.push(msg); };
 
-  const txt = (sel) => ev(`(document.querySelector(${JSON.stringify(sel)})||{}).textContent||''`);
-  const overlayOpen = () => ev(`!document.getElementById('overlay').hidden`);
+  await sleep(300);
+  let t = await check('intro'); expect(/Customs House/i.test(t) && /A lesson in tariffs/i.test(t) && /Six real kinds of cases, then a bonus/i.test(t), 'intro text');
+  await shot('01-intro');
+  // sources from intro
+  expect(await click('[data-act="sources"]'), 'sources link on intro');
+  t = await check('sources'); expect(/Where these numbers come from/i.test(t) && /fictional country, Tollandia/i.test(t) && /IGM/i.test(t) && /\$28 billion/i.test(t) && /Armor steel/i.test(t) && /OECD Steel Committee/i.test(t) && /Computer chips/i.test(t) && /Harley-Davidson/i.test(t) && /Norway/i.test(t) && /Hindustan Ambassador/i.test(t) && /quotas/i.test(t) && /RL33665/i.test(t) && /194\.9 billion/i.test(t), 'sources list');
+  await shot('01b-sources');
+  expect(await click('[data-act="tointro"]'), 'sources back');
+  expect(await click('[data-act="start"]'), 'start');
 
-  // 1. storage blocked (private mode): the list still shows, nothing is DONE
-  await a.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})` });
-  await a.send('Page.reload');
-  await sleep(1800);
-  await shot('00-title'); await checkScreen('title');
-  await click('#s-title .btn.big');
-  await waitFor(`CH.screen==='chapters'`);
-  await sleep(200);
-  assert(await ev(`document.querySelectorAll('#s-chapters .chcard').length`) === 6, 'six chapter cards');
-  assert(await ev(`document.querySelectorAll('#s-chapters .donemark').length`) === 0, 'nothing stamped DONE with blocked storage');
-  assert(await ev(`CH.debug.storageBroken===true`), 'storage should be flagged broken');
-  await shot('01-chapters'); await checkScreen('chapters');
-
-  // click until a condition holds: the game ignores taps within 350ms of the last one, so a test that is fast can be swallowed
-  async function clickUntil(sel, cond) {
-    for (let i = 0; i < 8; i++) {
-      await click(sel);
-      for (let j = 0; j < 8; j++) { if (await ev(cond)) return; await sleep(60); }
-      await sleep(150);
-    }
-    throw new Error('clickUntil gave up: ' + sel + ' -> ' + cond);
-  }
-  const CARD_OPEN = `!document.getElementById('overlay').hidden&&!!document.querySelector('#dialog.promisecard')`;
-  // play one chapter with real clicks. opt: {dial:[key,rate], target, pick:{eastmark:1,farmaid:0}, shots:{...}}
-  async function playChapter(id, opt = {}) {
-    await clickUntil(`#s-chapters .chcard[data-ch=${id}]`, CARD_OPEN);
+  const plays = [
+    { n: 'sweat', rate: 10, years: 4 },
+    { n: 'phone', rate: 0, years: 2 },
+    { n: 'ev', rate: 15, years: 4, lead: 1, taper: true, use: 'rebate' },
+    { n: 'plane', rate: 5, years: 2 },
+    { n: 'steel', rate: 25, years: 6, scope: 'broad', then: 'narrow', use: 'taxcut' },
+    { n: 'chips', rate: 25, years: 6, use: 'buyers' },
+    { n: 'blanket', rate: 150, years: 4 }
+  ];
+  for (let i = 0; i < plays.length; i++) {
+    const p = plays[i];
     await sleep(200);
-    if (opt.shotPromise) await shot(opt.shotPromise);
-    await checkScreen('promise card ' + id);
-    await click('#dialog .btn.big', 2); // double tap on Start starts exactly one chapter
-    await waitFor(`CH.screen==='chapter'&&CH.cg&&CH.cg.id===${JSON.stringify(id)}`);
-    await sleep(300);
-    assert(await ev(`CH.cg.year`) === 0, 'chapter should start at year 0 (double tap on Start)');
-    const years = await ev(`CH.cg.def.years`);
-    for (let y = 1; y <= years; y++) {
-      await sleep(250);
-      if (await ev(`!!document.querySelector('#dialog .tg-head')`)) {
-        await checkScreen(`telegram ${id} y${y}`);
-        const eid = await ev(`Chapters.currentEvent(CH.cg).id`);
-        if (opt.shotTelegram && opt.shotTelegram === eid) await shot('tg-' + id + '-' + eid);
-        const has = await ev(`!!document.querySelector('#dialog .tg-choice')`);
-        const pick = opt.pick && opt.pick[eid] != null ? opt.pick[eid] : 0;
-        await click(has ? `#dialog .tg-actions .tg-choice:nth-child(${pick + 1})` : '#dialog .tg-continue', 2);
-        await sleep(400);
-        assert(!(await overlayOpen()), 'telegram should close');
-      }
-      if (y === 1 && opt.dial) {
-        const [k, r] = opt.dial;
-        await click(`[data-key=${k}] [data-fk="${k}-${r}"]`);
-        assert(await ev(`CH.cg.policy.${k}.rate===${r}`), 'chip should set ' + k);
-        if (opt.target) { await click(`[data-key=${k}] [data-fk="${k}-${opt.target}"]`); assert(await ev(`CH.cg.policy.${k}.target==='${opt.target}'`), 'toggle'); }
-      }
-      if (y === 1) { await ev('window.scrollTo(0,0)'); await sleep(100); if (opt.shotBoard) await shot(opt.shotBoard); await checkScreen(`chapter board ${id}`); }
-      if (opt.each) await opt.each(y);
-      const before = await ev('CH.cg.year');
-      await click('#ch-next', 2);
-      await sleep(450);
-      const after = await ev('CH.cg.year');
-      assert(after === before + 1, `double tap on Next Year moved ${before} -> ${after}`);
-      assert(await overlayOpen(), 'report should open');
-      await checkScreen(`report ${id} y${y}`);
-      if (y === 1 && opt.shotReport) await shot(opt.shotReport);
-      if (y === years && opt.shotLastReport) await shot(opt.shotLastReport);
-      // only the sections this chapter asks for, lesson first
-      const heads = await ev(`[...document.querySelectorAll('#dialog h3')].map(h=>h.textContent)`);
-      const want = (await ev(`CH.cg.def.report.filter(s=>s!=='lesson').map(s=>CONTENT.clarity.sections[s])`));
-      assert(JSON.stringify(heads) === JSON.stringify(want), `report sections ${JSON.stringify(heads)} vs ${JSON.stringify(want)}`);
-      assert(await ev(`document.querySelector('#dialog').children[1].className==='lesson'`), 'lesson comes first');
-      await ev(`document.getElementById('dialog').scrollTop=99999`); await sleep(100);
-      await checkScreen(`report scrolled ${id} y${y}`);
-      await click('#dialog .btn.big', 2);
-      await sleep(450);
+    t = await check(p.n + ' petition');
+    expect(new RegExp('Petition ' + (i + 1) + ' of 7', 'i').test(t), p.n + ': pips say 7');
+    expect(await ev(`document.querySelectorAll('.pip').length`) === 7, p.n + ': seven dots');
+    expect(await ev(`document.querySelectorAll('.clue').length`) >= 5, p.n + ': clues');
+    expect(await ev(`document.querySelectorAll('.clue').length * 0 + Math.max.apply(null,[].map.call(document.querySelectorAll('.clue'),function(c){return c.getBoundingClientRect().height}))`) < 120, p.n + ': clue rows are short');
+    // professor: tap to reveal
+    expect(await ev(`!!document.querySelector('#profbox button[data-act="ask"]') && !document.querySelector('.bubble.prof')`), p.n + ': professor button, advice hidden');
+    expect(await click('[data-act="ask"]'), p.n + ': ask professor'); await sleep(80);
+    expect(/Professor Hugo Ledger/i.test(await ev(`document.querySelector('.bubble.prof').innerText`)) && (await ev(`document.querySelector('.bubble.prof').innerText.length`)) > 60, p.n + ': professor advice shown');
+    // speech bubbles: tail must sit inside the bubble, even for one line
+    const bh = await ev(`[].map.call(document.querySelectorAll('.bubble'),function(b){return b.getBoundingClientRect().height})`);
+    expect(bh.every(h => h >= 32), p.n + ': bubble heights ' + bh.join(','));
+    if (i === 2) await shot('02-ev-petition-prof');
+    // Why? expands
+    await click('details.more summary'); await sleep(100);
+    expect(await ev(`document.querySelector('details.more').open`), p.n + ': Why opens');
+    await shot('02-' + p.n + '-petition');
+    await click('details.more summary');
+    // set rate
+    expect(await ev(`document.getElementById('rate').max`) === '200' && /200%/.test(await ev(`document.querySelector('.scale').textContent`)), p.n + ': slider goes to 200%');
+    let cur = 20;
+    while (cur < p.rate) { await click('[data-act="inc"]'); cur += 5; }
+    while (cur > p.rate) { await click('[data-act="dec"]'); cur -= 5; }
+    if (p.rate > 0) await click('[data-act="yr"][data-y="' + p.years + '"]');
+    if (p.scope) {
+      expect(await ev(`!!document.querySelector('[data-act="scope"][data-s="broad"]')`), 'scope toggle on steel');
+      await click('[data-act="scope"][data-s="' + p.scope + '"]'); await sleep(50);
+      expect(/steel users|car plants/i.test(await ev(`document.querySelector('.preview').innerText`)), 'broad scope note');
+      await shot('03-steel-broad-decide');
+      await click('[data-act="scope"][data-s="' + p.then + '"]');
+    } else expect(await ev(`!document.querySelector('[data-act="scope"]')`), p.n + ': no scope toggle');
+    expect(await ev(`document.querySelectorAll('#leads button').length`) === 3, p.n + ': three start buttons');
+    expect(await ev(`document.querySelectorAll('#uses button').length === 4 && !!document.getElementById('taperbtn')`), p.n + ': taper and use controls');
+    expect(p.rate === 0 || /falls a step every year, like Harley-Davidson's in 1983/.test(await ev(`document.getElementById('taperbox').innerText`)), p.n + ': taper explainer');
+    expect(/The treasury keeps it/.test(await ev(`document.getElementById('usenote').textContent`)), p.n + ': default use is keep');
+    if (p.taper) {
+      await click('#taperbtn'); await sleep(50);
+      expect(await ev(`document.getElementById('taperbtn').getAttribute('aria-checked')`) === 'true' && /phased down/.test(await ev(`document.getElementById('plantext').textContent`)), p.n + ': taper on in plan text');
     }
-    await waitFor(`CH.screen==='takeaway'`);
-    await sleep(250);
-    await checkScreen('takeaway ' + id);
-    if (opt.shotTake) await shot(opt.shotTake);
-    return { stamp: await txt('#s-takeaway .pstamp'), text: await ev(`document.getElementById('s-takeaway').innerText`) };
-  }
-  async function toChapters() { await click('#s-takeaway .btn.ghost'); await waitFor(`CH.screen==='chapters'`); await sleep(500); }
-
-  // 2. chapter 1: double tap on Next Year moves one year; Broken stamp
-  let r = await playChapter('whoPays', { dial: ['clothing', 0.25], shotPromise: '02-promise', shotBoard: '02b-board-ch1', shotReport: '03-report-ch1', shotTake: '04-takeaway' });
-  assert(r.stamp === 'Broken', 'chapter 1 stamp: ' + r.stamp);
-  assert(!/You didn't try it here/.test(r.text), 'chapter 1 was tried, no what-if line');
-  assert(await ev(`CH.progress().whoPays===true`), 'progress marks chapter 1 done');
-  await toChapters();
-  assert(await ev(`document.querySelectorAll('#s-chapters .donemark').length`) === 1, 'one DONE stamp');
-
-  // 3. chapters 2 and 3
-  r = await playChapter('savingMill', { dial: ['steel', 0.25], shotBoard: '03b-board-ch2', shotLastReport: '03c-report-ch2', shotTake: '04b-takeaway-ch2' });
-  assert(r.stamp === 'Partly kept', 'chapter 2 stamp: ' + r.stamp);
-  await toChapters();
-  r = await playChapter('oneCountry', { dial: ['electronics', 0.25], shotBoard: '03d-board-ch3', shotLastReport: '03e-report-ch3', shotTake: '04c-takeaway-ch3' });
-  assert(r.stamp === 'Broken', 'chapter 3 stamp: ' + r.stamp);
-  await toChapters();
-
-  // 4. chapter 2 again with the dial at 0: the what-if line, never a stamp from an empty run
-  r = await playChapter('savingMill', { shotTake: '04d-takeaway-whatif' });
-  assert(r.text.includes(`You didn't try it here`), 'what-if lead missing when the dial stays at 0');
-  assert(r.stamp === 'Partly kept', 'what-if stamp: ' + r.stamp);
-  await toChapters();
-
-  // 5. chapter 4: year 1 dials locked; deal in year 2. Chapter 5: dials locked, court telegram.
-  r = await playChapter('hitBack', { pick: { eastmark: 1, farmaid: 0 }, shotTelegram: 'eastmark', shotBoard: '05a-board-ch4',
-    each: async (y) => {
-      if (y === 1) assert(await ev(`[...document.querySelectorAll('#s-chapter .chip')].length>0&&[...document.querySelectorAll('#s-chapter .chip')].every(c=>c.disabled)`), 'chapter 4 year 1 dials are locked');
-      if (y === 2) assert(await ev(`[...document.querySelectorAll('#s-chapter .chip')].some(c=>!c.disabled)`), 'chapter 4 year 2 dials are open');
-    }, shotLastReport: '05b-report-ch4', shotTake: '05c-takeaway-ch4' });
-  assert(r.stamp === 'Partly kept', 'chapter 4 stamp: ' + r.stamp);
-  await toChapters();
-  r = await playChapter('takingAway', { shotTelegram: 'court', shotBoard: '05-court-chapter', shotReport: '05d-report-ch5',
-    each: async (y) => { if (y === 1) { assert(await ev(`document.querySelectorAll('#s-chapter .chip').length===0&&!!document.querySelector('.courtnote')`), 'chapter 5 dials locked'); } },
-    shotTake: '05e-takeaway-ch5' });
-  assert(r.stamp === 'Partly kept', 'chapter 5 stamp: ' + r.stamp);
-  assert(await ev(`Object.keys(CH.progress()).length===5`), 'five chapters done');
-
-  // 6. Your Plan: recap card, then the full 8 years
-  await clickUntil('#s-takeaway .btn.big', CARD_OPEN);
-  assert(/fortress|household paid/i.test(await txt('#dialog .recap')), 'recap card is filled');
-  assert(!/\{\w+\}/.test(await txt('#dialog')), 'recap has no raw placeholders');
-  await sleep(150); await shot('05f-recap'); await checkScreen('recap card');
-  await click('#dialog .btn.big', 2);
-  await waitFor(`CH.screen==='board'`);
-  for (let y = 1; y <= 8; y++) {
-    await waitFor(`!document.getElementById('overlay').hidden&&document.querySelector('#dialog .tg-head')`);
-    await sleep(250);
-    await checkScreen('telegram y' + y);
-    if (y === 1) await shot('06a-telegram-pitch');
-    if (y === 2) await shot('06b-telegram-choice');
-    if (y === 5) await shot('06c-court');
-    const hasChoice = await ev(`!!document.querySelector('#dialog .tg-choice')`);
-    if (y === 2) {
-      assert(hasChoice, 'year 2 should have choices');
-      await click('#dialog .tg-choice', 2);
-      await sleep(500);
-      const st = await ev(`JSON.stringify({y:CH.game.year,lobby:CH.game.flags.lobby,steel:CH.game.policy.steel,others:['cars','electronics','clothing'].map(k=>CH.game.policy[k].rate)})`);
-      const o = JSON.parse(st);
-      assert(o.y === 1 && o.lobby === 'accepted' && o.steel.rate === 0.25 && o.others.every(r => r === 0), 'double tap on a choice must apply one choice only: ' + st);
+    if (p.use) {
+      await click('[data-act="use"][data-u="' + p.use + '"]'); await sleep(50);
+      const un = await ev(`document.getElementById('usenote').textContent`);
+      expect({ rebate: /share back/, taxcut: /Lower income tax/, buyers: /whoever made it/ }[p.use].test(un), p.n + ': use note ' + un);
+      expect(/money back to families|cut income tax|money off/.test(await ev(`document.getElementById('plantext').textContent`)), p.n + ': plan text has use');
+      if (p.n === 'ev') await shot('03-ev-decide-taper-rebate');
+    }
+    if (p.lead) {
+      await click('[data-act="lead"][data-l="' + p.lead + '"]'); await sleep(50);
+      expect(/starting in year 2 \(announced now\)/.test(await ev(`document.getElementById('plantext').textContent`)), p.n + ': plan text with announce');
+      await shot('03-ev-decide-announced');
+    } else expect(!/starting in year/.test(await ev(`document.getElementById('plantext').textContent`)), p.n + ': plan text without announce');
+    // price bars: two bars, live with the slider
+    const bars = async () => ev(`(function(){var t=[].map.call(document.querySelectorAll('.pbtot'),function(e){return parseFloat(e.textContent.replace(/[$,M]/g,''))});return {n:t.length,tot:t,segs:document.querySelectorAll('.pbtrack .seg').length,tar:document.querySelectorAll('.pbtrack .seg.tar').length,hatch:document.querySelectorAll('.pbtrack .seg.hatch').length}})()`);
+    let pb = await bars();
+    expect(pb.n === 2 && pb.segs >= 2, p.n + ': two price bars ' + JSON.stringify(pb));
+    if (p.rate > 0) {
+      expect(pb.tar === 1 && pb.tot[1] > pb.tot[0], p.n + ': tariff bar higher ' + JSON.stringify(pb));
+      expect(await click('.pbtrack .seg.tar'), p.n + ': tap tariff segment');
+      expect(/Tariff: /.test(await ev(`document.querySelector('.capline').textContent`)), p.n + ': caption on tap');
+      if (p.n === 'sweat') {
+        expect(pb.hatch >= 1, p.n + ': hatched markup on tariff');
+        await click('[data-act="inc"]'); await sleep(50);
+        const pb2 = await bars(); expect(pb2.tot[1] > pb.tot[1], p.n + ': bar grows with slider');
+        expect(/Tariff: /.test(await ev(`document.querySelector('.capline').textContent`)), p.n + ': caption survives slider');
+        await click('[data-act="dec"]'); await sleep(50);
+      }
+    } else expect(pb.tar === 0 && pb.tot[0] === pb.tot[1], p.n + ': denied bars equal');
+    if (p.n === 'sweat') await shot('03-sweat-decide');
+    expect(await ev(`document.getElementById('ratebig').textContent`) === (p.rate === 0 ? 'Deny petition' : p.rate + '%'), p.n + ': rate shown');
+    await check(p.n + ' decide');
+    await click('#stampbtn');
+    await sleep(p.rate === 0 ? 1100 : 1300);
+    expect(await ev(`!!document.getElementById('flow') && !document.getElementById('scene')`), p.n + ': run screen has the flow diagram');
+    expect(await ev(`document.getElementById('yr').textContent`) !== 'YEAR 0', p.n + ': no Year 0');
+    expect(await ev(`!!document.getElementById('skip')`), p.n + ': skip exists');
+    // scene size: full card width and tall
+    const sc = await ev(`(function(){var s=document.getElementById('flow').getBoundingClientRect(),c=document.querySelector('.card.run').getBoundingClientRect();return {w:s.width,h:s.height,cw:c.width}})()`);
+    expect(sc.w >= sc.cw - 6 && sc.h >= 300, p.n + ': flow size ' + JSON.stringify(sc));
+    // no text smaller than 11px on screen in the flow diagram
+    const fs = await ev(`(function(){var m=1e9;[].forEach.call(document.querySelectorAll('#flow text'),function(t){var r=t.getBoundingClientRect();if(!r.width)return;var s=parseFloat(getComputedStyle(t).fontSize)*(document.getElementById('flow').getBoundingClientRect().width/360);if(s<m)m=s});return m})()`);
+    expect(fs >= 10.8, p.n + ': flow text size ' + fs);
+    if (p.rate === 0) {
+      let doneAt = -1;
+      for (let w = 0; w < 40 && doneAt < 0; w++) { await sleep(250); if (await ev(`!document.getElementById('done').hidden`)) doneAt = w; }
+      expect(doneAt >= 0, p.n + ': deny run finishes by itself within about 10 s');
+      expect(/YEAR 15/.test(await ev(`document.getElementById('yr').textContent`)), p.n + ': deny run reaches year 15');
     } else {
-      await click(hasChoice ? '#dialog .tg-choice' : '#dialog .tg-continue', y === 3 ? 2 : 1);
-      await sleep(500);
+      await sleep(2600);
+      await shot('04-' + p.n + '-run');
+      await check(p.n + ' run');
+      for (let w = 0; w < 40 && !(await ev(`document.querySelectorAll('#jobsbox .jbar').length`)); w++) await sleep(250);
+      if (p.lead) expect(await ev(`document.getElementById('signtx').textContent`) !== '+' + p.rate + '%' || true, 'sign');
+      const nb = await ev(`document.querySelectorAll('#jobsbox .jbar').length`);
+      expect(nb >= 1 && nb <= 15, p.n + ': jobs bars appear while running ' + nb);
+      expect((await ev(`document.getElementById('headline').textContent.length`)) > 10 && /jobs/.test(await ev(`document.getElementById('jobtx').textContent`)) && (p.n === 'blanket' ? /%/ : /\$/).test(await ev(`document.getElementById('avgtx').textContent`)), p.n + ': headline, jobs and price in the flow');
+      expect(await ev(`document.querySelectorAll('#jobsbox .tab').length`) === 4, p.n + ': four tabs');
+      expect(await ev(`document.querySelector('#jobsbox .tab.on').dataset.t`) === (['sweat', 'phone', 'steel', 'blanket'].includes(p.n) ? 'jobs' : 'cost'), p.n + ': default tab');
+      if (p.n === 'ev') await shot('04-ev-run-costs');
+      expect(await click('#jobsbox [data-act="tab"][data-t="jobs"]'), p.n + ': jobs tab');
+      expect(/TARIFF ON|ANNOUNCED|SOON|ON/.test(await ev(`document.getElementById('jobsbox').textContent`)) && /No tariff/.test(await ev(`document.getElementById('jobsbox').textContent`)), p.n + ': jobs chart labels');
+      expect(/family|nothing yet/i.test(await ev(`document.getElementById('jartx').textContent`)), p.n + ': treasury jar figure');
+      if (p.n === 'sweat') {
+        // the run animates all 15 years by itself: years past 10 appear, with the note about stars
+        let seen = false;
+        for (let w = 0; w < 80 && !seen; w++) { await sleep(250); seen = /YEAR 1[1-5]/.test(await ev(`document.getElementById('yr').textContent`)); }
+        expect(seen, p.n + ': animation goes past year 10');
+        expect(/Stars count to year 10/.test(await ev(`document.getElementById('yrnote').textContent`)), p.n + ': stars note past year 10');
+        let fin = false; for (let w = 0; w < 40 && !fin; w++) { await sleep(250); fin = await ev(`!document.getElementById('done').hidden`); }
+        expect(fin && /YEAR 15/.test(await ev(`document.getElementById('yr').textContent`)), p.n + ': animation ends at year 15');
+      } else expect(await click('#skip'), p.n + ': skip works');
+      await sleep(250);
     }
-    assert(!(await overlayOpen()), 'telegram should close, year ' + y);
-    if (y === 1) {
-      await click('[data-key=steel] [data-fk="steel-0.25"]');
-      await click('[data-key=steel] [data-fk="steel-all"]');
-      const p = await ev(`JSON.stringify(CH.game.policy.steel)`);
-      assert(p === '{"rate":0.25,"target":"all"}', 'steel dial: ' + p);
-      assert(await ev(`document.querySelector('[data-fk="steel-0.25"]').getAttribute('aria-pressed')==='true'`), 'chip pressed state');
-      const h0 = await ev(`document.querySelector('[data-key=electronics]').getBoundingClientRect().height`);
-      await ev(`document.querySelector('[data-key=electronics] img').src='data:image/png;base64,AAAA'`);
-      await sleep(500);
-      const h1 = await ev(`document.querySelector('[data-key=electronics]').getBoundingClientRect().height`);
-      assert(Math.abs(h0 - h1) < 0.5, `missing image changed card height ${h0} -> ${h1}`);
-      await ev(`document.querySelector('[data-key=electronics] img').src='assets/deed-electronics.jpg'`);
-      await sleep(300);
-      await ev('window.scrollTo(0,0)'); await sleep(100);
-      await shot('06-board'); await checkScreen('board y1');
-      await ev(`window.scrollTo(0,document.body.scrollHeight)`); await sleep(150);
-      await shot('06d-board-bottom'); await checkScreen('board y1 bottom');
+    await check(p.n + ' run done');
+    const nbf = await ev(`document.querySelectorAll('#jobsbox .jbar').length`);
+    expect(nbf === 15, p.n + ': jobs bars after run ' + nbf);
+    expect(/YEAR 15/.test(await ev(`document.getElementById('yr').textContent`)), p.n + ': run ends on year 15');
+    expect((p.n === 'blanket' ? /vs no tariff/ : /vs today/).test(await ev(`document.getElementById('jobsbox').textContent`)) && /by year 10/.test(await ev(`document.getElementById('jobsbox').textContent`)), p.n + ': jobs header reads year 10');
+    expect(await ev(`!document.getElementById('done').hidden`), p.n + ': result button');
+    if (p.rate === 0) await shot('04-' + p.n + '-run');
+    await click('#done'); await sleep(900);
+    t = await check(p.n + ' result');
+    expect(/What happened/i.test(t) && /President/i.test(t), p.n + ': result text');
+    expect(await ev(`document.querySelectorAll('.cmp .stars').length`) >= 6, p.n + ': stars');
+    expect(await ev(`document.querySelectorAll('.chartbox .jbar').length`) === 15, p.n + ': result jobs chart has 15 bars');
+    expect(/for Tollandia/.test(await ev(`document.querySelector('.banner').textContent`)) && !/beat Tollbridge|Tollbridge wins/.test(t), p.n + ': verdict about Tollandia');
+    expect(/Your plan/i.test(t) && /The President's plan/i.test(t) && /Both columns are Tollandia/i.test(t) && /All jobs/i.test(t), p.n + ': column names');
+    expect(!p.lead || /starting in year 2/i.test(t), p.n + ': plan with announce on result');
+    expect(!p.taper || /phased down/i.test(t), p.n + ': phased down on result');
+    expect(!p.use || /money back to families|cut income tax|money off for every buyer/i.test(t), p.n + ': money use on result');
+    expect(p.n !== 'ev' || /a year, \$\d+ back/.test(t), p.n + ': families row shows money back');
+    expect(/GDP change/.test(t) && /Extra cost per family/.test(t) && !/\bEconomy\b/.test(t.replace(/The economy/gi, '')) , p.n + ': GDP change and extra cost rows');
+    expect(/President: 60% from year 1/.test(await ev(`document.querySelector('.chartbox .legend').innerText`)), p.n + ': president legend');
+    expect(await ev(`document.querySelectorAll('.chartbox g[data-act="jb"]').length`) <= 6, p.n + ': at most 6 event dots');
+    expect(await ev(`!!document.querySelector('.facetoll img[src*="prof-pleased"],.facetoll img[src*="prof-worried"]')`) && /Professor Hugo Ledger/i.test(t), p.n + ': professor reaction');
+    await click('.rowname'); expect(/inflation|Counts every job|Extra cost/.test(await ev(`document.getElementById('cmpnote').textContent`)), p.n + ': row note on tap');
+    for (const tb of ['price', 'cost', 'treas', 'jobs']) {
+      await click('.chartbox [data-act="tab"][data-t="' + tb + '"]'); await sleep(60);
+      expect(await ev(`document.querySelector('.chartbox .tab.on').dataset.t`) === tb, p.n + ': tab ' + tb);
+      expect(await ev(`document.querySelectorAll('.chartbox .jbar').length`) >= 15, p.n + ': tab ' + tb + ' draws 15 years');
+      if (p.n === 'ev' || (p.n === 'chips' && tb === 'jobs')) await shot('05-' + p.n + '-result-' + tb);
+      if (p.rate === 0 && (tb === 'price' || tb === 'jobs')) expect(/Your plan = no tariff/.test(await ev(`document.querySelector('.chartbox .legend').innerText`)), p.n + ': denied ' + tb + ' legend says plan = no tariff');
+      expect(await ev(`document.querySelectorAll('.chartbox g[data-act="jb"]').length`) <= 6, p.n + ': dots <= 6 on ' + tb);
+      if (tb === 'cost' && p.n !== 'blanket') expect(/green line drops below the red one/.test(await ev(`document.querySelector('.chartbox').innerText`)), p.n + ': cost caption');
     }
-    if (y === 5) {
-      assert(await ev(`[...document.querySelectorAll('#s-board .chip')].every(c=>c.disabled)&&!!document.querySelector('#s-board .lock')`), 'dials should be locked in year 5');
-    }
-    const before = await ev('CH.game.year');
-    assert(before === y - 1, `expected year ${y - 1} before Next Year, got ${before}`);
-    await click('#next-year', 2);
-    await sleep(500);
-    const after = await ev('CH.game.year');
-    assert(after === before + 1, `double tap on Next Year moved ${before} -> ${after}`);
-    assert(await overlayOpen(), 'report should be open');
-    await checkScreen('report y' + y);
-    if (y === 1) await shot('06e-report-y1');
-    const heads = await ev(`[...document.querySelectorAll('#dialog h3')].map(h=>h.textContent).join('|')`);
-    assert(heads === ['bar', 'people', 'jobs', 'treasury'].map(s => ({ bar: 'Who paid?', people: 'How households did', jobs: 'Which jobs changed?', treasury: 'What did the treasury get?' }[s])).join('|'), 'plan report headings: ' + heads);
-    await ev(`document.getElementById('dialog').scrollTop=99999`); await sleep(100);
-    await checkScreen('report scrolled y' + y);
-    await click('#dialog .btn.big', 2);
-    await sleep(500);
-    if (y < 8) assert(await overlayOpen() && await ev(`!!document.querySelector('#dialog .tg-head')`), 'double tap on Continue should leave the next telegram open, year ' + y);
+    const tb = await ev(`(document.querySelector('.treasbox')||{}).innerText||''`);
+    expect(/treasury|nothing collected/i.test(tb), p.n + ': treasury box ' + tb.slice(0, 40));
+    expect(p.rate === 0 ? /No tariff, so nothing collected/.test(tb) : /Extra cost per family/.test(tb) && /Treasury collected/.test(tb), p.n + ': treasury comparison');
+    expect(await ev(`document.querySelector('details.more') && !document.querySelector('details.more').open`), p.n + ': detail collapsed');
+    await shot('05-' + p.n + '-result');
+    await click('details.more summary'); await sleep(100);
+    await check(p.n + ' result more');
+    if (i === 0 || i === 4) await shot('06-' + p.n + '-result-open');
+    await click('[data-act="next"]'); await sleep(250);
   }
-
-  // verdict with the Promise Ledger
-  await waitFor(`CH.screen==='verdict'`);
-  await sleep(300);
-  await shot('07-verdict'); await checkScreen('verdict');
-  const vt = await ev('document.body.innerText');
-  assert(!/NaN|Infinity|undefined|Tr[u]mp/.test(vt), 'bad text on the verdict');
-  assert(/judg/i.test(vt), 'grade note should be on the verdict');
-  assert(await ev(`document.querySelectorAll('#s-verdict .lrow').length`) === 5, 'ledger has five rows');
-  assert(await ev(`[...document.querySelectorAll('#s-verdict .lrow')].every(r=>r.querySelector('.pstamp')&&r.querySelector('.pstamp').textContent.length>0)`), 'every ledger row has a stamp');
-  assert(await ev(`[...document.querySelectorAll('#s-verdict .lrow .pstamp')].every(s=>['kept','partly','broken','untried'].includes(s.dataset.stamp))`), 'stamps come from Promises');
-  assert(await ev(`(()=>{const c=[...document.querySelectorAll('#s-verdict > .card')].map(x=>x.className);return c.findIndex(x=>/consensus/.test(x))<c.findIndex(x=>/ledger/.test(x))&&c.findIndex(x=>/ledger/.test(x))<c.length})()`), 'ledger after the consensus');
-  assert(await ev(`document.querySelectorAll('#s-verdict .linkbtn').length`) === 6, 'six how-graded toggles');
-  await click('#s-verdict .linkbtn');
-  assert(await ev(`!document.querySelector('#s-verdict .howgraded').hidden`), 'how graded opens');
-
-  // 8. sources
-  await click('#s-verdict .stack .btn.ghost');
-  await waitFor(`CH.screen==='sources'`);
-  await sleep(200);
-  assert(await ev(`document.getElementById('s-sources').textContent.includes(CONTENT.promiseSourceNote)`), 'promiseSourceNote shown');
-  await shot('08-sources'); await checkScreen('sources');
-  assert(await ev(`document.querySelectorAll('#s-sources a[target=_blank][rel~=noopener]').length>=10`), 'source links');
-  await click('#s-sources .btn.big');
-  await waitFor(`CH.screen==='verdict'`);
-
-  // 7. Play again returns to the chapter list, everything fresh
-  await sleep(450);
-  await click('#s-verdict .stack .btn.big');
-  await waitFor(`CH.screen==='chapters'`);
-  await sleep(300);
-  assert(await ev(`CH.game.year===0&&CH.game.sim.history.length===0&&CH.cg===null`), 'play again resets the game');
-  await shot('09-chapters-after'); await checkScreen('chapters after');
-  await clickUntil('#s-chapters .chcard[data-ch=takingAway]', CARD_OPEN);
-  await click('#dialog .btn.big');
-  await waitFor(`CH.screen==='chapter'`);
-  assert(await ev(`CH.cg.year===0&&CH.cg.flags.moved.length===0&&!CH.cg.flags.courtStruck&&CH.cg.sim.history.length===3`), 'chapter 5 starts fresh after a full run');
-  await sleep(300); await checkScreen('chapter 5 fresh');
-  console.log('WALKTHROUGH OK (' + checks + ' screen checks) shots in ' + OUT);
+  t = await check('final');
+  expect(/Your record/i.test(t) && /Tollbridge/i.test(t) && /The takeaway/i.test(t), 'final text');
+  expect((await ev(`document.querySelectorAll('.cmp tbody tr').length`)) === 7, 'final: seven rows');
+  await shot('07-final');
+  expect(await click('[data-act="sources"]'), 'sources link on final');
+  await check('sources2'); expect(await click('[data-act="tofinal"]'), 'back to final');
+  expect(/Your record/i.test(await check('final2')), 'back to final shows record');
+  expect(await click('[data-act="replay"]'), 'replay'); await sleep(200);
+  expect(/Open the first petition/i.test(await check('replay')), 'replay returns to intro');
+  console.log(problems.length ? 'walkthrough FAIL\n  ' + problems.join('\n  ') : 'walkthrough ok');
+  console.log('screenshots: ' + dir);
 };

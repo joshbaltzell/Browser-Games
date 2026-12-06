@@ -192,12 +192,6 @@ const GAMES = [
       </svg>`,
   },
   {
-    title: "Customs House",
-    description: "Set tariffs for a small country and see who really pays: shoppers, steelworkers, car plants and farmers. Then five economists grade your plan.",
-    path: "games/customs-house/index.html", play: "phone", tags: ["Strategy", "Simulation"], accent: "#D9A436",
-    art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
-  },
-  {
     title: "Jam Tunnel",
     description:
       "Fly through your song in a glowing tunnel. Pick a genre, then add drums, bass, lead and chords from parts that music theory says fit together.",
@@ -320,6 +314,16 @@ const GAMES = [
     tags: ["Puzzle", "Simulation", "Prototype"],
     accent: "#ff6b95",
     art: `<img class="scene" src="games/look-alive/assets/hub-card.jpg" alt="" loading="lazy" />`,
+  },
+  {
+    title: "Customs House",
+    description:
+      "A short lesson in tariffs: decide six petitions for protection, from sweatpants to computer chips, and see who really pays.",
+    path: "games/customs-house/index.html",
+    play: "phone",
+    tags: ["Lesson", "Economics"],
+    accent: "#D9A436",
+    art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
   },
 ];
 
