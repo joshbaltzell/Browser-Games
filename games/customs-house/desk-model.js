@@ -15,7 +15,7 @@ var Desk = (function () {
   var LAZY_RISE = 0.2, LAZY_FALL = 0.25;  // lazyRisk change per year (illustrative); cost starts creeping once it passes 1
   var PRESSURE_BAND = 0.35;               // imports count as a threat while their dock price is within this fraction above domestic cost
   var TAXCUT_GAIN = 0.1;                  // illustrative: income tax distorts work and saving; cutting it with the revenue adds 10% of the revenue to the economy (research file: income-tax cut vs rebate)
-  var LEARN_GAIN_WEIGHT = 0.5;            // illustrative: only half of a learning saving counts as an economy gain, since part of it is paid for by the protected early years (infant-industry gains are rare in practice; see research file, Case 3)
+  var LEARN_GAIN_WEIGHT = 1;              // full weight: the early costs of protection are already counted in ineff (dearer domestic units) and famExtra (higher prices), so halving the later learning saving would double count them. Infant-industry gains are still rare in practice (research file, Case 3); the case numbers, not this weight, keep them modest
   var BIG_REVENUE = 100;                  // $ per family a year at which tariff revenue is "enough to matter"
   var LEADS = [0, 1, 2];                  // years of warning before the tariff starts (year 1 is the announcement)
   var TOLLBRIDGE = { rate: 0.60, years: 8 };
@@ -64,18 +64,18 @@ var Desk = (function () {
       noGain: 'No domestic phone industry could start: the cost gap was far too wide, so the tariff only raised prices and hit everyone who uses a phone.',
       denyNote: 'Tollandia keeps buying its phones abroad, as it always did.'
     },
-    C: {  // source: research file, Case 3 (b): import $30,000 at the dock, existing duty 2.5%, learning about 4% a year (estimate, illustrative), retaliation medium. Market 1.3 million is US EV sales 2024 (Cox, solid). Domestic cost is about 7% above import (research: about 20%, estimate; learning 8% a year here, research says about 4%, retuned so Volta can keep up with the trend). Jobs, markups and the creep after lost competition are illustrative.
+    C: {  // source: research file, Case 3 (b): import $30,000 at the dock, existing duty 2.5%, retaliation medium. Market 1.3 million is US EV sales 2024 (Cox, solid). HOPEFUL MIDDLE CASE: the research file has domestic cost about 20% above import (estimate) and learning about 4% a year (estimate, illustrative). Here domestic cost is 13% above ($34,000) and learning is 6% a year, between the research values and the earlier, rosier setting, so a well-timed tariff can work but by less. It assumes Volta really can learn this fast, which no official could know in advance. Jobs, markups and the creep after lost competition are illustrative.
       maker: 'Volta',
-      advice: { rate: 0.1, years: 4, scope: null, line: "Volta is close to competitive and learning fast. Give it a small tariff for a few years, then take it away so it keeps cutting costs: 10% for 4 years." },
+      advice: { rate: 0.15, years: 6, scope: null, line: "Volta is close to competitive and can learn, if it gets the sales. Give it a modest tariff for a few years, then take it away so it keeps cutting costs: 15% for 6 years." },
       id: 'C', key: 'ev', title: 'Electric cars',
       product: 'electric cars', unit: 'car', picture: 'item-car.jpg', noun: 'Electric cars', priceLabel: 'Dealer price',
       asker: 'Volta Motors', askerLine: 'Tollandia\'s own electric carmaker asks for time to catch up.',
       market: 1.3e6, unitsPerWorker: 16, unitsPerRetailJob: 40,
       factory: 28000, ship: 1300, oldDuty: 0.025, brandMk: 0, storeMk: 0.10,
-      domCost: 32000, spread: 1500, maxGrow: 0.06, fall: 0.15, demand: 1.0, growBy: 0.10,
+      domCost: 34000, spread: 2000, maxGrow: 0.06, fall: 0.15, demand: 1.0, growBy: 0.10,   // domCost 13% above landed; spread widened a little (illustrative) so Volta starts at about 11%; growth speed unchanged
       trend: 0.03, trendNote: 'Eastmark cars get cheaper.',   // illustrative: Eastmark's subsidised EV makers keep cutting prices (real Chinese EV prices fell fast 2022 to 2024; the research suggests about 3%). Domestic cost now also follows the trend in proportion to scale, so a grown-up Volta keeps pace; see research file, Trends
       famUnits: 0.13,
-      learn: { rate: 0.08, from: 0.25, cap: 0.20, creep: 0.04, creepStep: 0.03 },
+      learn: { rate: 0.06, from: 0.15, cap: 0.20, creep: 0.04, creepStep: 0.03 },   // 6% a year (research: about 4%); learning starts at 15% of sales (illustrative, was 25%: Volta starts smaller now); creep unchanged
       retal: { thr: 0.30, jobs: 3000, jobValue: 80000, recover: 0.5, hit: 'Tollandia soybean farms', loss: 'soybean farm jobs', tile: 'Farm exports', exporter: 'farm' },
       down: null, scopes: null,
       fam: [400, 900], jobsStars: [9000, 0], econ: [200, 600], sec: null,
@@ -92,7 +92,7 @@ var Desk = (function () {
       market: 400, unitsPerWorker: 0.015, unitsPerRetailJob: 1e12,
       factory: 99.4e6, ship: 0.6e6, oldDuty: 0, brandMk: 0, storeMk: 0,
       domCost: 97e6, spread: 3e6, maxGrow: 0.05, fall: 0.15, demand: 0.5,
-      famUnits: 0.000003, learn: { rate: 0.01, from: 0, cap: 0.02, creep: 0 },
+      famUnits: 0.000003, learn: null,   // the research file estimates about 1% a year, but Aerolux is already a mature, world-competitive maker; protection buys it no learning it isn't already getting from world sales (illustrative)
       retal: { thr: 0, floor: 0.5, histNote: 'History: any US tax on planes brought tit-for-tat in the Airbus-Boeing fight. Tariffs in 2019, EU tariffs back in 2020, then a truce in 2021.', jobs: 30000, jobValue: 150000, recover: 0.5, hit: 'Tollandia\'s aircraft sales', loss: 'aircraft jobs', tile: 'Plane exports', exporter: 'plane' },
       down: null, scopes: null,
       fam: [8, 25], jobsStars: [0, -400], econ: [250, 700], sec: null,
@@ -231,7 +231,7 @@ var Desk = (function () {
     var treasuryTotal = 0, sumTreas = 0, treasYears = 0, treasTotalB = 0, grewUp = false, peakShare = share, lowCost = dc, maxDown = 0;
     var snap = null, building = share;
     var tf = 1, lazyRaw = 0, histDone = false, peakRev = 0, bigNoted = false, laffNoted = false, buyNoted = false;
-    var sumFamNet = 0, sumRebate = 0, cheaper = false;
+    var sumFamNet = 0, sumRebate = 0, cheaper = false, sumMaker = 0;
     for (var y = 1; y <= CHART_YEARS; y++) {
       var active = y > lead && y <= lead + years, notes = [], hist = null;
       var t = active ? (taper ? rate * (years - (y - lead) + 1) / years : rate) : 0;
@@ -332,6 +332,9 @@ var Desk = (function () {
       }
       var famExtra = nt && !announced ? (p + floorAdj - nt[y - 1].p) * c.famUnits + famExtraBroad : 0;
       var treasury = (1 - share) * q * coll * c.factory * t / 1e6 * stockCut;
+      // who gained: the price premium protected domestic makers get over what buyers would have paid with no tariff, on every domestic unit, at the maker's own price (shelf price less brand and store markups), $M a year.
+      // It is money moved from buyers to the makers' owners and workers (it pays their higher costs as well as any profit), not new output; zero if learning has made them cheaper than the no-tariff price
+      var makerGain = ntY && !announced && t > 0 ? Math.max(0, pDom - ntY.p) / ((1 + c.brandMk) * (1 + c.storeMk)) * share * q / 1e6 : 0;
       var treasPerFam = ((1 - share) * (q / c.market) * coll * c.famUnits * ch.tariff + (X && t > 0 ? X.treasuryPerRate * t * coll : 0)) * stockCut;
       // economy: lost sales, wasted domestic cost, lost export and downstream output ($M a year)
       var dw = 0.5 * Math.max(0, p - base.p) * Math.max(0, c.market - qAct);
@@ -374,19 +377,19 @@ var Desk = (function () {
       if (hist && !histDone) { histDone = true; notes.push({ tag: 'history', text: hist }); }
       out.push({ year: y, active: active, announced: announced, building: building, t: t, landed: ch.landed, importDock: ch.landed, importDockNoTariff: chain(id, 0, y).landed, pNoTariff: nt ? nt[y - 1].p : p, shelfDom: pDom, shelfImport: shelfImp, share: share, domCost: dc, pDom: pDom, p: p,
                  q: q, qRatio: q / c.market, domJobs: domJobs, jobsMaking: domJobs, jobsDelta: domJobs - base.jobs, retailDelta: retailD, farmLoss: farm, downJobs: downJobs,
-                 netJobs: netJobs, famExtra: clean(famExtra), treasury: treasury, treasuryPerFam: clean(treasPerFam), econ: econ, parts: parts, gainRaw: gainRaw, econGain: learnGain, retaliating: intensity > 0, intensity: intensity,
+                 netJobs: netJobs, famExtra: clean(famExtra), treasury: treasury, treasuryPerFam: clean(treasPerFam), makerGain: clean(makerGain), econ: econ, parts: parts, gainRaw: gainRaw, econGain: learnGain, retaliating: intensity > 0, intensity: intensity,
                  importShare: 1 - share, competition: competition, lazyRisk: Math.min(1, lazyRaw), rebatePerFam: clean(rebatePF), famNet: clean(famNet), revenueBig: revBig, notes: notes });
       if (y > HORIZON) continue;
       sumJobs += netJobs; sumEcon += econ; sumShare += share; Object.keys(parts).forEach(function (k) { sumParts[k] += parts[k]; });
       if (y === HORIZON) snap = { peakShare: peakShare, maxDown: maxDown };
-      if (active) { sumFam += famExtra; sumFamNet += famNet; sumRebate += rebatePF; famYears++; treasuryTotal += treasury; if (t > 0) { sumTreas += treasPerFam; treasYears++; treasTotalB += treasPerFam * HOUSEHOLDS / 1e9; } }
+      if (active) { sumFam += famExtra; sumFamNet += famNet; sumRebate += rebatePF; famYears++; treasuryTotal += treasury; if (t > 0) { sumTreas += treasPerFam; treasYears++; treasTotalB += treasPerFam * HOUSEHOLDS / 1e9; sumMaker += makerGain; } }
     }
     peakShare = snap.peakShare; maxDown = snap.maxDown;
     var last = out[HORIZON - 1];
     if (lead + years < HORIZON && !(dc < lan0 - 1e-9 && last.share > base.share + 0.02)) grewUp = false;
     var tpf = treasYears ? sumTreas / treasYears : 0, famA = famYears ? sumFam / famYears : 0;
     var sum = {
-      treasuryPerFamAvg: clean(tpf), treasuryTotalB: clean(treasTotalB), rebateGap: clean(treasYears ? famA - tpf : 0),
+      treasuryPerFamAvg: clean(tpf), treasuryTotalB: clean(treasTotalB), rebateGap: clean(treasYears ? famA - tpf : 0), makerGainAvg: clean(treasYears ? sumMaker / treasYears : 0),
       famAvg: clean(famYears ? sumFam / famYears : 0), famNetAvg: clean(famYears ? sumFamNet / famYears : 0), rebateAvg: clean(famYears ? sumRebate / famYears : 0), use: use, taper: taper, jobsAvg: clean(sumJobs / HORIZON), econAvg: clean(sumEcon / HORIZON),
       econPct: clean(sumEcon / HORIZON / OUTPUT * 100), gdpAvg: clean(-sumEcon / HORIZON), gdpPct: clean(-sumEcon / HORIZON / OUTPUT * 100),
       parts: { buys: sumParts.buys / HORIZON, dom: sumParts.dom / HORIZON, exports: sumParts.exports / HORIZON, users: sumParts.users / HORIZON, gains: sumParts.gains / HORIZON },
@@ -405,7 +408,7 @@ var Desk = (function () {
     var A = AGG, c = CASES[id], base = baseline(id), R = c.retal;
     var taper = !!opts.taper && rate > 0, use = (rate > 0 && opts.use) ? opts.use : 'keep', ret = use === 'rebate' || use === 'taxcut';
     var I0 = A.goodsImports * A.cover, M = 1, cap = 0, retalPrev = 0, retalEver = false, peakRev = 0, laffNoted = false, histDone = false, bigNoted = false, collNoted = false;
-    var out = [], sumFam = 0, famYears = 0, sumJobs = 0, sumEcon = 0, sumShare = 0, sumFamNet = 0, sumRebate = 0, sumTreas = 0, treasYears = 0, treasTotalB = 0, treasuryTotal = 0, maxDown = 0, peakShare = base.share;
+    var sumMaker = 0, out = [], sumFam = 0, famYears = 0, sumJobs = 0, sumEcon = 0, sumShare = 0, sumFamNet = 0, sumRebate = 0, sumTreas = 0, treasYears = 0, treasTotalB = 0, treasuryTotal = 0, maxDown = 0, peakShare = base.share;
     var sumParts = { buys: 0, dom: 0, exports: 0, users: 0, gains: 0 };
     for (var y = 1; y <= CHART_YEARS; y++) {
       var active = y > lead && y <= lead + years, notes = [];
@@ -424,6 +427,7 @@ var Desk = (function () {
       var expLost = iy > 0 ? A.exportJobs * A.exportLoss * iy : retalPrev * R.recover; retalPrev = expLost;
       var downJobs = A.userJobs * A.userElast * dP, gained = A.nu * f * I0 * 1e6 / A.perJob;
       var netJobs = gained - expLost - downJobs;
+      var makerGain = Math.max(0, theta - A.theta) * t * f * I0;   // the price premium domestic makers charge above the basic half-tariff cost gap, while they cannot fill the gap, $M a year (money moved from buyers)
       var parts = { buys: 0.5 * t * u * I0, dom: 0.5 * t * f * I0, exports: expLost * A.jobValue / 1e6, users: downJobs * A.userValue / 1e6, gains: use === 'taxcut' ? TAXCUT_GAIN * treasury : 0 };
       var econ = parts.buys + parts.dom + parts.exports + parts.users - parts.gains;
       var impUnits = A.importShare0 * M / (1 - A.importShare0 + A.importShare0 * (M + f)), share = 1 - impUnits;
@@ -444,16 +448,16 @@ var Desk = (function () {
       if (notes.length === 0) notes.push({ tag: 'plain', text: !active ? (announced ? 'Waiting.' : 'Tariff gone. Domestic share ' + Math.round(share * 100) + '%.') : t > 0 ? 'Domestic share ' + Math.round(share * 100) + '%.' : 'Petition denied. Nothing changes.' });
       out.push({ year: y, active: active, announced: announced, building: share, t: t, landed: 100 * (1 + t), importDock: 100 * (1 + t), importDockNoTariff: 100, pNoTariff: 100, shelfDom: pDomY, shelfImport: 100 * (1 + t), share: share, domCost: 100, pDom: pDomY, p: 100 * (1 + dP),
         q: 1 - u * 0.1, qRatio: 1 - u * 0.1, domJobs: A.baseJobs + gained, jobsMaking: A.baseJobs + gained, jobsDelta: gained, retailDelta: 0, farmLoss: expLost, downJobs: downJobs,
-        netJobs: netJobs, famExtra: clean(famExtra), treasury: treasury, treasuryPerFam: clean(treasPF), econ: econ, parts: parts, gainRaw: 0, econGain: 0, retaliating: iy > 0, intensity: iy,
+        netJobs: netJobs, famExtra: clean(famExtra), treasury: treasury, treasuryPerFam: clean(treasPF), makerGain: clean(makerGain), econ: econ, parts: parts, gainRaw: 0, econGain: 0, retaliating: iy > 0, intensity: iy,
         importShare: 1 - share, competition: clamp(impUnits / A.importShare0, 0, 1), lazyRisk: 0, rebatePerFam: clean(rebatePF), famNet: clean(famNet), revenueBig: t > 0 && treasPF >= BIG_REVENUE, notes: notes, importVolume: M });
       if (y > HORIZON) continue;
       sumJobs += netJobs; sumEcon += econ; sumShare += share; maxDown = Math.max(maxDown, downJobs);
       Object.keys(parts).forEach(function (k) { sumParts[k] += parts[k]; });
-      if (active) { sumFam += famExtra; sumFamNet += famNet; sumRebate += rebatePF; famYears++; treasuryTotal += treasury; if (t > 0) { sumTreas += treasPF; treasYears++; treasTotalB += treasPF * HOUSEHOLDS / 1e9; } }
+      if (active) { sumFam += famExtra; sumFamNet += famNet; sumRebate += rebatePF; famYears++; treasuryTotal += treasury; if (t > 0) { sumTreas += treasPF; treasYears++; treasTotalB += treasPF * HOUSEHOLDS / 1e9; sumMaker += makerGain; } }
     }
     var last = out[HORIZON - 1], tpf = treasYears ? sumTreas / treasYears : 0, famA = famYears ? sumFam / famYears : 0;
     var sum = {
-      treasuryPerFamAvg: clean(tpf), treasuryTotalB: clean(treasTotalB), rebateGap: clean(treasYears ? famA - tpf : 0),
+      treasuryPerFamAvg: clean(tpf), treasuryTotalB: clean(treasTotalB), rebateGap: clean(treasYears ? famA - tpf : 0), makerGainAvg: clean(treasYears ? sumMaker / treasYears : 0),
       famAvg: clean(famA), famNetAvg: clean(famYears ? sumFamNet / famYears : 0), rebateAvg: clean(famYears ? sumRebate / famYears : 0), use: use, taper: taper, jobsAvg: clean(sumJobs / HORIZON), econAvg: clean(sumEcon / HORIZON),
       econPct: clean(sumEcon / HORIZON / OUTPUT * 100), gdpAvg: clean(-sumEcon / HORIZON), gdpPct: clean(-sumEcon / HORIZON / OUTPUT * 100),
       parts: { buys: sumParts.buys / HORIZON, dom: sumParts.dom / HORIZON, exports: sumParts.exports / HORIZON, users: sumParts.users / HORIZON, gains: sumParts.gains / HORIZON },
@@ -513,6 +517,12 @@ var Desk = (function () {
     add('Hurt industries that buy the product', P.users, false);
     add('Gains from cheaper domestic makers or the tax cut', P.gains, true);
     return { items: items, note: GDP_NOTE };
+  }
+  // who gained: the protected makers' extra income, a yearly average over the years the tariff was on; '' when it is too small to say
+  function makerGainText(id, r) {
+    var v = r.sum.makerGainAvg;
+    if (!(r.rate > 0) || !(v >= 1)) return '';
+    return 'Who gained: ' + poss(CASES[id].maker) + ' owners and workers got about ' + bigMoney(v) + ' a year more. That is money moved from buyers, not new output.';
   }
   function treasuryText(id, r) {
     var s = r.sum;
@@ -611,7 +621,7 @@ var Desk = (function () {
 
   return { CASES: CASES, ORDER: ORDER, RATES: RATES, YEARS: YEARS, LEADS: LEADS, HORIZON: HORIZON, CHART_YEARS: CHART_YEARS, ECONOMIST: ECONOMIST, TOLLBRIDGE: TOLLBRIDGE, OUTPUT: OUTPUT, HOUSEHOLDS: HOUSEHOLDS, treasuryText: treasuryText,
            cfg: cfg, chain: chain, split: split, baseline: baseline, run: run, compare: compare, bestPlay: bestPlay, scopes: scopes,
-           USES: USES, whatHappened: whatHappened, economists: function (id) { return ECON[id]; }, verdictLine: verdictLine, takeaway: takeaway,
+           makerGainText: makerGainText, USES: USES, whatHappened: whatHappened, economists: function (id) { return ECON[id]; }, verdictLine: verdictLine, takeaway: takeaway,
            money: money, pct: pct, gdpText: gdpText, gdpBreakdown: gdpBreakdown, GDP_NOTE: GDP_NOTE };
 })();
 if (typeof module !== 'undefined') module.exports = Desk;

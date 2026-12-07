@@ -44,7 +44,7 @@
   var WHY = {
     A: 'Tollandia\'s three small mills are far behind imports on cost, so even a high tariff creates few jobs. The tariff is a tax on shoppers, and every markup on the way multiplies it: a few dollars at the dock becomes much more on the shelf. Above the warning line, Eastmark answers by cutting its soybean purchases.',
     B: 'Tollandia builds no phones, and a domestic phone would cost about half again as much, so a modest tariff cannot create a phone industry. It is a tax on every family and on every business that uses phones, and it hands Eastmark a reason to retaliate.',
-    C: 'Volta is close to competitive and learns by building cars: each year of real sales cuts its cost. A modest tariff for a few years can give it the sales to get there. Protect it too long and the pressure to improve goes away, and its costs creep back up.',
+    C: 'Volta is close to competitive and learns by building cars: each year of real sales cuts its cost. A modest tariff for a few years can give it the sales to get there. Protect it too long and the pressure to improve goes away, and its costs creep back up. A hopeful case: it assumes Volta really can learn this fast.',
     D: 'Aerolux already builds most of the planes Tollandia buys and sells many abroad, so it does not need protection. Planes are Tollandia\'s own export, which makes them the first target when Eastmark retaliates. Even a small tariff can start that.',
     E: 'Armor plate is a tiny market, but the navy cannot let it depend on a supplier that could be cut off. A tariff aimed only at armor plate protects that capacity at very little cost. A tariff on all steel also taxes car plants, builders and every other steel user, and hurts them far more than it helps steel mills.',
     F: 'Chips go into cars, phones, radar and hospital machines. If imports were cut off, Tollandia would stop. Making more chips in Tollandia raises security, but a high tariff raises costs for every industry that buys chips, and those industries employ far more people than the fabs.',
@@ -79,7 +79,7 @@
     var learn = {
       A: ['warn', 'No sign it can get cheaper.'],
       B: ['warn', 'Not close: about ' + (Math.round(dom / imp * 10) / 10) + ' times the import cost, and no plant exists.'],
-      C: ['good', c.learn ? 'Yes: ' + pct(c.learn.rate) + ' cheaper a year, up to ' + pct(c.learn.cap) + ', once ' + c.maker + ' holds ' + pct(c.learn.from) + ' of sales.' : ''],
+      C: ['good', c.learn ? 'Yes: ' + pct(c.learn.rate) + ' cheaper a year, up to ' + pct(c.learn.cap) + ', once ' + c.maker + ' holds ' + pct(c.learn.from) + ' of sales. A hopeful case: it assumes ' + c.maker + ' really can learn this fast.' : ''],
       D: ['good', 'Already competitive, and it exports.'],
       E: ['warn', 'No: a mature industry with little left to learn.'],
       F: ['good', 'Slowly: about ' + pct(c.learn && c.learn.rate) + ' a year, up to ' + pct(c.learn && c.learn.cap) + '.']
@@ -311,7 +311,8 @@
         buyers: 'You gave it back as money off for every buyer' + (back >= 1 ? ': about $' + back.toLocaleString('en-US') + ' a year per family' : '') + ', whoever made the product. Because it does not favor domestic makers, trade rules allow it.'
       }[use] || '');
     }
-    var h = '<div class="box treasbox"><h3>Where the tariff money went</h3><p>' + txt + '</p>';
+    var mg = D.makerGainText(id, you);
+    var h = '<div class="box treasbox"><h3>Where the tariff money went</h3><p>' + txt + '</p>' + (mg ? '<p>' + mg + '</p>' : '');
     if (you.rate > 0) {
       var fam = Math.max(0, s.famAvg), tr = Math.max(0, s.treasuryPerFamAvg), mx = Math.max(fam, tr, 1);
       var row = function (lab, v, cls) { return '<div class="tbar"><span class="tl">' + lab + '</span><span class="tt"><span class="tf ' + cls + '" style="width:' + Math.max(1.5, v / mx * 100).toFixed(1) + '%"></span></span><b>' + (v < 1 ? '<$1' : '$' + Math.round(v).toLocaleString('en-US')) + '</b></div>'; };
@@ -344,6 +345,7 @@
     C: ['74.4% of EVs sold in the US in Q2 2024 were built in North America, including Canada and Mexico (EIA, citing Wards, eia.gov/todayinenergy/detail.php?id=64127). US sales were 1.3 million in 2024 (Cox Automotive).',
         'Chinese EVs cost 30 to 40% less to make (IEA and Rhodium Group, 2024). The US raised its tariff on Chinese EVs to 100% (USTR, May 2024).',
         'Battery cell prices fell about 19 to 20% per doubling of output (Ziegler and Trancik, 2021).',
+        'The case is a hopeful middle one: the research file puts Volta\'s cost about 20% above imports and its learning at about 4% a year (estimates); the game uses 12% above and 6% a year.',
         'Protected French regions built an industrial edge during the 1803-15 blockade, but it faded (Juhász, American Economic Review, 2018).'],
     D: ['US aerospace exports were about $125 billion in 2023 (Statista, 2023).',
         'In the Airbus-Boeing dispute the US put tariffs on about $7.5 billion of EU goods in 2019, and the EU was authorized to answer on about $4 billion in 2020. Both sides suspended them in 2021 (EU Commission, American Action Forum).',
@@ -534,7 +536,7 @@
     var mj = res.base.jobs; res.yearsAll.forEach(function (y) { mj = Math.max(mj, y.jobsMaking); });
     var mt = 1; res.yearsAll.forEach(function (y) { mt = Math.max(mt, y.treasuryPerFam); });
     st.cur = { id: id, res: res, lifted: false, rate: st.rate, years: deny ? 2 : st.years, scope: scope, lead: lead, opts: opts, per: Math.max(10, niceStep(mj / 10)), maxT: mt };
-    st.tab = c.learn ? 'cost' : 'jobs'; st.cx.run = mkCx(id, res, scope, null, false);
+    st.tab = c.learn || id === 'D' ? 'cost' : 'jobs'; st.cx.run = mkCx(id, res, scope, null, false);
     var netLbl = opts.use !== 'keep' && !deny ? 'Extra cost per family, net' : 'Extra cost per family';
     show('<section class="card run"><div class="runhead"><div class="yr" id="yr">BEFORE</div><div class="tagbadge" id="tagb">' + (deny ? 'Denied' : 'Tariff ' + st.rate + '%') + '</div></div>' +
       '<div class="headline" id="headline"></div><div class="yrnote" id="yrnote">&nbsp;</div>' + flowSVG(id) +
