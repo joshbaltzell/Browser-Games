@@ -2,9 +2,19 @@
 
 Branch `customs-house-fairness`, cut from `customs-house-lesson` at 7daf0b8 (PR #26). Josh merges; never merge. When PR #26 is merged, rebase this branch onto `main` and PR into `main` (no stacked PRs).
 
-## Status (2026-12-06)
+## Status (2026-12-08)
 
-Five Sonnet critics, one per school of economics, reviewed the lesson read-only using `REVIEW-BRIEF.md`. All five rated it **mostly fair**. Nothing in this plan is built yet. **Waiting for Josh's three decisions (bottom).**
+Five Sonnet critics, one per school of economics, reviewed the lesson read-only using `REVIEW-BRIEF.md`. All five rated it **mostly fair**.
+
+**Part 2 (model) is done** (commit "fairness pass, step 1"). Josh's decisions, made 2026-12-06/07:
+- EV is a hopeful middle case: domestic cost 13% over the $30,000 import (research ~20%), learning 6%/yr (research ~4%). Harder across the grid: average stars 5.89 -> 5.60, 9-star plays 15 -> 3, no heavy tariff scores higher. Professor's advice 15% for 6 years. EV tests re-baselined with Josh's approval.
+- Learning gain at full weight (half weight double counted). "Thoughtful play beats Tollbridge" margin is now 2 (it wins by 4).
+- Aerolux learns nothing from protection (mature, world-competitive); full weight had made small airplane tariffs look like gains.
+- One jobs rule: **not changed**. Counting blanket-case jobs fully flips it to creating jobs; shrinking the others broke EV/chips. Instead, disclose it in the assumptions panel (Part 1).
+- "Who gained" line added to the results screen.
+- Not done: plants that open then close (optional item 5).
+
+**Next:** Part 1 (text: assumptions panel incl. the 15% jobs rule, caveats, history notes, professor's subsidy hint), then Part 3: subsidy as a fourth tool, and threat / negotiation (both chosen by Josh).
 
 ## How to resume
 
@@ -50,7 +60,7 @@ What they agreed it gets right: shows the unseen costs (retaliation, downstream 
 - Slow learning for phones.
 - Medical-supply security case.
 
-## Josh's decisions needed
+## Josh's decisions (answered 2026-12-06; see Status)
 
 1. EV: move to middle numbers (12–15% gap, 5–6% learning, labelled hopeful case) — recommended — or keep and label "best case"?
 2. Try removing the half weight? If it breaks the calibrated "beats Tollbridge by 3" test, stop and show Josh.
