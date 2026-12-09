@@ -42,12 +42,18 @@ img { max-width: 100%; display: block; }
 .btnrow .btn { flex: 1; }
 
 /* ---- intro ---- */
-.title { text-align: center; padding: 6px 0 2px; }
-.title h1 { font: 400 40px/1 var(--display); color: var(--oxblood); letter-spacing: .03em; text-shadow: 2px 2px 0 var(--paper-dark); }
-.title .sub { font: 700 13px var(--mono); letter-spacing: .14em; text-transform: uppercase; margin-top: 6px; color: var(--slate); }
-.hero { position: relative; border: 2px solid var(--ink); margin: 12px 0; background: var(--ink); }
-.hero img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
-.hero .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 10px; background: rgba(29, 26, 22, .82); color: var(--paper); font: 700 15px/1.3 var(--mono); }
+.title { text-align: center; padding: 8px 4px 2px; }
+.title .kick { font: 700 12px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--slate); }
+.title h1 { font: 400 40px/1.02 var(--display); color: var(--oxblood); letter-spacing: .02em; text-shadow: 2px 2px 0 var(--paper-dark); margin: 10px 0 10px; }
+.title .qsub { font-size: 17px; line-height: 1.4; max-width: 30em; margin: 0 auto; }
+.flow { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 16px 0 8px; }
+.fbox { flex: 1 1 0; min-width: 0; text-align: center; border: 2px solid var(--ink); background: var(--paper-dark); padding: 8px 4px; box-shadow: 2px 3px 0 rgba(29, 26, 22, .25); }
+.fbox .fl { display: block; font: 700 10px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.fbox b { display: block; font: 400 24px/1.1 var(--display); margin-top: 4px; }
+.fbox.tax { background: var(--oxblood); color: var(--paper); transform: rotate(-2deg); }
+.farr { flex: none; font: 700 20px var(--mono); }
+.fnote { text-align: center; font-size: 15px; line-height: 1.4; margin: 6px 4px 14px; }
+.toll.rival { margin: 16px 0 10px; }
 .steps { margin: 8px 0 4px; padding: 0; list-style: none; counter-reset: s; }
 .steps li { counter-increment: s; display: flex; gap: 10px; align-items: baseline; margin: 6px 0; font-size: 15px; }
 .steps li::before { content: counter(s); flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 14px/24px var(--mono); text-align: center; }
@@ -267,10 +273,21 @@ body.thump #app { animation: thump .25s .3s; }
 @media (prefers-reduced-motion: reduce) { #flow .pipef, .drip, .zz, #shipg, #flow .glow { animation: none; } }
 
 /* decide: phase-down toggle and use of the money */
-#taperbox, #usebox { margin-top: 8px; }
+#taperbox, #usebox, #threatbox { margin-top: 8px; }
 .toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper-dark); font: 700 16px var(--serif); text-transform: uppercase; letter-spacing: .04em; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .toggle b { font: 700 14px var(--mono); min-width: 54px; text-align: center; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 14px; background: var(--paper); }
 .toggle.on { background: var(--mustard); } .toggle.on b { background: var(--green); color: var(--paper); }
 .optnote { font-size: 13px; line-height: 1.35; color: #4a4338; margin-top: 4px; min-height: 2.7em; }
 .years.uses { grid-template-columns: 1fr 1fr; }
 .years.uses .btn { font: 700 14px/1.2 var(--serif); letter-spacing: .02em; text-transform: none; min-height: 48px; }
+.assume { margin: 8px 0 12px; padding-left: 18px; }
+.assume li { margin: 8px 0; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+
+/* tool picker (tariff, subsidy, buy-domestic rule) and the subsidy price row */
+.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 4px; }
+.tools.three { grid-template-columns: 1fr 1fr 1.35fr; }
+.tools .btn { padding: 4px 6px; min-height: 52px; font: 700 15px/1.15 var(--serif); letter-spacing: .01em; text-transform: none; background: var(--paper-dark); }
+.tools .btn.on { background: var(--mustard); }
+.ratecap { text-align: center; font-size: 14px; line-height: 1.3; color: #4a4338; min-height: 2.6em; margin: 2px 0 2px; }
+.seg.tax { background: #bcd6c6; color: var(--ink); }
+.seg.dom { background: var(--green); color: var(--paper); }

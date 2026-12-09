@@ -42,7 +42,8 @@ test('sweatpants 60%/8 still creates some domestic jobs, but loses overall', fun
   ok(g > 500, 'gross domestic jobs gained ' + g); ok(r.sum.jobsAvg < 0 && r.stars.families === 1);
 });
 test('EV: the best modest play grows up and keeps share after lifting', function () {
-  var b = D.bestPlay('C'); ok(b.rate <= 0.25 && b.years <= 6, 'best is modest ' + b.rate + 'x' + b.years);
+  var b = D.bestPlay('C'); ok(b.rate <= 0.25 && b.years <= 8, 'best is modest ' + b.rate + 'x' + b.years);   // was years <= 6: the ending is capped at the import price now, so the best play is 15% for 8 years (still modest, still lifted before the end)
+  var m = D.run('C', 0.15, 6); ok(m.stars.total >= 8 && m.sum.grewUp && m.sum.shareEnd > m.sum.baseShare + 0.15, 'a modest 6-year play still reaches 8 and grows up');
   var r = D.run('C', b.rate, b.years), s = r.sum;
   ok(s.grewUp, 'grew up'); ok(!s.lazy, 'not lazy');
   var lift = r.years10[4].share, end = r.years10[9].share; ok(end >= lift - 1e-9, 'kept share ' + lift + ' -> ' + end);
@@ -98,7 +99,7 @@ test('chips is a real judgement call: no tie across the grid, security trades ag
   ok(b.security > a.security && (b.families < a.families || b.economy < a.economy));
   var best = D.bestPlay('F').stars.total, n = 0, tot = 0;
   D.RATES.forEach(function (r) { D.YEARS.forEach(function (y) { tot++; if (D.run('F', r, y).stars.total === best) n++; }); });
-  ok(n <= 4, n + ' of ' + tot + ' plays tie for the best');
+  ok(n <= 5, n + ' of ' + tot + ' plays tie for the best');   // was n <= 4: the cutoff now counts at its 30% chance, so 35% for 8 years joins the top tier (5 plays, same 10 stars)
   var totals = {}; D.RATES.forEach(function (r) { totals[D.run('F', r, 6).stars.total] = 1; }); ok(Object.keys(totals).length >= 3, 'plays differ');
 });
 test('retaliation triggers only above each threshold', function () {
@@ -203,7 +204,8 @@ test('each case cites its research section, nothing is left as a placeholder', f
 });
 
 test('treasuryText branches on family cost vs treasury', function () {
-  var ev = D.run('C', 0.15, 6); ok(ev.sum.famAvg < ev.sum.treasuryPerFamAvg);
+  // no EV play has families paying less than the treasury collects any more (the ending is capped at the import price), so the "makers got cheaper" branches are checked on a result with those sums set by hand
+  var ev = D.run('C', 0.15, 6); ev.sum.famAvg = ev.sum.treasuryPerFamAvg * 0.5; ev.sum.cheaper = true; ok(ev.sum.famAvg < ev.sum.treasuryPerFamAvg);
   ok(/but families paid only \$\d+ more overall, because protected domestic makers got cheaper\.$/.test(D.treasuryText('C', ev)), D.treasuryText('C', ev));
   var pl = D.run('D', 0.2, 6); ok(pl.sum.famAvg >= 0, 'planes: a tariff never makes families pay less');   // was <= 0: that was the price-falls-when-buyers-switch bug
   ok(!/came out ahead/.test(D.treasuryText('D', pl)), D.treasuryText('D', pl));
@@ -251,7 +253,7 @@ test('planes: any tariff draws retaliation on the exporter; a tariff never lower
   }); }); }); });
 });
 test('EV: a successful domestic industry adds to the economy; denying does not', function () {
-  var good = D.run('C', 0.15, 6); ok(good.sum.econAvg < 0 && good.stars.economy === 3 && /^\+\$/.test(D.gdpText(good)), D.gdpText(good));
+  var good = D.run('C', 0.15, 8); ok(good.sum.econAvg < 0 && good.stars.economy === 3 && /^\+\$/.test(D.gdpText(good)), D.gdpText(good));
   ok(D.run('C', 0, 2).sum.econAvg === 0 && D.gdpText(D.run('C', 0, 2)) === 'about zero');
   ok(/^\u2212/.test(D.gdpText(D.run('F', 0.4, 8))), D.gdpText(D.run('F', 0.4, 8)));
 });
@@ -296,7 +298,7 @@ test('bonus case G: a tariff on everything', function () {
   ok(D.run('G', 0.6, 8).sum.retaliated && D.run('G', 0.05, 4).sum.retaliated);
 });
 test('15-year chart: yearsAll has 15 years, years10 is its first 10, scoring numbers unchanged from the 10-year model', function () {
-  var SNAP = {"A":529602,"B":4184550,"C":4798187,"D":-1657806,"E":29533072,"F":20409671,"G":66565633};   // checksum per case over the whole grid (now 0 to 200%) with default opts. Deliberately updated for the 0-200% grid and the new case G. Checked: restricted to rates up to 60%, A to F give exactly the previous sums (A 298543, B 529498, C 2199252, D 18849, E 3405123, F 1466044), so nothing at or below 60% moved.
+  var SNAP = {"A":-1631210,"B":4098052,"C":2995541,"D":-1949988,"E":28157914,"F":19991664,"G":51592412};   // checksum per case over the whole grid (now 0 to 200%) with default opts. Deliberately updated for the 0-200% grid and the new case G, then again for the displaced-worker rule (lost jobs cost full output once, then 20%) and the EV learning ramp and import-price floor. Checked: restricted to rates up to 60%, A to F give exactly the previous sums (A 298543, B 529498, C 2199252, D 18849, E 3405123, F 1466044), so nothing at or below 60% moved. A updated again (Josh OK, 2026-12-09) for the sweatpants recalibration: market = famUnits x households, 1 in 7 policy-made jobs net new, and the charge for factory jobs that end with the policy. B to F moved slightly from that charge alone, Josh OK (economy loss only; grid star sums C -2, D -5, E -7, F -1; no best play, advice or Tollbridge score changed except D threat best play).
   var got = {};
   D.ORDER.forEach(function (id) { scopesOf(id).forEach(function (sc) { D.RATES.forEach(function (r) { D.YEARS.forEach(function (y) {
     var x = D.run(id, r, y, sc), s = x.sum, x0 = D.run(id, r, y, sc, 0);
@@ -385,7 +387,7 @@ test('taper: the rate falls in equal steps, year k of n gets rate x (n-k+1)/n, t
   ok(D.run('C', 0, 2, null, 0, { taper: true }).sum.taper === false, 'no tariff, nothing to taper');
 });
 test('EV: laziness comes from lost competition; a phase-down avoids it where a flat tariff goes lazy', function () {
-  var flat = D.run('C', 0.5, 8), tap = D.run('C', 0.5, 8, null, 0, { taper: true });
+  var flat = D.run('C', 0.6, 8), tap = D.run('C', 0.6, 8, null, 0, { taper: true });   // was 0.5: with the capped ending, 50% for 8 years just stops short of going lazy; 60% still does
   ok(flat.sum.lazy && !tap.sum.lazy, 'flat lazy ' + flat.sum.lazyYears + ', taper ' + tap.sum.lazyYears);
   ok(tap.stars.total >= flat.stars.total);
   var short = D.run('C', 0.15, 4); ok(!short.sum.lazy && !D.run('C', 0.1, 8).sum.lazy);
@@ -472,8 +474,9 @@ test('competition and lazyRisk stay in 0-1; no NaN or -0 across all leads, taper
 });
 
 test('treasuryText follows the use of the money', function () {
-  var T = function (u) { return D.treasuryText('C', D.run('C', 0.15, 6, null, 0, { use: u })); };
-  ok(T('keep') === D.treasuryText('C', D.run('C', 0.15, 6)) && /rebate or a cut in income tax/.test(T('keep')), T('keep'));
+  var T = function (u) { var r = D.run('C', 0.15, 6, null, 0, { use: u }); r.sum.famNetAvg = r.sum.famAvg = r.sum.treasuryPerFamAvg * 0.5; if (u === 'rebate' || u === 'taxcut') r.sum.famNetAvg = r.sum.famAvg - r.sum.treasuryPerFamAvg; r.sum.cheaper = true; return D.treasuryText('C', r); };   // famAvg set by hand to half the treasury take: EV plays no longer leave families ahead
+  ok(/rebate or a cut in income tax/.test(T('keep')), T('keep'));
+  var kd = D.treasuryText('C', D.run('C', 0.15, 6, null, 0, { use: 'keep' })); ok(kd === D.treasuryText('C', D.run('C', 0.15, 6)) && /rebate or a cut in income tax/.test(kd), kd);   // restored: the default is the keep branch
   ok(/and sent it all back to families\. Net, families came out \$\d+ ahead\.$/.test(T('rebate')), T('rebate'));
   ok(/^The treasury collected about \$[\d,]+ per family a year/.test(T('rebate')));
   ok(/through lower income tax\. Net, families came out \$\d+ ahead\. The tax cut also gave the economy a small lift\.$/.test(T('taxcut')), T('taxcut'));
@@ -499,7 +502,7 @@ test('who gained: protected makers get a premium from buyers; zero with no tarif
 test('EV is a hopeful middle case: cost 12-15% over landed, learning 5-6% a year, cap 20%, and the player is told', function () {
   var c = D.CASES.C, gap = c.domCost / D.chain('C', 0).landed - 1; ok(gap >= 0.12 - 1e-9 && gap <= 0.15, 'gap ' + gap);
   ok(c.learn.rate >= 0.05 && c.learn.rate <= 0.06 && c.learn.cap === 0.2);
-  var ui = fs.readFileSync(path.join(ROOT, 'desk-ui.js'), 'utf8'); ok((ui.match(/A hopeful case: it assumes/g) || []).length === 2);
+  var ui = fs.readFileSync(path.join(ROOT, 'desk-ui.js'), 'utf8'); ok((ui.match(/A hopeful case: you can see how fast/g) || []).length === 2);
   ok(D.CASES.D.learn === null);
 });
 
@@ -512,10 +515,320 @@ test('EV hopeful case is harder than the first version: grid average and 9-star 
     if (r >= 0.4 && y >= 6) { ht += s; hn++; }
   }); });
   ok(tot / n <= 5.89, 'average ' + tot / n); ok(n9 < 15, '9-star plays ' + n9); ok(ht / hn <= 5.08, 'heavy average ' + ht / hn);
+  ok(ht / hn < 4.77, 'heavy plays score lower than before the ending cap and the learning ramp (4.77): ' + ht / hn);
   var bp = D.bestPlay('C'), toll = D.run('C', 0.6, 8);
   ok(toll.stars.total <= 6 && bp.stars.total >= toll.stars.total + 2, bp.stars.total + ' vs Tollbridge ' + toll.stars.total);
 });
 
+test('EV: no cliff between adjacent rates, and the ending never beats the import price', function () {
+  // 6 years, rates 5% to 30%: how far the end share can jump between neighbours (before the learning ramp: 0.43 per point, 0.57 on the 5% grid)
+  var prev = null, big = 0, bigE = 0, pe = null;
+  for (var r = 5; r <= 30; r++) { var x = D.run('C', r / 100, 6).sum; if (prev !== null) { big = Math.max(big, Math.abs(x.shareEnd - prev.shareEnd)); bigE = Math.max(bigE, Math.abs(x.econAvg - prev.econAvg)); } prev = x; }
+  ok(big <= 0.10, 'end share moves at most 10 points per 1% of tariff, saw ' + big); ok(bigE <= 100, 'GDP moves at most $100M a year per 1% of tariff, saw ' + bigE);
+  var pg = null, bg = 0; [0.05, 0.1, 0.15, 0.2, 0.25, 0.3].forEach(function (r) { var e = D.run('C', r, 6).sum.shareEnd; if (pg !== null) bg = Math.max(bg, Math.abs(e - pg)); pg = e; });
+  ok(bg <= 0.25, 'on the 5% grid the end share moves at most 25 points, saw ' + bg);
+  // the end domestic cost is never below 95% of the import's price at the dock with no tariff, in any play, any lead, any year
+  D.RATES.forEach(function (r) { D.YEARS.forEach(function (y) { D.LEADS.forEach(function (l) { D.run('C', r, y, null, l).yearsAll.forEach(function (q) {
+    ok(q.domCost >= 0.95 * q.importDockNoTariff - 1e-6, r + 'x' + y + ' lead ' + l + ' year ' + q.year + ': ' + q.domCost + ' vs ' + q.importDockNoTariff);
+  }); }); }); });
+  ok(D.CASES.C.learn.cap === 0.2 && D.CASES.C.learn.floor >= 0.95 && D.CASES.C.learn.floor <= 1);
+});
+test('jobs lost cost full output in the first year, then a lasting share of it (displaced workers)', function () {
+  var r = D.run('D', 0.05, 6), a = r.years10[0].parts.exports, b = r.years10[1].parts.exports, f = r.years10[0].farmLoss * D.CASES.D.retal.jobValue / 1e6;
+  near(a, f, 1e-6); near(b / a, 0.2, 1e-6);   // retaliation holds steady: year 1 full output, later years 20%
+  var p = D.run('B', 0.3, 6).years10; ok(p[0].parts.users > p[3].parts.users * 0 && p[5].parts.users > 0 && p[0].parts.users > 0);
+  var g = D.run('G', 0.17, 8).years10; ok(g[0].parts.exports > 4 * g[5].parts.exports, 'blanket case: first-year export loss is the biggest');
+  ok(/first year/.test(D.GDP_NOTE) && /fifth/.test(D.GDP_NOTE));
+});
+
+test('chips: the supply cutoff is a risk scored at its chance; the display shows the path if it comes', function () {
+  var sh = D.CASES.F.shock, keep = sh.chance; ok(keep >= 0.25 && keep <= 0.40, 'chance ' + keep);
+  function at(ch) { sh.chance = ch; var r = D.run('F', 0.05, 6); return { j: r.sum.jobsAvg, e: r.sum.econAvg, u: r.sum.parts.users }; }
+  var a = at(0), b = at(1), m = at(keep); sh.chance = keep;
+  ok(b.j < a.j && b.e > a.e, 'a certain cutoff costs more than none');
+  near(m.j, a.j + keep * (b.j - a.j), 1e-6); near(m.e, a.e + keep * (b.e - a.e), 1e-6); near(m.u, a.u + keep * (b.u - a.u), 1e-6);   // expected value, exactly linear in the chance
+  var r = D.run('F', 0, 2), y = r.years10; ok(y[3].downJobs > y[2].downJobs + 5000 && y[3].notes.some(function (n) { return n.tag === 'shock' && /^If the cutoff comes/.test(n.text); }), 'display shows the cutoff path, labelled');
+  ok(r.sum.shockChance === keep && r.sum.shockJobsMax > 10000 && D.run('F', 0.25, 8).sum.shockJobsMax < r.sum.shockJobsMax, 'more home chips, smaller cutoff');
+  ok(/counted at a 30% chance/.test(D.whatHappened('F', r).more.join(' ')) && /counted at a 30% chance/.test(D.whatHappened('F', D.run('F', 0.1, 8)).more.join(' ')));
+  var best = D.bestPlay('F').stars.total; ok(D.run('F', 0, 2).stars.total >= best - 2 && D.run('F', 0.05, 6).stars.total >= best - 1, 'deny and near-deny stay within 2 stars of the best');
+  ok(D.run('F', 0.25, 8).stars.security > D.run('F', 0, 2).stars.security && D.run('F', 0, 2).stars.security === 0);
+});
+
 var fails = 0;
+test('Tollbridge jobs credit: never claimed when his own retaliation cancels it in the same industry; blanket case states the 15% rule', function () {
+  var d = D.compare('D', 0, 2); ok(!D.tollCredit('D', d.you, d.toll).some(function (o) { return o.key === 'jobs'; }), 'D: no jobs credit, net same-industry jobs are lower');
+  var d2 = D.compare('D', 0.1, 4); ok(!D.tollCredit('D', d2.you, d2.toll).some(function (o) { return o.key === 'jobs'; }), 'D 10%: no jobs credit');
+  var g = D.compare('G', 0, 2), j = D.tollCredit('G', g.you, g.toll).filter(function (o) { return o.key === 'jobs'; })[0];
+  ok(j && /moved over from other work/.test(j.fact) && /truly new/.test(j.fact), 'G: ' + (j && j.fact));
+});
+
+test('Tollbridge: no signature catchphrases; credit lines follow the numbers', function () {
+  var txt = fs.readFileSync(path.join(ROOT, 'desk-ui.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'desk-model.js'), 'utf8');
+  ['Sad!', 'folks', 'very unfair', 'Tremendous', 'believe me', 'Nobody does it better', 'big, beautiful', 'never lose'].forEach(function (w) { ok(txt.toLowerCase().indexOf(w.toLowerCase()) < 0, 'catchphrase: ' + w); });
+  D.ORDER.forEach(function (id) { var sc = D.scopes(id)[0]; [[0, 2], [0.1, 4], [0.3, 6]].forEach(function (p) {
+    var cmp = D.compare(id, p[0], p[1], sc), cr = D.tollCredit(id, cmp.you, cmp.toll), d = cmp.you.stars.total - cmp.toll.stars.total;
+    var t = D.tollLine(d, cr, 1) + cr.map(function (o) { return o.fact + o.quip; }).join(' ');
+    ok(!/NaN|undefined|-0\b|\[object/.test(t), t);
+    cr.forEach(function (o) { if (o.key === 'revenue') ok(cmp.toll.sum.treasuryPerFamAvg > cmp.you.sum.treasuryPerFamAvg, 'revenue claim'); if (o.key === 'share') ok(cmp.toll.sum.shareAvg > cmp.you.sum.shareAvg, 'share claim'); });
+  }); });
+  var cm = D.compare('E', 0, 2, 'narrow'); ok(D.tollCredit('E', cm.you, cm.toll).some(function (o) { return o.key === 'revenue'; }), 'denying hands him the revenue line');
+});
+
+// ---- the new tools: subsidy (every product case) and buy-domestic rule (armor plate only). The tariff path is untouched: every test above still runs unmodified.
+var PRODUCT_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
+var BADTXT = /NaN|undefined|Infinity|-0\b|\[object/;
+function altRuns(tool, fn) {
+  var ids = tool === 'procure' ? ['E'] : PRODUCT_IDS;
+  ids.forEach(function (id) { [0.1, 0.5, 1].forEach(function (r) { [4, 8].forEach(function (y) { fn(id, r, y, D.run(id, r, y, null, 0, { tool: tool })); }); }); });
+}
+test('tool option is additive: default and "tariff" equal the old run; a buy-domestic rule on a case that has no navy falls back to the tariff; bonus case G has only the tariff', function () {
+  D.ORDER.forEach(function (id) {
+    var a = JSON.stringify(D.run(id, 0.2, 4)), b = JSON.stringify(D.run(id, 0.2, 4, null, 0, { tool: 'tariff' }));
+    ok(a === b, id + ': tool "tariff" changes nothing');
+  });
+  ok(JSON.stringify(D.run('A', 0.2, 4)) === JSON.stringify(D.run('A', 0.2, 4, null, 0, { tool: 'procure' })), 'buy-domestic on A is the tariff');
+  ok(D.toolsFor('G').join() === 'tariff' && D.toolsFor('A').join() === 'tariff,subsidy' && D.toolsFor('E').join() === 'tariff,subsidy,procure');
+  ok(D.run('A', 0, 2, null, 0, { tool: 'subsidy' }).opts.tool === undefined, 'a denied petition is the same whichever tool was picked');
+  ok(JSON.stringify(D.run('C', 0, 2, null, 0, { tool: 'subsidy' })) === JSON.stringify(D.run('C', 0, 2)));
+});
+test('subsidy: the shelf price does not rise, imports stay at the world price, no tariff money, no downstream or retaliation harm', function () {
+  altRuns('subsidy', function (id, r, y, res) {
+    ok(res.opts.tool === 'subsidy' && res.sum.tool === 'subsidy');
+    res.yearsAll.forEach(function (yy) {
+      near(yy.shelfImport, D.chain(id, 0, yy.year).shelf, 1e-6);
+      ok(yy.p <= yy.pNoTariff + 1e-6, id + ' ' + r + ' y' + yy.year + ': price ' + yy.p + ' vs ' + yy.pNoTariff);
+      ok(yy.treasury === 0 && yy.treasuryPerFam === 0 && yy.farmLoss === 0 && yy.downJobs <= (id === 'F' ? 1e9 : 0) && !yy.retaliating, id + ': no tariff money, no retaliation');
+      if (id !== 'F') ok(yy.downJobs === 0, 'downstream users are not hurt');
+    });
+    ok(!res.sum.retaliated && res.sum.treasuryPerFamAvg === 0 && res.sum.treasuryTotalB === 0);
+  });
+  var a = D.run('A', 0.5, 6, null, 0, { tool: 'subsidy' }); near(a.years10[2].p, a.years10[2].pNoTariff, 1.5);   // sweatpants: shelf price within $1.50 of unchanged
+});
+test('subsidy: taxpayer cost = subsidy x domestic units, shown per family; the Families row is that tax bill', function () {
+  altRuns('subsidy', function (id, r, y, res) {
+    var fu = D.CASES[id].famUnits, sumF = 0, n = 0;
+    res.years10.forEach(function (yy) {
+      var want = yy.subUnit * yy.share * yy.qRatio * fu;
+      near(yy.famExtra, want, 1e-9 * Math.max(1, want)); near(yy.famNet, yy.famExtra, 1e-9); near(yy.taxPerFam, want, 1e-9 * Math.max(1, want));
+      near(yy.taxM * 1e6, yy.subUnit * yy.share * yy.q, 1e-6 * Math.max(1, yy.taxM * 1e6));
+      if (yy.active) { near(yy.subUnit, yy.t * yy.landed, 1e-6 * Math.max(1, yy.subUnit)); sumF += yy.famExtra; n++; } else ok(yy.subUnit === 0 && yy.famExtra === 0);
+    });
+    near(res.sum.famAvg, sumF / n, 1e-9 * Math.max(1, sumF)); ok(res.sum.famAvg > 0, id + ': a subsidy costs something');
+    ok(res.stars.families === (res.sum.famAvg <= D.CASES[id].fam[0] ? 3 : res.sum.famAvg <= D.CASES[id].fam[1] ? 2 : 1), 'stars read the tax bill');
+  });
+  var r = D.run('C', 0.15, 6, null, 0, { tool: 'subsidy' }); near(r.years10[0].subUnit, 0.15 * D.chain('C', 0, 1).landed, 1e-6);
+});
+test('subsidy: no consumer loss, production inefficiency kept, excess burden of taxation added (0.25 per dollar), subsidies are not free', function () {
+  ok(D.EXCESS_BURDEN === 0.25);
+  altRuns('subsidy', function (id, r, y, res) {
+    ok(res.sum.parts.buys === 0, 'no lost-purchases loss');
+    var tax = 0; res.years10.forEach(function (yy) { tax += D.EXCESS_BURDEN * yy.taxM; }); near(res.sum.parts.tax, tax / D.HORIZON, 1e-6 * Math.max(1, tax));
+    ok(res.sum.parts.tax > 0 && res.sum.parts.dom >= 0 && res.sum.parts.exports === 0 && (id === 'F' || res.sum.parts.users === 0), 'no downstream loss from prices (chips keep the expected supply-cutoff risk)');
+  });
+  var r = D.run('C', 0.5, 6, null, 0, { tool: 'subsidy' }); ok(r.sum.parts.dom > 0, 'dearer domestic cars still waste resources'); ok(r.sum.gdpAvg < 0, 'a big subsidy is not free');
+  ok(D.gdpBreakdown(r).items.some(function (t) { return /taxes that pay/.test(t); }) && /quarter of a dollar/.test(D.gdpBreakdown(r).note));
+  ok(!D.gdpBreakdown(D.run('C', 0.2, 4)).items.some(function (t) { return /taxes that pay/.test(t); }), 'tariff breakdown has no tax line');
+});
+test('subsidy: learning and security respond to domestic share exactly as under a tariff; scope and money-use options do not apply', function () {
+  var r = D.run('C', 0.3, 8, null, 0, { tool: 'subsidy' }); ok(r.sum.peakShare > 0.3 && r.sum.endCost < D.CASES.C.domCost, 'EV learns once the share grows');
+  ok(r.years10.some(function (y) { return y.notes.some(function (n) { return n.tag === 'learn'; }); }), 'learning note shows');
+  ['E', 'F'].forEach(function (id) {
+    var lo = D.run(id, 0.05, 6, null, 0, { tool: 'subsidy' }), hi = D.run(id, 0.8, 6, null, 0, { tool: 'subsidy' });
+    ok(hi.sum.shareAvg > lo.sum.shareAvg && hi.stars.security >= lo.stars.security, id + ': security follows share');
+    ok(D.run(id, 0, 2).stars.security <= lo.stars.security, id + ': a subsidy never scores worse on security than denial');
+  });
+  var a = D.run('E', 0.3, 6, 'broad', 0, { tool: 'subsidy', use: 'rebate' }), b = D.run('E', 0.3, 6, 'narrow', 0, { tool: 'subsidy' });
+  ok(JSON.stringify(a.years10) === JSON.stringify(b.years10) && a.sum.use === 'keep' && a.scope === 'narrow', 'scope and use are ignored');
+});
+test('subsidy: no retaliation by default, at any rate, in any case', function () {
+  PRODUCT_IDS.forEach(function (id) { [0.05, 0.6, 2].forEach(function (r) {
+    var res = D.run(id, r, 8, null, 0, { tool: 'subsidy' }); ok(!res.sum.retaliated && res.years10.every(function (y) { return y.farmLoss === 0 && y.intensity === 0; }), id + ' ' + r);
+    ok(!/hits back|hit back at/.test(D.whatHappened(id, res).more.join(' ').replace(/can answer with extra duties/, '')), 'text does not claim retaliation');
+  }); });
+  ok(/countervailing duties/.test(D.caveat('A', 'subsidy')) && /Retaliation is not modelled/.test(D.caveat('A', 'subsidy')), 'one-line caveat');
+  ok(/Eastmark subsidises its own carmakers/.test(D.caveat('C', 'subsidy')) && !/Eastmark subsidises/.test(D.caveat('D', 'subsidy')), 'case C note');
+  ok(/countervailing/.test(D.whatHappened('C', D.run('C', 0.15, 6, null, 0, { tool: 'subsidy' })).more.join(' ')));
+});
+test('buy-domestic rule (armor plate): only navy purchases change; no tariff, no retaliation, no other steel buyer; the navy pays the domestic premium', function () {
+  altRuns('procure', function (id, r, y, res) {
+    ok(res.opts.tool === 'procure' && res.sum.tool === 'procure');
+    var nav = D.run('E', 0, 2);
+    res.yearsAll.forEach(function (yy, k) {
+      near(yy.shelfImport, D.chain('E', 0, yy.year).shelf, 1e-6);   // imports still cost what they did: nothing is taxed
+      ok(yy.treasury === 0 && yy.farmLoss === 0 && yy.downJobs === 0 && !yy.retaliating && yy.famExtra >= 0, 'no tariff, retaliation or steel-user harm');
+      ok(yy.p >= nav.yearsAll[k].p - 1e-6, 'the navy pays at least what it paid before');
+    });
+  });
+  var r = D.run('E', 0.6, 6, null, 0, { tool: 'procure' });
+  ok(r.sum.peakShare >= 0.55 && r.sum.peakShare <= 0.6 + 1e-9, 'domestic share reaches the share the rule asks for, no more: ' + r.sum.peakShare);
+  ok(r.years10[2].share > D.baseline('E').share + 0.3, 'factories grow under the rule');
+  var br = D.run('E', 0.6, 6, 'broad', 0, { tool: 'procure' }); ok(JSON.stringify(br.years10) === JSON.stringify(r.years10), 'scope (all steel) does not apply');
+  var broadTariff = D.run('E', 0.2, 6, 'broad'); ok(broadTariff.sum.maxDown > 1000 && r.sum.maxDown === 0, 'a broad tariff hurts steel users; the rule does not');
+  ok(r.years10.some(function (y) { return y.p > D.run('E', 0, 2).years10[0].p + 1; }) && r.sum.famAvg > 0, 'the navy pays a premium, taxpayers carry it');
+  ok(r.sum.parts.tax > 0 && r.sum.parts.exports === 0 && r.sum.parts.users === 0, 'excess burden on the extra navy bill, no other losses');
+  ok(r.years10[7].share < r.years10[5].share, 'when the rule ends the mandated share falls away');
+  ok(D.run('E', 1, 6, null, 0, { tool: 'procure' }).sum.peakShare <= 0.95 + 1e-9);
+  ok(/outside most trade rules/.test(D.whatHappened('E', r).more.join(' ')) && /domestic plate/.test(D.treasuryText('E', r)) && /Nobody else who buys steel/.test(D.treasuryText('E', r)));
+});
+test('no NaN, undefined, -0 or [object in any text or number: every case x tool x rates x years x leads x phase-down', function () {
+  PRODUCT_IDS.forEach(function (id) { ['subsidy', 'procure'].forEach(function (tool) {
+    if (tool === 'procure' && id !== 'E') return;
+    [0, 0.05, 0.15, 0.5, 1, 2].forEach(function (rate) { if (tool === 'procure' && rate > 1) return; [2, 6, 8].forEach(function (yrs) { [0, 2].forEach(function (lead) { [false, true].forEach(function (tp) {
+      var res = D.run(id, rate, yrs, null, lead, { tool: tool, taper: tp }), cmp = D.compare(id, rate, yrs, null, lead, { tool: tool, taper: tp });
+      var wh = D.whatHappened(id, res), gb = D.gdpBreakdown(res), cr = D.tollCredit(id, cmp.you, cmp.toll);
+      var txt = [wh.headline].concat(wh.more, [D.treasuryText(id, res), D.makerGainText(id, res), D.profToolNote(res), D.gdpText(res), gb.note], gb.items, [D.tollLine(1, cr, 1, tool), D.tollLine(-1, cr, 2, tool)], cr.map(function (o) { return o.fact + o.quip; }));
+      res.yearsAll.forEach(function (y) { y.notes.forEach(function (n) { txt.push(n.text); }); Object.keys(y).forEach(function (k) { if (typeof y[k] === 'number') ok(isFinite(y[k]) && !(y[k] === 0 && 1 / y[k] < 0), id + tool + ' ' + k + ' ' + y[k]); }); });
+      txt.forEach(function (t) { ok(typeof t === 'string' && !BADTXT.test(t), id + ' ' + tool + ' ' + rate + 'x' + yrs + ' lead ' + lead + ': ' + t); });
+      Object.keys(res.sum).forEach(function (k) { if (typeof res.sum[k] === 'number') ok(isFinite(res.sum[k]) && !(res.sum[k] === 0 && 1 / res.sum[k] < 0), id + tool + ' sum.' + k + ' ' + res.sum[k]); });
+    }); }); }); });
+  }); });
+});
+test('bestPlay is unchanged (tariffs only); bestPlayAll searches every tool and reports whether one beats the best tariff', function () {
+  D.ORDER.forEach(function (id) {
+    var b = D.bestPlay(id), all = D.bestPlayAll(id);
+    ok(b.rate === all.tariff.rate && b.years === all.tariff.years && b.stars.total === all.tariff.stars.total && b.tool === 'tariff', id + ': same best tariff');
+    ok(all.beats.subsidy === (!!all.subsidy && all.subsidy.stars.total > all.tariff.stars.total), id);
+    ok(id === 'G' ? all.subsidy === null : !!all.subsidy, id + ': subsidy search'); ok(id === 'E' ? !!all.procure && all.procure.rate <= 1 : all.procure === null, id + ': buy-domestic search only on E');
+    ok(typeof all.overall === 'string' && D.TOOLS.indexOf(all.overall) >= 0);
+  });
+  ok(D.bestPlay('C', null, 'subsidy').tool === 'subsidy' && D.bestPlay('E', null, 'procure').tool === 'procure', 'a tool can be asked for explicitly');
+  ok(D.bestPlay('C').tool === 'tariff');
+});
+test('Tollbridge and the professor: new lines when a subsidy or buy-domestic plan beats his, in his voice; the professor explains why economists like them', function () {
+  var sub = D.tollLine(1, [], 0, 'subsidy') + D.tollLine(1, [], 1, 'subsidy'), pro = D.tollLine(1, [], 0, 'procure'), std = D.tollLine(1, [], 0);
+  ok(sub !== std && pro !== std && /subsidy|check|mills/i.test(sub) && /navy|plate/i.test(pro), 'tool-specific won lines');
+  ok(D.tollLine(1, [], 0, 'tariff') === std && D.tollLine(-1, [], 0, 'subsidy') === D.tollLine(-1, [], 0), 'lost and tied lines are as before');
+  ok(/made here/i.test(sub) && /credit|name|scissors|announcement|ribbon|photograph/i.test(sub + pro), 'showman who wants credit');
+  ['Sad!', 'folks', 'very unfair', 'Tremendous', 'believe me', 'Nobody does it better', 'big, beautiful', 'never lose'].forEach(function (w) { ok((sub + pro).toLowerCase().indexOf(w.toLowerCase()) < 0, w); });
+  var r = D.run('C', 0.15, 6, null, 0, { tool: 'subsidy' }), pn = D.profToolNote(r);
+  ok(/subsidy for a young industry/.test(pn) && /buy-domestic rule for defense/.test(pn) && /without taxing every buyer/.test(pn) && /tax bill is real/.test(pn), pn);
+  ok(D.profToolNote(D.run('C', 0.15, 6)) === '' && D.profToolNote(D.run('C', 0, 2, null, 0, { tool: 'subsidy' })) === '', 'only for the new tools');
+  var tk = D.takeaway([{ id: 'C', you: r, toll: D.compare('C', 0.15, 6).toll }]); ok(tk.lines.some(function (l) { return /a subsidy/.test(l) && /tax bill is real/.test(l); }));
+});
+
+// ---- threaten first: additive; a deal path and a late-tariff path scored by their chances
+var THREAT_IDS = ['A', 'B', 'C', 'D', 'F'];
+test('threat is off by default and additive: no opt, threat false and threat on a denied petition all equal the plain run', function () {
+  D.ORDER.forEach(function (id) {
+    var a = JSON.stringify(D.run(id, 0.2, 4)), b = JSON.stringify(D.run(id, 0.2, 4, null, 0, { threat: false })), c = JSON.stringify(D.run(id, 0.2, 4, null, 0, { tool: 'tariff', threat: false }));
+    ok(a === b && a === c, id + ': threat false changes nothing');
+    ok(JSON.stringify(D.run(id, 0, 2, null, 0, { threat: true })) === JSON.stringify(D.run(id, 0, 2)), id + ': a threat of nothing is no threat');
+  });
+  ok(JSON.stringify(D.compare('C', 0.2, 4).toll) === JSON.stringify(D.run('C', 0.6, 8, null)), 'the President stays a 60% tariff for 8 years, no threat');
+});
+test('threat applies to the tariff tool in A, B, C, D, F only: hidden for E, G, subsidy and buy-domestic', function () {
+  THREAT_IDS.forEach(function (id) { ok(D.threatOk(id, 'tariff') && !D.threatOk(id, 'subsidy'), id); });
+  ok(!D.threatOk('E', 'tariff') && !D.threatOk('G', 'tariff') && !D.threatOk('E', 'procure'));
+  ['E', 'G'].forEach(function (id) { ok(JSON.stringify(D.run(id, 0.3, 4, null, 0, { threat: true })) === JSON.stringify(D.run(id, 0.3, 4)), id + ': ignored'); });
+  THREAT_IDS.forEach(function (id) { ok(JSON.stringify(D.run(id, 0.3, 4, null, 0, { tool: 'subsidy', threat: true })) === JSON.stringify(D.run(id, 0.3, 4, null, 0, { tool: 'subsidy' })), id + ' subsidy'); });
+  ok(D.bestPlayAll('E').threat === null && D.bestPlayAll('G').threat === null && !!D.bestPlayAll('A').threat);
+});
+test('threat: expected value is linear in the chance of a deal', function () {
+  THREAT_IDS.forEach(function (id) { [0.1, 0.4].forEach(function (rate) {
+    var f = function (p) { return D.run(id, rate, 4, null, 0, { threat: true, threatP: p }); }, r0 = f(0), r5 = f(0.5), r1 = f(1);
+    ['econAvg', 'jobsAvg', 'famAvg', 'treasuryPerFamAvg', 'shareAvg', 'makerGainAvg', 'gdpAvg'].forEach(function (k) {
+      near(r5.sum[k], (r0.sum[k] + r1.sum[k]) / 2, 1e-9 * Math.max(1, Math.abs(r0.sum[k]), Math.abs(r1.sum[k])));
+      near(f(0.25).sum[k], 0.75 * r0.sum[k] + 0.25 * r1.sum[k], 1e-9 * Math.max(1, Math.abs(r0.sum[k]), Math.abs(r1.sum[k])));
+    });
+  }); });
+});
+test('threat: the deal path has no tariff revenue and no protected-industry gain; it matches no tariff plus the export gain and the chill', function () {
+  THREAT_IDS.forEach(function (id) {
+    var r = D.run(id, 0.4, 6, null, 0, { threat: true, threatP: 1 }), no = D.run(id, 0, 2), T = D.THREAT;
+    ok(r.sum.treasuryPerFamAvg === 0 && r.sum.treasuryTotalB === 0 && r.sum.makerGainAvg === 0 && r.sum.famAvg === 0, id + ': no revenue, no maker gain, no family cost');
+    near(r.sum.shareAvg, no.sum.shareAvg, 1e-12); near(r.sum.peakShare, no.sum.peakShare, 1e-12);
+    var gain = T.delivery * T.promise * D.CASES[id].retal.jobs * T.dealYears / D.HORIZON;
+    near(r.sum.jobsAvg - no.sum.jobsAvg, gain, 1e-9 * Math.max(1, gain));
+    near(r.sum.econAvg - no.sum.econAvg, r.threat.chill / D.HORIZON - gain * D.CASES[id].retal.jobValue / 1e6, 1e-6 * Math.max(1, r.threat.chill));
+    ok(r.sum.parts.exports === no.sum.parts.exports && r.sum.parts.users === no.sum.parts.users, id + ': no retaliation or downstream harm');
+  });
+});
+test('threat: the no-deal path equals the announced tariff one year late (lead = 1) plus the investment chill', function () {
+  THREAT_IDS.forEach(function (id) { [[0.1, 4, false], [0.3, 6, true], [0.6, 8, false]].forEach(function (q) {
+    var o = { taper: q[2] }, r = D.run(id, q[0], q[1], null, 0, { threat: true, threatP: 0, taper: q[2] }), l1 = D.run(id, q[0], q[1], null, 1, o);
+    near(r.sum.econAvg - l1.sum.econAvg, r.threat.chill / D.HORIZON, 1e-9 * Math.max(1, r.threat.chill));
+    ['jobsAvg', 'famAvg', 'treasuryPerFamAvg', 'shareAvg', 'makerGainAvg', 'peakShare', 'shareEnd'].forEach(function (k) { near(r.sum[k], l1.sum[k], 1e-12 * Math.max(1, Math.abs(l1.sum[k]))); });
+    ok(r.lead === 1 && r.years10.length === 10 && r.sum.retaliated === l1.sum.retaliated, id);
+    r.years10.forEach(function (y, i) { if (i > 0) near(y.econ, l1.years10[i].econ, 1e-9 * Math.max(1, Math.abs(y.econ))); });
+    near(r.years10[0].econ, l1.years10[0].econ + r.threat.chill, 1e-9 * Math.max(1, r.threat.chill)); ok(r.threat.chill > 0);
+  }); });
+});
+test('threat: the chance of a deal rises with the rate up to a cap, is small for tiny rates, never above 50%, and a threat is not a free win', function () {
+  THREAT_IDS.forEach(function (id) {
+    var prev = 0; D.RATES.forEach(function (r) { if (r === 0) return; var p = D.threatChance(id, r); ok(p >= prev - 1e-9 && p > 0 && p <= D.THREAT.maxChance + 1e-9 && p === Math.round(p * 100) / 100, id + ' ' + r + ' ' + p); prev = p; });
+    ok(D.threatChance(id, 0.05) < 0.5 * D.threatChance(id, 0.3), id + ': tiny threats settle less often'); ok(D.threatChance(id, 0.3) === D.threatChance(id, 2), id + ': capped');
+    var t = D.run(id, 0.4, 8, null, 0, { threat: true }); ok(t.threat.p < 1 && t.sum.parts.chill > 0, id + ': the chill is a real cost even when a deal comes');
+  });
+  ok(D.threatChance('A', 0.3) > D.threatChance('D', 0.3), 'a partner that sells more here has more to lose');
+  ok(D.THREAT.delivery >= 0.5 && D.THREAT.delivery <= 0.6 && D.THREAT.dealYears >= 2);
+  // a failed threat is worse than not threatening at all: the same tariff, a year late, plus the chill
+  var bad = D.run('B', 0.3, 6, null, 0, { threat: true, threatP: 0 }); ok(bad.sum.econAvg > D.run('B', 0.3, 6, null, 1).sum.econAvg);
+});
+test('threat: text names the chance and the delivery, says the tariff comes a year late, cites history, no bad text anywhere', function () {
+  THREAT_IDS.forEach(function (id) { [0.05, 0.15, 0.3, 0.6, 1, 2].forEach(function (rate) { [2, 4, 8].forEach(function (yrs) { [false, true].forEach(function (tp) { ['keep', 'rebate'].forEach(function (use) {
+    var res = D.run(id, rate, yrs, null, 0, { threat: true, taper: tp, use: use }), cmp = D.compare(id, rate, yrs, null, 0, { threat: true, taper: tp, use: use }), wh = D.whatHappened(id, res), gb = D.gdpBreakdown(res), cr = D.tollCredit(id, cmp.you, cmp.toll), d = cmp.you.stars.total - cmp.toll.stars.total;
+    var txt = [wh.headline].concat(wh.more, [D.treasuryText(id, res), D.makerGainText(id, res), D.profThreatNote(res), D.gdpText(res), gb.note], gb.items, [D.tollThreatLines(id, 1, 1), D.tollThreatLines(id, d, 2), D.tollThreatLines(id, -1, 3), D.tollLine(d, cr, 1)], cr.map(function (o) { return o.fact + o.quip; }));
+    var p = Math.round(res.threat.p * 100);
+    ok(wh.headline === 'You threatened a ' + Math.round(rate * 100) + '% tariff. Expected result counts a ' + p + '% chance Eastmark makes a deal (it delivers about half of what it promises) and a ' + (100 - p) + '% chance you impose the tariff a year late.', wh.headline);
+    ok(/Phase One/.test(wh.more.join(' ')) && /Caldara/.test(wh.more.join(' ')) && /loses force/.test(wh.more.join(' ')) && /no tariff|never imposed/.test(wh.more[0]));
+    ok(/nothing/.test(D.treasuryText(id, res)) && /Expected over both/.test(D.treasuryText(id, res)));
+    res.yearsAll.forEach(function (y) { y.notes.forEach(function (n) { txt.push(n.text); }); Object.keys(y).forEach(function (k) { if (typeof y[k] === 'number') ok(isFinite(y[k]) && !(y[k] === 0 && 1 / y[k] < 0), id + ' ' + k); }); });
+    txt.forEach(function (t) { ok(typeof t === 'string' && !BADTXT.test(t), id + ' ' + rate + 'x' + yrs + ': ' + t); });
+    Object.keys(res.sum).forEach(function (k) { if (typeof res.sum[k] === 'number') ok(isFinite(res.sum[k]) && !(res.sum[k] === 0 && 1 / res.sum[k] < 0), id + ' sum.' + k + ' ' + res.sum[k]); });
+    Object.keys(res.sum.parts).forEach(function (k) { ok(isFinite(res.sum.parts[k]) && !(res.sum.parts[k] === 0 && 1 / res.sum.parts[k] < 0), id + ' parts.' + k); });
+    ok(res.stars.total >= 0 && res.stars.total <= res.stars.max);
+  }); }); }); }); });
+});
+test('Tollbridge and the professor: threat lines exist, are in his voice (credit, the deal table), and carry no catchphrases', function () {
+  var all = [1, 0, -1].map(function (d) { return D.tollThreatLines('A', d, 1); }).concat(D.tollThreatLines('D', 1, 1)), joined = all.join(' ');
+  all.forEach(function (t) { var n = t.split(/\.\s+/).length; ok(n >= 2 && n <= 3, 'two to three lines: ' + t); });
+  ok(/credit/.test(all[0]) && /table/.test(joined) && /Planes were my table/.test(D.tollThreatLines('D', 1, 1)) && !/Planes were my table/.test(all[0]), 'method, credit, planes table');
+  ok(all[0] !== all[1] && all[1] !== all[2], 'he reacts to the result like a competitor');
+  ['Sad!', 'folks', 'very unfair', 'Tremendous', 'believe me', 'Nobody does it better', 'big, beautiful', 'never lose'].forEach(function (w) { ok(joined.toLowerCase().indexOf(w.toLowerCase()) < 0, w); });
+  var pn = D.profThreatNote(D.run('D', 0.3, 4, null, 0, { threat: true }));
+  ok(/win concessions/.test(pn) && /uncertain/.test(pn) && /deliver less/.test(pn) && /tariff comes anyway/.test(pn) && !BADTXT.test(pn), pn);
+  ok(D.profThreatNote(D.run('D', 0.3, 4)) === '' && D.profThreatNote(D.run('D', 0, 2, null, 0, { threat: true })) === '');
+  var tk = D.takeaway([{ id: 'D', you: D.run('D', 0.3, 4, null, 0, { threat: true }), toll: D.compare('D', 0.3, 4).toll }]); ok(tk.lines.some(function (l) { return /threatened first/.test(l); }));
+});
+test('bestPlayAll reports threat plays on their own and leaves bestPlay and the advice alone', function () {
+  D.ORDER.forEach(function (id) {
+    var b = D.bestPlay(id), all = D.bestPlayAll(id), th = all.threat;
+    ok(b.rate === all.tariff.rate && b.years === all.tariff.years && all.overall !== 'threat', id + ': plain best unchanged');
+    if (!D.threatOk(id, 'tariff')) { ok(th === null && all.beats.threat === false, id); return; }
+    ok(th.rate > 0 && th.p === D.run(id, th.rate, th.years, null, 0, { threat: true }).threat.p && th.stars.total === D.run(id, th.rate, th.years, null, 0, { threat: true }).stars.total, id + ': best threat play is a real play');
+    ok(all.beats.threat === (th.stars.total > all.tariff.stars.total), id);
+  });
+});
+test('sweatpants: the market is the same size the families pay for (famUnits x households)', function () {
+  var c = D.CASES.A; near(c.market, c.famUnits * D.HOUSEHOLDS, 1);
+});
+test('sweatpants: denying is best for both the tariff and the subsidy, and the advice still says deny', function () {
+  var b = D.bestPlayAll('A');
+  ok(b.tariff.rate === 0 && b.tariff.stars.total === 9, 'tariff best ' + b.tariff.rate);
+  ok(b.subsidy.rate === 0 && b.subsidy.stars.total === 9, 'subsidy best ' + b.subsidy.rate);
+  ok(D.CASES.A.advice.rate === 0 && b.beats.subsidy === false);
+  ok(D.run('A', 0.6, 8).stars.total <= 4, 'Tollbridge stays low');
+});
+test('sweatpants: a big or long subsidy scores below denying, and a larger one is never better than a smaller', function () {
+  var t = function (r, y) { return D.run('A', r, y, null, 0, { tool: 'subsidy' }).stars.total; };
+  ok(t(1, 8) <= 7 && t(0.6, 8) <= 7 && t(0.4, 4) <= 8, 'big subsidies lose stars: ' + [t(1, 8), t(0.6, 8), t(0.4, 4)]);
+  ok(t(1, 8) <= t(0.4, 4) && t(0.4, 4) <= t(0.1, 2) && t(0.1, 2) <= 9);
+});
+test('cost per job: sane for a subsidy, absent for no policy, and the jobs-gone sentence appears when jobs end fast', function () {
+  var r = D.run('A', 1, 8, null, 0, { tool: 'subsidy' }), k = D.costPerJob('A', r);
+  ok(k && k.perJob >= 20000 && k.perJob <= 150000, 'cost per job ' + (k && k.perJob));
+  ok(k.jobYears > 1000 && k.gone >= 1 && k.gone <= 3, 'gone ' + k.gone);
+  var t = D.costPerJobText('A', r); ok(/tax money/.test(t) && /within \d+ years of the end, they were gone/.test(t) && t.indexOf('!') < 0, t);
+  ok(D.costPerJob('A', D.run('A', 0, 2)) === null && D.costPerJobText('A', D.run('A', 0, 2)) === '');
+  ok(D.costPerJob('G', D.run('G', 0.2, 4)) === null);
+  var tar = D.costPerJob('A', D.run('A', 0.6, 8)); ok(tar && tar.perJob > k.perJob, 'a tariff costs more per job than the subsidy here');
+});
+test('jobs a policy made that vanish are charged to the economy once they go', function () {
+  var r = D.run('A', 0.4, 4, null, 0, { tool: 'subsidy' }), Y = r.years10, fell = -1;
+  for (var i = 1; i < Y.length; i++) if (Y[i].domJobs < Y[i - 1].domJobs - 100) { fell = i; break; }
+  ok(fell > 0 && Y[fell].parts.ended > 0, 'a charge in the year jobs fall');
+  ok(Y[0].parts.ended === 0 && Y[fell].econ > Y[fell - 1].econ, 'the economy loss rises when they go');
+  ok(r.sum.parts.ended > 0 && D.run('A', 0, 2).sum.parts.ended === 0, 'none without a policy');
+});
 tests.forEach(function (t) { try { t.fn(); } catch (e) { fails++; console.log('FAIL ' + t.name + ': ' + e.message); } });
 if (fails) { process.exit(1); } else console.log('ok ' + tests.length + ' tests');

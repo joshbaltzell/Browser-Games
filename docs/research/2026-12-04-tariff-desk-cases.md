@@ -285,3 +285,95 @@ Most economists would say a tariff on everything is a tax on every family and ev
 3. Flaaen and Pierce give a job-loss estimate (0.6% of manufacturing); the $650k and $900k per-job figures are Peterson Institute forecasts, not Flaaen and Pierce.
 4. Smartphone household spending, 2024 phone import value, domestic phone production statement, EV domestic-only share (the EIA 74.4% figure includes Canada and Mexico), US vs Asian sewing cost ratio, chip jobs, aircraft jobs: not found.
 5. Model values marked "illustrative" in section (b) are my own picks, not sourced.
+
+---
+
+## Fairness pass, text items (added 2026-12-08)
+
+| Claim used in the game | Source | Confidence |
+|---|---|---|
+| President Tollbridge is fictional; his 60% for 8 years on each product is a game pitch, not a real policy. The 2024 US presidential campaign proposal was a 60% tariff on Chinese goods and a universal tariff on other imports reported as 10-20% (AP via Fortune, 27 Sept 2024: "up to 20%"; the 10% rate came later, in April 2025). | PolitiFact promise tracker (60% on China); Fortune/AP https://fortune.com/2024/09/27/how-trump-tariffs-china-imports-everything-else-would-work/ | rough (campaign statements varied; the game says "10 to 20%") |
+| Tariffs take a bigger share of income from lower-income households. Yale Budget Lab, June 2025: short-run burden of all 2025 tariffs about 2.8% of income for the lowest decile vs 0.8% for the top, over 3x; a later method change reduced the gap. Higher-income households lose more dollars. CBO and Tax Policy Center distribution tables show the same direction (not read in full). | https://budgetlab.yale.edu/research/state-us-tariffs-june-17-2025 ; https://www.npr.org/2025/07/15/nx-s1-5467331/how-president-trumps-tariffs-might-impact-low-income-households-in-the-u-s | rough (exact percentages vary by report version; CBO/TPC not verified) |
+| Korea and Taiwan protected and subsidised young industries but tied support to performance, often export targets, and cut it off from firms that missed them. Amsden documents monitorable performance standards on subsidies; the "cut off" mechanism is in her and Wade's accounts but I did not find a page that states it for tariffs specifically. Rodrik argues investment and schooling matter as much as the export orientation. | Amsden, Asia's Next Giant (1989); Wade, Governing the Market (1990); Rodrik, "Getting Interventions Right" NBER w4964 (1995) https://www.nber.org/papers/w4964 | rough |
+| 19th-century US: high tariffs coincided with fast industrial growth; whether they caused it is debated. Bairoch (1989), O'Rourke (2000) and Clemens-Williamson (2001) read it as supportive; Irwin (NBER w7639, 2000) finds growth came mainly from labour and capital growth; Tena-Junguito finds a positive link only if fiscal-tariff "new settler" countries are included. | https://www.nber.org/system/files/working_papers/w7639/w7639.pdf ; https://www.lse.ac.uk/asset-library/information/wp121.pdf | rough (secondary summary of the papers) |
+| Smoot-Hawley: banking failures and monetary contraction were bigger causes of the Depression than the tariff; the tariff and retaliation deepened the collapse in trade. Economists still debate the tariff's share. | Irwin, Peddling Protectionism (2011); Eichengreen and Irwin; Bernanke on the Depression. Not re-read this pass. | rough |
+| Markups are an upper bound: 2018-19 pass-through was essentially complete at the border but retail pass-through in 2025 was about 20-30% within months. | Already in "Cross-cutting evidence" above (Amiti, Redding, Weinstein 2019; Cavallo and coauthors, NBER w34496, 2025). | rough |
+| Exports can fall even without retaliation (Lerner symmetry: a tax on imports is in the end a tax on exports, through the exchange rate). | Standard trade-theory result (Lerner 1936); not looked up for this pass. | rough |
+| Eastmark's EV price falls are partly subsidised; the chip cutoff year is invented for the game. | Research file, Trends and Case 6 (illustrative). | estimate |
+| Direct subsidy is often cheaper and better targeted than a tariff; buy-domestic rules on defense purchases are the usual US tool for armor and similar goods (Buy American / Berry Amendment). | General economics view (IGM-type surveys); Berry Amendment is the long-standing US rule on defense purchases. Not re-checked this pass. | rough |
+
+## Model fixes, step 2 (added 2026-12-08)
+
+| Value used in the game | Basis | Confidence |
+|---|---|---|
+| Jobs lost to retaliation or to dearer inputs cost full output in the first year, then 20% of it each year after (`DISPLACED`). Jobs gained in a protected industry are still not counted as new output (they come from other work), so the rule is the same both ways. | Displaced-worker studies find large, lasting earnings losses that are well under the full wage: Jacobson, LaLonde and Sullivan, American Economic Review 83(4), 1993 (long-run losses of about 25% of earnings for high-tenure workers); Davis and von Wachter, Brookings Papers 2011 (losses of roughly 15 to 20% of earnings that last, larger in recessions). Figures recalled from the papers, not re-read this pass. | rough for the range (15 to 25%); the 20% is illustrative |
+| Supply cutoff in the chips case counts as a 30% chance over the decade (`shock.chance`), scored as the expected result. | No source gives a probability for a Taiwan-linked chip cutoff. 30% sits in the 25 to 40% band chosen so that security is worth buying without being decisive. The two-year length and 30,000-job size stay illustrative. | illustrative |
+| EV learning by doing scales with the maker's market share: nothing below 10%, the full 6% a year at 60% (`learn.start`, `learn.full`). | The research file's learning rate (about 4% a year, estimate) is an average; a rate that grows with scale removes the cliff between neighbouring tariff rates. The two shares are the game's own choice. | illustrative |
+| EV learning cannot take Volta's cost below 97% of the import's no-tariff price at the dock (`learn.floor`). | Importers keep learning too (battery cells fell about 19 to 20% per doubling, Ziegler and Trancik 2021), so a protected latecomer can catch the leader's price but is unlikely to pass it. The previous version ended about 10% below imports. | illustrative |
+| EV cost gap stated in the game: 13% above the import (the UI note had said 12%). | 34,000 / 30,000. | solid arithmetic |
+
+
+## Subsidy and buy-domestic tools (added 2026-12-08)
+
+Two new policy tools sit beside the tariff. Both are additive: the tariff model is unchanged, and the tool is chosen with `opts.tool` ('tariff' by default, 'subsidy', or 'procure' on the armor-plate case only).
+
+**How the model uses them (illustrative values; none of this is a forecast).**
+
+- Subsidy: a per-unit payment to domestic makers equal to the chosen rate times the import's landed (dock) price, paid from general taxes, for the chosen years (same lead, phase-down and 0-200% slider as a tariff). It comes off the domestic maker's effective cost when the share target is set, so the existing supply response, learning by doing, laziness creep, world-trend catch-up and security stars all work exactly as under a tariff. Buyers pay the world price: domestic makers pass the subsidy on only down to the import price, and the shelf price is capped at the no-subsidy path. No tariff revenue, no downstream price rise, no retaliation by default. The family cost is the tax bill: subsidy per unit x domestic units per family (same per-family unit scale as the tariff's family cost). The GDP loss keeps the production inefficiency of dearer domestic output, drops the lost-purchases term, and adds an excess burden of taxation.
+- Excess burden: 0.25 dollars of lost output per dollar raised (`EXCESS_BURDEN`). Marginal excess burden estimates for the US tax system run from about 0.17 to 0.56 per dollar depending on the tax and the study (Ballard, Shoven and Whalley, American Economic Review, 1985), and surveys such as Auerbach and Hines (Handbook of Public Economics, vol. 3, 2002) support a range of roughly 0.2 to 0.3 for a typical dollar. Confidence: rough. Recalled from the literature, not re-checked in this pass; verify the figures before quoting them outside the game.
+- Retaliation: none by default. Partners usually tolerate subsidies, but a country that decides a subsidy injures its own makers can answer with countervailing duties after an investigation (US Tariff Act of 1930, Title VII; WTO Agreement on Subsidies and Countervailing Measures). In case C, Eastmark itself subsidises its own carmakers (see Case 3 and Trends), which makes a complaint awkward but does not rule out countervailing duties. Confidence: solid on the rules, rough on how a partner would behave.
+- Buy-domestic rule (case E only, where the navy is the only buyer): the navy must buy a chosen share (the slider, 5 to 100%) of its armor plate from domestic mills for the chosen years. Plants still go up only as fast as the case's build speed allows. The navy pays the domestic price on those tons, taxpayers carry the premium (with the same excess burden), no tariff is charged, no other steel buyer is touched, and there is no retaliation, because defense purchasing is largely outside trade rules. Confidence on the rules: rough. Basis, recalled and not re-checked in this pass: the US Berry Amendment (10 U.S.C. 4862, formerly 2533a) requires the Department of Defense to buy certain items, including specialty metals, from US sources; the specialty-metals rule (10 U.S.C. 4863, formerly 2533b) covers certain steel and alloy products; the Buy American Act of 1933 (41 U.S.C. 8301 to 8305) is the general preference for US-made goods in federal purchasing; GATT Article III:8(a) leaves government purchasing for its own use outside the national-treatment rule, and the WTO Agreement on Government Procurement leaves out defense and national-security purchases (Article III of the GPA, and GATT Article XXI). The specific bite of these rules on armor plate is not modelled.
+- The tool is hidden on the bonus case G: a blanket tariff is a whole-economy model with no single industry to pay, so a subsidy to "all import-competing industry" would be a different model, not a variant of this one.
+
+**Per-case results of the new tools** (best play on the grid: rate 0 to 200% in 5% steps, 2, 4, 6 or 8 years, start now, no phase-down; stars out of 9, or 12 with security; Tollbridge is 60% for 8 years):
+
+| Case | Best tariff | Best subsidy | Buy-domestic (E) | Tollbridge |
+|---|---|---|---|---|
+| A sweatpants | 9, deny | 9, deny | n/a | 3 |
+| B smartphones | 9, deny | 9, deny | n/a | 3 |
+| C electric cars | 9, 15% x 8 | 9, 10% x 4 | n/a | 5 |
+| D planes | 9, deny | 9, deny | n/a | 4 |
+| E armor steel | 12, 30% x 8 | 12, 30% x 8 | 12, 60% x 8 | 6 |
+| F chips | 10 of 12, 5% x 6 | 10 of 12, 5% x 6 | n/a | 7 |
+
+No subsidy or buy-domestic play scores more total stars than the best tariff play in any case; they tie. Stars are coarse, so the grid has many ties; the game's advice is not changed by this.
+
+**Known mismatch: per-family units vs market units (found 2026-12-08, not recalibrated).** Per-family figures (family cost, treasury per family, the subsidy tax bill) use `famUnits` units per household; production, jobs, GDP and "who gained" use `market` units. Multiplying a per-family figure by 130 million households gives a national total on the `famUnits` scale, which does not match `market` except in B, D and E:
+
+| Case | famUnits x 130M households | market | ratio |
+|---|---|---|---|
+| A sweatpants | 1.3 billion pairs | 10 million | 130x |
+| B phones | 130 million | 130 million | 1.0x |
+| C electric cars | 16.9 million | 1.3 million | 13x |
+| D planes | 390 | 400 | 0.97x |
+| E armor plate | 260,000 tons | 200,000 | 1.3x |
+| F chips | 195 million | 600 million | 0.33x |
+
+So texts no longer print "across Tollandia" totals for cases A to F (removed from the treasury/tax-bill text). The bonus case G keeps its national total because its per-family figure is itself computed from a national total. Fixing the scales is a separate future pass (it moves every tariff test).
+
+## Threaten first (added 2026-12-08)
+
+An option on the tariff tool for cases A to D and F. Hidden for subsidy and buy-domestic, for case E (the navy is the only buyer, so there is no partner to bargain with) and for the bonus case G (a blanket threat at every partner has no single partner, no single exporter and no retaliation-jobs figure to size a deal). The player picks a rate and years as usual; the tariff is announced as a threat and Eastmark has one year to make a deal. President Tollbridge's plan is unchanged: 60% for 8 years, no threat. Default behaviour (no threat) is byte-for-byte unchanged; bestPlay and the professor's advice are unchanged.
+
+**Two paths, scored by their chances (the same expected-value method as the chip cutoff):**
+- Deal, chance p: the tariff is never imposed (no revenue, no gain for the protected industry, no retaliation). Eastmark concedes extra exports for the case's exporter, but delivers only part of what it promised.
+- No deal, chance 1 - p: the tariff starts one year late, exactly the existing lead = 1 run, retaliation included.
+- Both paths pay an investment chill in the threat year.
+
+**Formula (all illustrative; `THREAT` in desk-model.js):**
+- p = 0.5 x min(1, rate / 0.25) x (0.4 + 0.6 x import share of the market), rounded to a whole percent. Import share is 1 less Tollandia's own baseline share. So p rises with the rate up to 25%, is small for tiny rates, depends on how much the partner sells here, and never exceeds 50%.
+- Promised concession: 60% of the case's retaliation-jobs figure, as extra exports for 3 years (years 2 to 4), valued at the case's job value. Delivered: 55% of it ("about half"). Source for partial delivery: the 2020 US-China Phase One deal, where China bought roughly 58% of the extra US goods it promised through 2021 (Chad Bown, Peterson Institute; confidence: medium, the share depends on the benchmark year).
+- Chill: 1% of a year's spending on the product, in the threat year, counted as lost output in both paths. Source for the direction and rough size: Caldara, Iacoviello, Molligo, Prestipino and Raffo (2020), "The economic effects of trade policy uncertainty", Journal of Monetary Economics (Federal Reserve): rising trade-policy uncertainty cut US business investment by roughly 1 to 2 percentage points in 2018-19 (confidence: medium; the 1% is a rounded example).
+- Expected sums are linear in p (stars are scored on the expected average, like the chip cutoff). The year-by-year display shows the no-deal path.
+
+**History notes used:** June 2019 US threat of 5% rising to 25% tariffs on Mexican goods over migration, ended days before the deadline with a migration deal and no tariffs; July 2018 US-EU truce (US held off car tariffs during talks, EU to buy more soybeans and gas, steel tariffs stayed); Phase One as above. Credibility: a threat not carried out loses force next time (stated, not modelled). Confidence: the dates and outcomes are well documented; how much of the 2019 Mexico deal was new is disputed.
+
+**Result (grid search, threat plays reported separately; advice not changed).** Best plain play vs best threat play, total stars, and p at the best threat play. No threat play beats the best plain play in any case; the best plain play is already at or near the maximum, and a threat adds a cost (the chill) and a chance of the same tariff a year late.
+
+| Case | Best plain play (stars) | Best threat play (stars) | p at that play | Tollbridge 60% x 8 |
+|---|---|---|---|---|
+| A sweatpants | deny (9 of 9) | 5% x 2 (9) | 10% | 3 |
+| B smartphones | deny (9 of 9) | 5% x 2 (7) | 10% | 3 |
+| C electric cars | 15% x 8 (9 of 9) | 15% x 4 (9) | 28% | 5 |
+| D planes | deny (9 of 9) | 15% x 2 (7) | 17% | 4 |
+| F chips | 5% x 6 (10 of 12) | 5% x 8 (10) | 9% | 7 |

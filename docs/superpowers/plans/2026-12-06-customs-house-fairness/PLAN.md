@@ -14,7 +14,13 @@ Five Sonnet critics, one per school of economics, reviewed the lesson read-only 
 - "Who gained" line added to the results screen.
 - Not done: plants that open then close (optional item 5).
 
-**Next:** Part 1 (text: assumptions panel incl. the 15% jobs rule, caveats, history notes, professor's subsidy hint), then Part 3: subsidy as a fourth tool, and threat / negotiation (both chosen by Josh).
+**Balance pass (branch customs-house-balance, 2026-12-08)** after an economist review ("would recommend to the public, with caveats"):
+- Tollbridge rewritten as a confident showman with real points; catchphrases banned by test; plan labelled "his pitch", fictional, 2024 proposal cited; professor admits splits.
+- Text pass done: assumptions panel, caveats, balanced history, who-pays-most, softer EV economists line, retaliation is a choice.
+- Model: lost jobs = full output year 1 then 20% (displaced-worker literature); EV smoothed, capped at ~import price, heavy tariffs worse (best 15% x 8); chip cutoff is a 30% chance (expected value).
+- New tools: subsidy (A–F), buy-domestic rule (E), threaten first (A–D, F). None beats the best plain tariff play on total stars; subsidies are far more forgiving across the grid.
+- Open: famUnits x households vs market units mismatch (A 130x, C 13x; see research doc) — needs its own recalibration pass. Tollbridge's drawing is still a recognisable caricature of a real politician — needs new art.
+
 
 ## How to resume
 
