@@ -2,6 +2,19 @@
 
 Design research for a fictional population simulator, December 15, 2026. These are proposed tests. No simulation has been run or calibrated. The US surveys below give the first scenario a common reference point. The cities can have their own geography and history.
 
+## The first council decision
+
+Compare three versions of the same winter meeting. In one, Alderbank funds Saturday care. In the second it buys an early bus. In the third it keeps its money. Lock the same smartphone rollout, initial residents and outside demand across the three. Let job applications, staffing, visits, taxes and family decisions respond. Compare the first quarter before the next council decision. For a full-year test, use the same predeclared rule for later budget adjustments.
+
+| Question | Check |
+|---|---|
+| Did families gain access to work? | Track all starting households with children, including those who never apply. Count additional paid hours and changes in cash after taxes, fares and care. Check the number of hotel shifts filled across the region. |
+| Did time pass from one person to another? | Compare parents' time with children, relatives' unpaid care, provider hours, drivers' hours and routines people chose to keep. Include a family that benefited without earning more. |
+| Who paid and who gained? | For each city reconcile the contract payments, outstanding promises and changes in tax receipts. Count intercity transfers once. A payment to a local driver is a cost to the operator and income to the driver. |
+| Did everyone have a voice? | Compare households reporting a problem with households whose schedules reveal the same barrier. Test a meeting held during a shift against written submissions open all week. |
+
+Define a missed opportunity as one person and one known open shift they wanted but couldn't take. Save all barriers and count the opportunity once. Report vacant shifts separately. Three parents could all lack care for the same job, and a fourth person could still fill it. Use the same definition for last year's figures, the budget promise and the review.
+
 ## Three checks with numbers
 
 Use a separate reference run with a roughly comparable population, prices, period and technology schedule. Combine many simulated regions before comparing small groups. Keep the free-play world free to diverge.
