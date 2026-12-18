@@ -1,0 +1,28 @@
+# Market Street art
+
+The [original five portraits](art.md) establish the look for this experiment. Both new assets were made with the built-in image generator. The game uses local WebP copies. The street is a still. Its people illustrate the setting. The live storefront signs, households and account entries show the results of the current run.
+
+## [Portrait and storefront sheet](../assets/market-people.webp)
+
+Source reference was [the original sheet](../assets/miniatures.webp). The CSS uses a 3 × 3 grid. The WebP was encoded at quality 90.
+
+```text
+Create a square 1:1 game sprite atlas with EXACTLY NINE new illustrations on pure white. Same handmade miniature style, soft knitted yarn textures, warm key light and dot eyes, same relative sizes and strict layout as the reference sprite atlas, but all different people and buildings. Use the reference image only as the art direction and grid layout. Invisible regular 3x3 grid of equal squares edge to edge. Each illustration is centered at 1/6, 1/2 or 5/6 of each axis, with a little white space (7%) around it on all sides, contained entirely in its cell. Absolutely no dividing lines, frames, circles, letters, symbols, text, or labels. No typography.
+Top row consists of three front facing portraits of charming miniature figurines, only heads to shoulders, rosy cheeks, black dot eyes, friendly tiny smiles. Left Fay is a young mother with dark tan skin and smooth black hair pulled to one side in a braid, lilac hairband, lilac and cream striped sweater. Center her little daughter Pip has medium tan skin, dark brown hair in two little bunches with sunny yellow bows, a pale blue knitted sweater. Right Dot is a plump mature woman with an auburn curly bob, pale skin, teal cat eye glasses, bright red polka dot headband with bow and mint diner uniform.
+Middle row consists of three more charming front facing knitted miniature portraits. Left Ray the grocer, a middle aged man with warm brown skin, forest green knitted turban, full neatly trimmed dark beard, navy grocer apron over green shirt. Center Alma an elderly woman with white bobbed hair and gold spectacles, fair rosy cheeks and mauve sweater. Right Sol a young Black man with dark brown skin, close-cropped tightly curled hair, bright yellow knitted pullover with cream shirt collar.
+Bottom row of three detailed miniature structures seen in front three-quarter view: left single-story rounded teal and vanilla vintage diner with red roof, big windows and stools, no lettering. Center an adorable green grocery shop with a green and white awning, crates of fruit and colorful vegetables out front. Right a charming red brick three story apartment house, pastel blue door, two dormer windows and small orange tree.
+Make the nine silhouettes very readable as small game icons. Include full heads including hair, no hands or arms. Background uniformly pure white #ffffff. No lettering.
+```
+
+## [Market Street](../assets/market-street.webp)
+
+The second image used the new sheet as its reference. The WebP was encoded at quality 89.
+
+```text
+Create a lavishly detailed cinematic wide horizontal 2.2:1 landscape miniature diorama of Market Street in Alderbank, for a cozy simulation game, filling the frame to the edges. The reference sheet is a visual guide to material, character faces and the three STOREFRONTS only. Do not make a grid or portraits. Render one harmonious, continuous bustling miniature street in glowing late October afternoon sunlight, seen from an elevated view at roughly 30 degrees looking down and straight across the street, like a crafted vintage model railway town come to life. Beautiful warm tactile materials, clay characters, painted wood, tiny yarn clothing, bright color accents, autumn ochre trees. All three places must be clearly readable very close together, no gaps of sky, no sky. Main subjects fill the middle 60% of the image vertically.
+Compose from left to right facing the viewer, all on one richly detailed cobblestone sidewalk:
+LEFT THIRD centered at x=18% there is the retro rounded ivory and turquoise diner with crimson roof, round little red stools and glowing windows, as in reference, its bold red sign reads exactly “Dot’s”. Two little outdoor cafe tables and customers with coffee. The charming mature redheaded diner owner in mint with red hairbow at left stands by the door.
+CENTER x=50% is a two story small cream and gold grocers with rich green shopfront, awning striped evergreen and white and dozens of beautiful tiny painted crates of oranges, apples, vegetables and brown paper bags with bread, friendly bearded turbaned grocer in green serving a couple, stroller, sidewalk chalkboard with no legible text.
+RIGHT THIRD x=82% is a handsome tall red brick apartment building with pale blue central door and steps, flower boxes, balconies, warm light and tiny curtains. Two figures, one young mother in lilac with braided hair and a tiny girl with yellow hair bows on the steps. Small bike leaned against wall.
+Surrounding these in background typical cozy rooftops and leafy amber village trees. Along the BOTTOM edge a road parallel to sidewalk has a charming little red and cream vintage bus, crosswalk, old lampposts, golden fallen leaves. Make buildings fill the shot. The tiny rounded figures (each 8% of image height, with black dot eyes) all belong in this scene. Natural near-photographic detail of handmade miniatures, expressive craft, warm light and shadows. Main 3 storefronts are in SHARP focus. No logos, no UI, no text other than Dot’s, no watermarks. This is a place, not a collection of isolated items. Wide landscape view.
+```

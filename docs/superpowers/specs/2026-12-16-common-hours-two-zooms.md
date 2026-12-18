@@ -74,6 +74,32 @@ First test Four Saturdays without showing this page. Then try Market Street with
 - If the earlier bus seems universally best, compare hours spent helping, short shopping trips and shifts by household. Do not secretly penalize commuting to balance the game.
 - If people ask for a particular apartment, job or customer, preserve that identity in the next build.
 
+<details>
+<summary>Playtest spoilers · All twelve Market Street outcomes and the repair sensitivity check</summary>
+
+These runs start from identical October accounts in the [street model](../../../games/common-hours/market-model.js). Both votes cover two Saturdays. Local pay is what Fay and Sol earned. A care swap counts one morning of help and its return visit together. Rent due covers homes only. The repair column records the evening the work finished.
+
+| First | Second | Town spent | Hotel pay | Local pay | Swaps | Local baskets | Lunch tables | Rent due | Repair |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Hold | Hold | $0 | $288 | $54 | 2 | 24 | 9 | $108 | Oct 19 |
+| Hold | Care | $480 | $288 | $72 | 1 | 27 | 10 | $122 | Oct 19 |
+| Hold | Bus | $480 | $432 | $54 | 2 | 24 | 10 | $32 | Oct 19 |
+| Hold | Relief | $84 | $288 | $54 | 2 | 24 | 9 | $30 | Oct 19 |
+| Care | Hold | $480 | $288 | $54 | 1 | 25 | 8 | $130 | Oct 26 |
+| Care | Care | $960 | $288 | $72 | 0 | 30 | 8 | $184 | Oct 19 |
+| Care | Bus | $960 | $432 | $72 | 1 | 27 | 10 | $32 | Oct 19 |
+| Care | Relief | $622 | $288 | $72 | 1 | 27 | 10 | $30 | Oct 19 |
+| Bus | Hold | $480 | $432 | $72 | 2 | 26 | 12 | $32 | Oct 12 |
+| Bus | Care | $960 | $432 | $108 | 1 | 29 | 14 | $46 | Oct 12 |
+| Bus | Bus | $960 | $576 | $72 | 2 | 26 | 12 | $32 | Oct 12 |
+| Bus | Relief | $516 | $432 | $72 | 2 | 26 | 12 | $2 | Oct 12 |
+
+**Try changing only the order.** Care then bus and bus then care each cost $960 and produce $432 of hotel wages. Bus first gives Sol three shifts instead of one. Families buy two more local baskets and finish $14 further behind on rent. Look at which households ate lunch before concluding that higher sales helped everyone.
+
+**Test the price assumption.** With both votes held in reserve, the building has $168 on October 12. Keep $35 aside and it can spend $133. Cut the repair quote from $134 to $133 and the repair moves a week earlier. Ray sells 26 baskets instead of 24. The $108 in housing arrears stays the same. At $175 even the all-bus run defers the repair until October 19. These thresholds come from the chosen accounts. The result is a useful test of the rules and cannot establish the real effect of transit on grocery sales.
+
+</details>
+
 ## 2 · Across the river
 
 **A year of two councils.** A hotel worker wants a shorter trip. A landlord has an empty flat near the hotel. Her mother lives on the cheaper bank and takes her child to school. If the earlier bus goes away, would this family move, pay for care, change jobs or ask grandma to take another morning? Can Alderbank keep paying for a service that benefits Bellwick shops?

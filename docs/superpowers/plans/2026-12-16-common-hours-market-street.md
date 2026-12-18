@@ -30,9 +30,9 @@ Keep Four Saturdays independently playable with its original answers. $960 total
 
 **Interfaces:** `Market.run(first, second, options = {})` returns opening balances, weeks and totals. A one-vote call settles just two weeks. Each week exposes cash, debt, people, sales and unique transfers.
 
-- [ ] Test repeated policies against Hours.run, 12 policy paths, rent relief, directed help, scarce cash, delayed repair and identical first halves. Run `node --test games/common-hours/dev/market-model.test.js` and observe the missing model.
-- [ ] Implement the four time blocks and settlement rules using the schedule and amounts in the spec. Assert every account's cash and every liability equation after each week.
-- [ ] Check `node --test games/common-hours/dev/*model.test.js games/common-hours/dev/sim.test.js`. Require all passing.
+- [x] Test repeated policies against Hours.run, 12 policy paths, rent relief, directed help, scarce cash, delayed repair and identical first halves. Run `node --test games/common-hours/dev/market-model.test.js` and observe the missing model.
+- [x] Implement the four time blocks and settlement rules using the schedule and amounts in the spec. Assert every account's cash and every liability equation after each week.
+- [x] Check `node --test games/common-hours/dev/*model.test.js games/common-hours/dev/sim.test.js`. Require all passing.
 
 ### Task 2: Playable street
 
@@ -40,9 +40,9 @@ Keep Four Saturdays independently playable with its original answers. $960 total
 
 **Interfaces:** Show one revealed snapshot at a time from Market.run. Recompute from the opening snapshot on the second vote. Compare against reserve or the last completed run.
 
-- [ ] Walk a missing market page with Playwright. Check map, residents, first vote, a prior week, second vote, a transaction, replay deltas and narrow-screen navigation.
-- [ ] Build the street, household and owner books, meeting and comparison. Keep the second decision behind week two. Verify keyboard escape and focus.
-- [ ] Run the browser test against both Chromium and WebKit. Check reduced motion, touch and desktop.
+- [x] Walk a missing market page with Playwright. Check map, residents, first vote, a prior week, second vote, a transaction, replay deltas and narrow-screen navigation.
+- [x] Build the street, household and owner books, meeting and comparison. Keep the second decision behind week two. Verify keyboard escape and focus.
+- [x] Run the browser test against both Chromium and WebKit. Check reduced motion, touch and desktop.
 
 ### Task 3: Delivery
 
@@ -50,5 +50,5 @@ Keep Four Saturdays independently playable with its original answers. $960 total
 
 **Interfaces:** The original game remains the default entry. Package only the new entry as index.html and its runtime assets in `dist/common-hours-market.zip`.
 
-- [ ] Check that the separate package does not yet exist. Document the new entry and generated art. Build the package with `node games/common-hours/dev/pack-market.js`.
-- [ ] Unzip and repeat the walkthrough with `MARKET_PAGE` set to the extracted entry. Recheck the original browser suite. Check staged changes for scope.
+- [x] Check that the separate package does not yet exist. Document the new entry and generated art. Build the package with `node games/common-hours/dev/pack-market.js`.
+- [x] Unzip and repeat the walkthrough with `MARKET_PAGE` set to the extracted entry. Recheck the original browser suite. Check staged changes for scope.

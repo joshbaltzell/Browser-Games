@@ -69,6 +69,7 @@ The landing page (`index.html`) lists every game as a card. Click one to play.
 | Game | Description |
 | --- | --- |
 | **[Common Hours: Four Saturdays](games/common-hours/)** | *Prototype.* Meet the neighbors at Dot’s Diner, vote on how to spend Alderbank’s $960 and follow one resident through October. Try another vote to compare shifts, wages and family routines. |
+| **[Common Hours: Market Street](games/common-hours/market.html)** | *Neighborhood prototype.* Meet eight households and follow their money through two shops and a landlord’s accounts. Revisit the town budget after two Saturdays, then compare October with another run. |
 
 ### Idle
 
