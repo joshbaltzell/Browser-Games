@@ -11,6 +11,9 @@
 //   - copies in the shared kit files a game loads (../kit/x.js -> kit/x.js)
 //   - "Back to games" links: hidden by default, or pointed at --back <url>
 //   - checks nothing still points outside the folder, then zips it
+//   - variants: a game can list extra copies in pack.json, e.g. one per mode of a toy, as
+//     {"variants": [{"slug": "x-1", "title": "...", "mode": "patch"}]}. Each becomes dist/x-1.zip,
+//     the same files with <html data-mode="patch"> and its own <title>.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -20,7 +23,7 @@ const ROOT = path.resolve(__dirname, '..');
 const GAMES = path.join(ROOT, 'games');
 const DIST = path.join(ROOT, 'dist');
 const SKIP_DIRS = new Set(['dev', 'test', 'src', 'spike', 'art-src', 'node_modules', '.playwright-cli']);
-const SKIP_FILES = [/^(?!NOTICES|LICENSE).*\.md$/i, /^package(-lock)?\.json$/, /^\./];   // license notices stay
+const SKIP_FILES = [/^(?!NOTICES|LICENSE).*\.md$/i, /^package(-lock)?\.json$/, /^pack\.json$/, /^\./];   // license notices stay
 const NOT_GAMES = new Set(['kit']);
 const HUB = '../../index.html';
 
@@ -123,6 +126,23 @@ for (const slug of slugs) {
   execFileSync('zip', ['-qrX', zip, '.'], { cwd: out });
   const mb = (fs.statSync(zip).size / 1048576).toFixed(1);
   console.log('ok   ' + slug.padEnd(24) + (mb + ' MB').padStart(8) + (kitFiles.size ? '   kit: ' + [...kitFiles].join(', ') : ''));
+
+  const packFile = path.join(GAMES, slug, 'pack.json');
+  const variants = fs.existsSync(packFile) ? JSON.parse(fs.readFileSync(packFile, 'utf8')).variants || [] : [];
+  for (const v of variants) {
+    const vout = path.join(DIST, v.slug), vzip = path.join(DIST, v.slug + '.zip');
+    fs.rmSync(vout, { recursive: true, force: true });
+    fs.rmSync(vzip, { force: true });
+    fs.cpSync(out, vout, { recursive: true });
+    const idx = path.join(vout, 'index.html');
+    let html = fs.readFileSync(idx, 'utf8');
+    html = html.replace(/<html\b([^>]*)>/, (m, a) => '<html' + a.replace(/\sdata-mode="[^"]*"/, '') + ' data-mode="' + escAttr(v.mode) + '">');
+    if (v.title) html = html.replace(/<title>[^<]*<\/title>/, '<title>' + v.title.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</title>');
+    fs.writeFileSync(idx, html);
+    execFileSync('zip', ['-qrX', vzip, '.'], { cwd: vout });
+    const vmb = (fs.statSync(vzip).size / 1048576).toFixed(1);
+    console.log('  + ' + v.slug.padEnd(24) + (vmb + ' MB').padStart(8) + '   mode: ' + v.mode);
+  }
 }
 console.log('\n' + (slugs.length - failed) + ' of ' + slugs.length + ' packed into ' + path.relative(ROOT, DIST) + '/' + (back ? '  (back links -> ' + back + ')' : '  (back links hidden)'));
 process.exit(failed ? 1 : 0);

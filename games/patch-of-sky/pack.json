@@ -1,0 +1,8 @@
+{
+  "variants": [
+    { "slug": "patch-of-sky-1-how-small", "mode": "patch", "title": "A Patch of Sky 1: How small is it?" },
+    { "slug": "patch-of-sky-2-zoom-in", "mode": "zoom", "title": "A Patch of Sky 2: Zoom in" },
+    { "slug": "patch-of-sky-3-old-light", "mode": "tour", "title": "A Patch of Sky 3: Old light" },
+    { "slug": "patch-of-sky-4-anyone-out-there", "mode": "life", "title": "A Patch of Sky 4: Is anyone out there?" }
+  ]
+}

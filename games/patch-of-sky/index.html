@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A Patch of Sky</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="back" href="../../index.html">← Back to games</a>
+<canvas id="sky"></canvas>
+
+<div id="story" class="panel">
+  <p id="story-text"></p>
+  <div class="story-actions">
+    <button id="story-skip" type="button" class="ghost" hidden></button>
+    <button id="story-next" type="button"></button>
+  </div>
+</div>
+
+<div id="hud" class="panel" hidden>
+  <div class="hud-row"><span class="hud-big" id="hud-gal"></span><span class="hud-label" id="hud-gal-label">galaxies in view</span></div>
+  <div class="hud-row" id="hud-stars-row"><span class="hud-big" id="hud-stars"></span><span class="hud-label">stars in those galaxies</span></div>
+  <div class="hud-row"><span class="hud-big" id="hud-moon"></span><span class="hud-label" id="hud-moon-label">across this view</span></div>
+  <div class="hud-row"><span class="hud-big" id="hud-mw"></span><span class="hud-label" id="hud-mw-label"></span></div>
+  <details id="hud-more">
+    <summary>More numbers</summary>
+    <div class="hud-row"><span class="hud-big" id="hud-width"></span><span class="hud-label">of sky across this view (60 arcminutes = 1 degree)</span></div>
+    <div class="hud-row"><span class="hud-big" id="hud-ly"></span><span class="hud-label">across, at the cluster's distance</span></div>
+    <button type="button" class="linkish" id="btn-how">How we estimated these</button>
+  </details>
+  <button id="btn-life" type="button">How rare is life?</button>
+  <button id="btn-labels" type="button" aria-pressed="false">What's here?</button>
+  <div id="hud-legend" hidden></div>
+  <button id="btn-tour" type="button" class="ghost">Show me around</button>
+  <div class="hud-actions">
+    <button id="btn-out" type="button" title="Zoom out (−)" aria-label="Zoom out">−</button>
+    <button id="btn-in" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button id="btn-fit" type="button">Whole image</button>
+    <button id="btn-sky" type="button">Back out to the sky</button>
+  </div>
+</div>
+
+<div id="life" class="panel" hidden>
+  <div id="life-step"></div>
+  <p id="life-q"></p>
+  <p id="life-hint"></p>
+  <div id="life-pick" hidden>
+    <input id="life-range" type="range" aria-labelledby="life-q">
+    <div class="life-ends"><span>common</span><span id="life-val"></span><span>rare</span></div>
+  </div>
+  <div id="life-choice" role="radiogroup" aria-labelledby="life-q" hidden></div>
+  <div id="life-count"><span id="life-num"></span> <span id="life-what"></span></div>
+  <div id="life-legend"></div>
+  <div class="life-actions">
+    <button id="life-back" type="button" class="ghost">Back</button>
+    <button id="life-next" type="button">Next</button>
+  </div>
+</div>
+
+<div id="info" class="panel" hidden role="dialog" aria-labelledby="info-title">
+  <button id="info-close" type="button" aria-label="Close">×</button>
+  <div id="info-kind"></div>
+  <h2 id="info-title"></h2>
+  <p id="info-note"></p>
+  <div id="info-cat"></div>
+</div>
+
+<div id="mwbar" hidden><div class="mwbar-line"></div><span>Milky Way, to scale</span></div>
+
+<div id="edge-note" hidden>Outside Roman's slice. No high-res data here yet, just ordinary stars.</div>
+
+<div id="status" class="panel" hidden role="alert">
+  Roman's picture streams from the Space Telescope Science Institute, and their image server isn't answering right now.
+  You can still see the picture on <a href="https://science.nasa.gov/asset/roman/abell-3128/" target="_blank" rel="noopener">NASA's page</a>, or try again in a minute.
+  <button id="status-retry" type="button">Try again</button>
+</div>
+
+<div id="about" class="panel" hidden role="dialog" aria-labelledby="about-title">
+  <button id="about-close" type="button" class="x" aria-label="Close">×</button>
+  <h2 id="about-title">About this picture</h2>
+  <p>NASA's Nancy Grace Roman Space Telescope took this picture of the galaxy cluster Abell 3128, in the southern constellation Horologium. It is shown here at full resolution, streamed piece by piece from STScI's image server.</p>
+  <h3>How we estimated the numbers</h3>
+  <ul>
+    <li><b>Galaxies.</b> NASA says the picture holds "hundreds of thousands" of galaxies. We use 300,000 and assume they're spread evenly, so the count for a view is that view's share of the picture.</li>
+    <li><b>Stars.</b> Galaxies range from millions of stars to trillions. We use 10 billion each as a modest average.</li>
+    <li><b>Size on the sky.</b> From the sky coordinates stored inside NASA's image file: about 56 by 38 arcminutes, a bit under two full Moons across. (NASA's caption says 64 by 46; the coordinates, checked against star positions from ESA's Gaia, say otherwise.) The whole sky is about 70,000 patches this size, or about 200,000 full Moons.</li>
+    <li><b>"Light left … ago."</b> For galaxies, that's how long their light has been travelling, worked out from redshift with a standard model of the universe. It isn't how far away they are now: space has stretched while the light was on its way.</li>
+    <li><b>Life.</b> The planet numbers are measured. Every step after that is a guess, and the picks are yours.</li>
+  </ul>
+  <h3>Credits</h3>
+  <p class="small">Image: <a href="https://science.nasa.gov/asset/roman/abell-3128/" target="_blank" rel="noopener">NASA, Caltech/IPAC, STScI</a>.
+  Labels: this research has made use of the <a href="https://ned.ipac.caltech.edu/" target="_blank" rel="noopener">NASA/IPAC Extragalactic Database (NED)</a>, which is funded by NASA and operated by the California Institute of Technology.
+  Star distances: <a href="https://www.cosmos.esa.int/gaia" target="_blank" rel="noopener">ESA/Gaia/DPAC</a>.
+  Moon: NASA's Scientific Visualization Studio.</p>
+</div>
+
+<footer id="credit">
+  <span class="credit-img">Image: NASA, Caltech/IPAC, STScI</span>
+  <button id="btn-about" type="button" class="linkish">About &amp; sources</button>
+</footer>
+
+<script src="stars.js"></script>
+<script src="labels.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

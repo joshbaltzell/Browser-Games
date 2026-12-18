@@ -70,6 +70,12 @@ The landing page (`index.html`) lists every game as a card. Click one to play.
 | --- | --- |
 | **[Don't Ask Again](games/dont-ask-again/)** | A satirical idle game about vibe coding: approve everything the AI proposes without reading it, then automate the approving. Available in English, Spanish, and Portuguese. |
 
+### Science
+
+| Game | Description |
+| --- | --- |
+| **[A Patch of Sky](games/patch-of-sky/)** | Find the tiny patch of sky NASA's Roman Space Telescope photographed, then zoom into its real image of Abell 3128, with a live readout of how much sky, how many light-years and roughly how many galaxies are in view. Labels mark about 900 known objects (cluster galaxies, background clusters, a gravitational lens, quasars, supernovae, Milky Way stars) from NED and Gaia, and a "How rare is life?" chain turns your guesses into a count of civilizations. Also comes as four single-idea toys for a blog post (how small the patch is, zooming in, old light, how rare life is): `node tools/pack.js patch-of-sky` builds one zip each from `pack.json`; see [the blog kit](docs/research/patch-of-sky-blog-kit.md) and [fact sheet](docs/research/patch-of-sky-facts.md). The 31000 × 21000 image streams from STScI's public Deep Zoom tiles and is not stored in this repo, so it needs a connection. |
+
 ## Project structure
 
 ```

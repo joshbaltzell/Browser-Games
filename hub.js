@@ -325,6 +325,26 @@ const GAMES = [
     accent: "#D9A436",
     art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
   },
+  {
+    title: "A Patch of Sky",
+    description:
+      "Find the tiny patch of sky NASA's Roman Space Telescope photographed, fill the sky with Moons, then zoom into it: Abell 3128, with hundreds of thousands of galaxies and light up to 11 billion years old.",
+    path: "games/patch-of-sky/index.html",
+    play: "phone",
+    tags: ["Space", "Explorer"],
+    accent: "#ffd27a",
+    art: `
+      <svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect width="120" height="80" fill="#05060c" />
+        <circle cx="14" cy="12" r="0.9" fill="#dfe8ff" /><circle cx="104" cy="18" r="1.1" fill="#ffe1b8" />
+        <circle cx="96" cy="64" r="0.8" fill="#dfe8ff" /><circle cx="22" cy="58" r="1" fill="#dfe8ff" />
+        <rect x="44" y="20" width="32" height="20" rx="1" fill="#1a1426" />
+        <circle cx="52" cy="27" r="1.6" fill="#f4efe6" /><circle cx="62" cy="31" r="2.2" fill="#f4efe6" />
+        <circle cx="70" cy="25" r="1.1" fill="#9fc4ff" /><circle cx="56" cy="36" r="0.9" fill="#ffc78a" />
+        <circle cx="67" cy="36" r="1" fill="#f4efe6" />
+        <path d="M40 24 v-6 h6 M74 18 h6 v6 M80 36 v6 h-6 M46 42 h-6 v-6" fill="none" stroke="#ffd27a" stroke-width="1.5" stroke-linecap="round" />
+      </svg>`,
+  },
 ];
 
 const PLAY_MARKS = {
