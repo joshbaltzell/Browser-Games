@@ -727,7 +727,7 @@
     tourintro: {
       html: function () {
         return 'Light is fast, but not instant. Everything in this picture is seen as it was when its light set out, and some of that light is very old.' +
-          '<small>Five stops, from our own galaxy to near the start of time. Each dot on the timeline is one: tap a dot to go straight there.</small>' + timelineHtml(-1);
+          '<small>Five stops, from our own galaxy to near the start of time. The older the light, the deeper the camera dives: a way of picturing looking further back, not a distance scale. Each dot on the timeline is a stop: tap one to go straight there.</small>' + timelineHtml(-1);
       },
       btn: 'Start the tour',
       go: function () { tourGo(0); },
@@ -773,21 +773,47 @@
   // ===== Tour: one photo, many ages =========================================================
   function findLabel(test) { for (var i = 0; i < labels.length; i++) if (test(labels[i])) return labels[i]; return null; }
   var TOUR_ALL = [
-    { id: 'star', lead: 'Start close to home: a star in our own galaxy.', z: 0.5,
+    { id: 'star', lead: 'Start close to home: a star in our own galaxy.',
       o: function () { var best = null; labels.forEach(function (l) { if (l.k === 'star' && (!best || l.v < best.v)) best = l; }); return best; } },
-    { id: 'galaxy', lead: 'Now the cluster itself. Nearly every smudge around here is a galaxy like our Milky Way.', z: 0.25,
+    { id: 'galaxy', lead: 'Now the cluster itself. Nearly every smudge around here is a galaxy like our Milky Way.',
       o: function () { return findLabel(function (l) { return l.cat === 'IC 1945'; }) || findLabel(function (l) { return l.k === 'member'; }); } },
-    { id: 'far-cluster', lead: 'Look past Abell 3128.', z: 0.07,
+    { id: 'far-cluster', lead: 'Look past Abell 3128.',
       o: function () { return findLabel(function (l) { return l.cat === 'SPT-CL J0330-5228'; }); } },
-    { id: 'lens', lead: 'Here, gravity bends light.', z: 0.6,
+    { id: 'lens', lead: 'Here, gravity bends light.',
       o: function () { return findLabel(function (l) { return l.k === 'lens'; }); } },
-    { id: 'quasar', lead: 'The oldest light we could find in the picture.', z: 0.5,
+    { id: 'quasar', lead: 'The oldest light we could find in the picture.',
       o: function () { return findLabel(function (l) { return l.cat === '[MMK2007] J032956.24-522625.5'; }); } },
   ];
   var TOUR = null; // built on first use: the labels are read further down
   function tour() { if (!TOUR) TOUR = TOUR_ALL.filter(function (t) { t.obj = t.o(); return t.obj; }); return TOUR; }
   var tourAt = -1, tourObj = null;
   var UNIVERSE_GYR = 13.8;
+  function ageYears(o) { return o.k === 'star' ? o.v : o.v * 1e9; } // a star's v is light-years: its light's age in years
+  function tlLeft(years) { return 100 - years / 1e9 / UNIVERSE_GYR * 100; } // % along the timeline, Big Bang to now
+  // The camera tells the time story: the older a stop's light, the deeper the camera dives into the picture.
+  // The nearby star is the shallowest dive, just in from the whole picture; the quasar (the oldest light) the
+  // deepest. It's a picture of looking further back in time, not a distance scale: very distant galaxies
+  // don't keep getting smaller on the sky. Depth goes with the light's age on a log scale, from about 1.6x
+  // the whole-picture zoom to 1.0 (a screen pixel per image pixel). A big object stops shallower so it still
+  // fits above the card (the far cluster), but each stop is always deeper than the one before it in time.
+  var TOUR_DEEP = 1.0;
+  function tourZ(k) {
+    var list = tour(), oldest = ageYears(list[list.length - 1].obj), z0 = fitZ() * 1.6, prev = 0;
+    var top = storyEl.hidden ? vh : storyEl.getBoundingClientRect().top;
+    for (var i = 0; i <= k; i++) {
+      var o = list[i].obj, z = z0 * Math.pow(TOUR_DEEP / z0, ageYears(o) / oldest);
+      if (o.k === 'cluster') z = Math.min(z, 0.4 * Math.max(top, vh * 0.4) / 900); // its dashed ring stays within the free space
+      z = Math.max(z, prev * 1.25); // still deeper than the stop before
+      prev = Math.min(z, MAX_Z);
+    }
+    return prev;
+  }
+  function yearsText(y) { // the readout while the camera dives: the light's age, ticking
+    if (y < 1e3) return sig2(y) + ' years';
+    if (y < 1e6) return sig2(y / 1e3) + ' thousand years';
+    if (y < 1e9) return sig2(y / 1e6) + ' million years';
+    return (y / 1e9).toFixed(1) + ' billion years';
+  }
   function whenText(o) {
     if (o.k === 'star') return 'Light left around ' + Math.round((2026 - o.v) / 10) * 10;
     return 'Light left ' + gyrText(o.v) + ' ago';
@@ -801,6 +827,7 @@
       marks += '<button type="button" class="tl-stop' + (i === k ? ' now' : i < k ? ' seen' : '') + '" data-stop="' + i + '" style="left:' + left.toFixed(1) + '%;--c:' + KIND[t.obj.k].c + '"' +
         ' aria-label="Stop ' + (i + 1) + ': ' + labelTitle(t.obj) + ', ' + whenText(t.obj).toLowerCase() + '"' + (i === k ? ' aria-current="step"' : '') + '></button>';
     });
+    if (k >= 0 && k < tour().length) marks += '<span class="tl-cur" aria-hidden="true" style="left:' + tlLeft(ageYears(tour()[k].obj)).toFixed(1) + '%"></span>'; // where the camera is in time
     return '<div class="tl"><div class="tl-bar">' + marks + '</div><div class="tl-ends" aria-hidden="true"><span>Big Bang, 13.8 billion years ago</span><span>Now</span></div></div>';
   }
   storyText.addEventListener('click', function (e) {
@@ -814,13 +841,29 @@
     return { x: o.x + (vw / 2 - sx) / z, y: o.y + (vh / 2 - sy) / z, z: z };
   }
   function tourGo(k) {
+    var from = mode === 'tour' && tourObj ? tourObj : null; // the stop the camera is leaving, if any
     mode = 'tour'; step = null; tourAt = k; hud.hidden = true; showInfo(null);
     var t = tour()[k]; tourObj = t.obj;
     var last = k === tour().length - 1;
     setCard('<span class="tour-step">Stop ' + (k + 1) + ' of ' + tour().length + ' · ' + labelTitle(t.obj) + '</span>' +
       '<span class="tour-when">' + whenText(t.obj) + '</span>' + t.lead +
       '<small>' + labelNote(t.obj) + '</small>' + timelineHtml(k), last ? 'Finish' : 'Next stop', last ? '' : 'Skip tour');
-    fly(centreOn(t.obj, Math.min(MAX_Z, t.z)), k === 0 ? 2600 : 3000);
+    var to = centreOn(t.obj, tourZ(k));
+    if (reduceMotion) { flight = null; zoomGoal = null; cam.x = to.x; cam.y = to.y; cam.z = to.z; return; } // a cut, not a swoop
+    // A swoop: out toward the whole picture, so you see where the next object sits, then a dive in to it.
+    // While it dives, the card's age readout ticks from the last stop's light to this one's, and the
+    // timeline's marker slides along with it.
+    var whenEl = storyText.querySelector('.tour-when'), cur = storyText.querySelector('.tl-cur');
+    var y0 = from ? ageYears(from) : null, y1 = ageYears(t.obj), final = whenText(t.obj);
+    var tick = y0 === null || y0 === y1 ? null : function (e) {
+      var u = smooth(0.4, 1, e), y = Math.exp(Math.log(y0) + (Math.log(y1) - Math.log(y0)) * u);
+      if (whenEl) whenEl.textContent = u >= 1 ? final : u <= 0 ? whenText(from) : 'Light left ' + yearsText(y) + ' ago';
+      if (cur) cur.style.left = tlLeft(y).toFixed(2) + '%';
+    };
+    if (tick) tick(0);
+    fly(to, k === 0 && !from ? 2600 : 3600, function () { if (tick) tick(1); });
+    if (from) flight.swoop = Math.min(home().z, cam.z, to.z); // how far out the middle of the flight pulls back: the whole picture
+    flight.tick = tick;
   }
   function tourNext() { if (tourAt < tour().length - 1) tourGo(tourAt + 1); else tourEnd(); }
   function tourEnd() {
@@ -1362,9 +1405,15 @@
 
     if (flight) {
       var t = clamp((now - flight.t0) / flight.dur, 0, 1), e = flight.ease(t);
-      cam.x = flight.from.x + (flight.to.x - flight.from.x) * e;
-      cam.y = flight.from.y + (flight.to.y - flight.from.y) * e;
-      cam.z = Math.exp(Math.log(flight.from.z) + (Math.log(flight.to.z) - Math.log(flight.from.z)) * e);
+      var la = Math.log(flight.from.z), lb = Math.log(flight.to.z), pe = e, hump = 0;
+      if (flight.swoop) { // zoom out through the swoop level, then in; the centre travels mostly while zoomed out
+        hump = Math.max(0, (la + lb) / 2 - Math.log(flight.swoop));
+        pe = smooth(0.15, 0.85, e);
+      }
+      cam.x = flight.from.x + (flight.to.x - flight.from.x) * pe;
+      cam.y = flight.from.y + (flight.to.y - flight.from.y) * pe;
+      cam.z = Math.exp(la + (lb - la) * e - 4 * hump * e * (1 - e));
+      if (flight.tick) flight.tick(e);
       if (t >= 1) { var done = flight.done; flight = null; if (done) done(); }
     } else if (zoomGoal) {
       var nz = cam.z * Math.pow(zoomGoal.z / cam.z, 1 - Math.exp(-dt / 70));
@@ -1434,7 +1483,7 @@
     if (!t) return false;
     var h = home(); cam.x = h.x; cam.y = h.y; cam.z = h.z;
     startExplore(); storyEl.hidden = true; setLabels(true);
-    fly(centreOn(t.obj, Math.min(MAX_Z, t.z)), 2400, function () { showInfo(t.obj); });
+    fly(centreOn(t.obj, tourZ(tour().indexOf(t))), 2400, function () { showInfo(t.obj); });
     return true;
   }
   if (!(DEEP && deepLink(DEEP))) restart();
