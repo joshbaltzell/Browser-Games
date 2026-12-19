@@ -861,7 +861,7 @@
       if (cur) cur.style.left = tlLeft(y).toFixed(2) + '%';
     };
     if (tick) tick(0);
-    fly(to, k === 0 && !from ? 2600 : 3600, function () { if (tick) tick(1); });
+    fly(to, k === 0 && !from ? 1700 : 2300, function () { if (tick) tick(1); }); // quick enough to feel like one move
     if (from) flight.swoop = Math.min(home().z, cam.z, to.z); // how far out the middle of the flight pulls back: the whole picture
     flight.tick = tick;
   }
@@ -907,7 +907,7 @@
     { kind: 'fact', title: 'The Goldilocks zone', factor: 0.2, what: 'planets in the Goldilocks zone',
       q: 'About 1 in 5 Sun-like stars has a rocky planet in its Goldilocks zone: not too hot, not too cold, so water can stay liquid.',
       hint: 'We\'ll use 1 in 5 for every star. Those are the numbers astronomers have measured. From here on, nobody knows the odds, so you decide.' },
-    { kind: 'choice', title: 'Other homes', def: 0, what: 'possible homes for life',
+    { kind: 'choice', id: 'homes', title: 'Other homes', def: 0, what: 'possible homes for life',
       q: 'Should life count only on Goldilocks planets? Life as we know it needs liquid water, but maybe not sunlight.',
       hint: 'Jupiter\'s moon Europa and Saturn\'s moon Enceladus likely hide oceans under their ice, warmed from inside. Some scientists have imagined life floating in a gas giant\'s clouds, or in Titan\'s methane lakes. Nobody knows if any of it is alive.',
       opts: [
@@ -915,19 +915,19 @@
         { label: 'Plus icy moons with hidden oceans', short: 'plus ocean moons', mult: 3, note: 'Our solar system has one Earth but several likely ocean moons. Not every star has giant planets with moons, so call it about 3 times the homes. A rough guess.' },
         { label: 'Plus stranger life: gas-giant clouds, methane lakes', short: 'plus stranger life', mult: 10, note: 'Life unlike anything on Earth. Very speculative: call it 10 times the homes.' },
       ] },
-    { kind: 'pick', title: 'Simple life', min: -12, max: 1, def: -1, what: 'times simple life got started',
+    { kind: 'pick', id: 'simple', title: 'Simple life', min: -12, max: 1, def: -1, what: 'times simple life got started',
       q: 'On one of those worlds, over billions of years, how often does simple life get started?',
       hint: 'On Earth, life shows up early, within a few hundred million years of the planet cooling. That hints it might be easy, but we only have one example. It could even start more than once on the same world.' },
-    { kind: 'pick', title: 'Many cells', min: -12, max: 0, def: -1, what: 'times it became many-celled',
+    { kind: 'pick', id: 'cells', title: 'Many cells', min: -12, max: 0, def: -1, what: 'times it became many-celled',
       q: 'How often does simple, single-celled life go on to become many-celled life?',
       hint: 'On Earth, single cells had the planet to themselves for about 2 billion years. Then many-celled life evolved many separate times: animals, plants, fungi, seaweeds.' },
-    { kind: 'pick', title: 'Thinking animals', min: -12, max: 0, def: -1, what: 'times thinking animals evolved',
+    { kind: 'pick', id: 'thinking', title: 'Thinking animals', min: -12, max: 0, def: -1, what: 'times thinking animals evolved',
       q: 'How often does many-celled life lead to animals that think, as we understand thinking: learning, remembering, solving problems?',
       hint: 'On Earth, clever brains evolved separately in octopuses, in birds like crows, and in mammals like apes and dolphins.' },
-    { kind: 'pick', title: 'Minds like ours', min: -12, max: 0, def: -1, what: 'times a species became self-aware like us',
+    { kind: 'pick', id: 'minds', title: 'Minds like ours', min: -12, max: 0, def: -1, what: 'times a species became self-aware like us',
       q: 'How often do thinking animals become sentient the way we are: language, a sense of self, the ability to wonder about the stars?',
       hint: 'In more than 500 million years of animals on Earth, it has happened once that we know of.' },
-    { kind: 'pick', title: 'Space travel', min: -12, max: 0, def: -1, what: 'civilizations that reached space',
+    { kind: 'pick', id: 'space', title: 'Space travel', min: -12, max: 0, def: -1, what: 'civilizations that reached space',
       q: 'How often does a species like that make it to space?',
       hint: 'Humans took about 300,000 years, and first reached space in 1957. Plenty could stop a species first: its planet, its resources, itself.' },
     { kind: 'result', title: 'Your answer' },
@@ -1044,6 +1044,22 @@
     ctx.globalAlpha = 1;
   }
 
+  // The embedding page (the blog post) can hear the reader's answer: a 'start' when the questions begin, and an
+  // 'answer' each time the result shows. odds: each guess's chosen log10 odds per try (for 'homes', the log10 of
+  // its multiplier). The page checks the message's origin itself.
+  function tellParent(msg) {
+    if (window.parent === window) return;
+    msg.jb = 'patch-of-sky';
+    try { window.parent.postMessage(msg, '*'); } catch (e) {}
+  }
+  function tellAnswer(n) {
+    var odds = {};
+    LIFE_STAGES.forEach(function (st, i) {
+      if (st.kind === 'pick') odds[st.id] = lifePick[i];
+      else if (st.kind === 'choice') odds[st.id] = Math.log10(st.opts[lifePick[i]].mult);
+    });
+    tellParent({ type: 'answer', civilizations: n, odds: odds });
+  }
   function lifeShow(k) {
     lifeAt = k;
     var s = LIFE_STAGES[k], picks = LIFE_STAGES.filter(function (t) { return t.kind === 'pick'; }).length;
@@ -1052,6 +1068,7 @@
     lifeNext.textContent = s.kind === 'result' ? (MODE === 'life' ? 'Start over' : 'Done') : k === LIFE_STAGES.length - 2 ? 'See the answer' : 'Next';
     if (s.kind === 'result') {
       var n = countAfter(k - 1);
+      tellAnswer(n);
       var rows = '<tr><td>Goldilocks planets</td><td>' + bigWords(countAfter(2)) + '</td></tr>';
       for (var i = 3; i < k; i++) {
         var st = LIFE_STAGES[i], odds = st.kind === 'choice' ? st.opts[lifePick[i]].short : oddsLabel(lifePick[i], i);
@@ -1102,7 +1119,7 @@
   lifeRange.addEventListener('input', lifeUpdate);
   lifeNext.addEventListener('click', function () {
     if (lifeAt < LIFE_STAGES.length - 1) lifeShow(lifeAt + 1);
-    else if (MODE === 'life') { lifePick = LIFE_STAGES.map(function (st) { return st.def; }); lifeShow(0); lifeNext.focus({ preventScroll: true }); }
+    else if (MODE === 'life') { lifePick = LIFE_STAGES.map(function (st) { return st.def; }); tellParent({ type: 'start' }); lifeShow(0); lifeNext.focus({ preventScroll: true }); }
     else lifeClose();
   });
   lifeBack.addEventListener('click', function () { lifeShow(LIFE_STAGES[lifeAt].kind === 'result' ? 3 : Math.max(0, lifeAt - 1)); });
@@ -1118,6 +1135,7 @@
   function lifeOpen() {
     hud.hidden = true; mode = 'life'; step = null; edgeNote.hidden = true; showInfo(null); storyEl.hidden = true;
     lifeEl.hidden = false;
+    tellParent({ type: 'start' });
     lifeShow(0);
     fly(lifeView(), 1400);
     lifeNext.focus({ preventScroll: true });
@@ -1445,6 +1463,7 @@
     drawMarker();
     drawAllSky(dt, now);
     updateHud(imgA);
+    keepHash(now);
 
     if (failCount >= 6 && loadedCount === 0 && statusEl.hidden) statusEl.hidden = false;
     requestAnimationFrame(frame);
@@ -1486,7 +1505,37 @@
     fly(centreOn(t.obj, tourZ(tour().indexOf(t))), 2400, function () { showInfo(t.obj); });
     return true;
   }
-  if (!(DEEP && deepLink(DEEP))) restart();
+  // Share this view (full explorer only): while exploring, the address keeps the view as #v=x,y,zoom (image
+  // pixels at the centre, rounded; zoom in screen px per image px, 3 significant figures). Opening such an
+  // address skips the story and starts exploring right there.
+  function viewHash() { return '#v=' + Math.round(cam.x) + ',' + Math.round(cam.y) + ',' + Number(cam.z.toPrecision(3)); }
+  function viewLink(v) {
+    var m = /^v=(-?[\d.]+),(-?[\d.]+),([\d.e-]+)$/.exec(v);
+    if (!m) return false;
+    cam.x = +m[1]; cam.y = +m[2];
+    startExplore(); storyEl.hidden = true;
+    cam.z = clamp(+m[3], minZ(), MAX_Z); clampCenter();
+    return true;
+  }
+  var lastHash = 0;
+  function keepHash(now) {
+    if (MODE !== 'full' || !history.replaceState || now - lastHash < 400) return;
+    lastHash = now;
+    var h = mode === 'explore' && !flight ? viewHash() : '';
+    if (!h && !/^#v=/.test(location.hash)) return; // leave other addresses (#lens) alone
+    if (h !== location.hash) history.replaceState(null, '', location.pathname + location.search + h);
+  }
+  var shareBtn = document.getElementById('btn-share');
+  if (MODE !== 'full') shareBtn.hidden = true;
+  shareBtn.addEventListener('click', function () {
+    lastHash = 0; keepHash(performance.now() + 1000);
+    var url = location.href, coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+    function said(t) { shareBtn.textContent = t; setTimeout(function () { shareBtn.textContent = 'Share this view'; }, 2000); }
+    if (coarse && navigator.share) { navigator.share({ title: document.title, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { said('Link copied'); }, function () { window.prompt('Copy this link:', url); });
+    else window.prompt('Copy this link:', url);
+  });
+  if (!(DEEP && (viewLink(DEEP) || deepLink(DEEP)))) restart();
   requestAnimationFrame(frame);
 
   // For dev checks
