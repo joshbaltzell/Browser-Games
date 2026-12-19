@@ -176,8 +176,13 @@ button.ghost:hover { background: #33446d; }
 .tour-when { display: block; font-size: 22px; font-weight: 800; color: #ffd27a; margin-bottom: 6px; }
 .tl { margin: 12px 4px 0; }
 .tl-bar { position: relative; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #3a2a4a, #24304f 70%, #33446d); }
-.tl-bar i { position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; opacity: 0.55; }
-.tl-bar i.now { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
+/* Each stop is a button: a 12px dot in a 22px target, so it can be pressed to fly there. */
+.tl-bar button.tl-stop { position: absolute; top: -9px; width: 22px; height: 22px; margin-left: -11px; padding: 0; border-radius: 50%; background: none; cursor: pointer; }
+.tl-stop::before { content: ""; position: absolute; left: 5px; top: 5px; width: 12px; height: 12px; border-radius: 50%; background: var(--c); opacity: 0.35; transition: opacity 0.15s, box-shadow 0.15s; }
+.tl-stop.seen::before { opacity: 0.7; }
+.tl-stop.now::before { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25); }
+.tl-stop:hover::before { opacity: 1; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.4); }
+.tl-bar button.tl-stop:hover { background: none; }
 .tl-ends { display: flex; justify-content: space-between; font-size: 11px; color: #8090b0; margin-top: 6px; }
 
 /* HUD extras */

@@ -208,20 +208,27 @@
   var flight = null;   // scripted camera move
   function fly(to, dur, done) {
     zoomGoal = null; vel.x = vel.y = 0;
-    flight = { from: { x: cam.x, y: cam.y, z: cam.z }, to: to, t0: performance.now(), dur: reduceMotion ? dur * 0.3 : dur, done: done };
+    // A new flight that cuts into one still under way sets off at speed (ease out only): starting again from
+    // a standstill each time would keep the camera creeping if the player clicks on quickly.
+    flight = { from: { x: cam.x, y: cam.y, z: cam.z }, to: to, t0: performance.now(), dur: reduceMotion ? dur * 0.3 : dur, done: done, ease: flight ? easeOut : ease };
   }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function home() { return MODE === 'zoom' ? { x: (DATA_BOX.x0 + DATA_BOX.x1) / 2, y: (DATA_BOX.y0 + DATA_BOX.y1) / 2, z: fitZ() } : { x: IMG_W / 2, y: IMG_H / 2, z: fitZ() }; }
   function skyView() { return { x: IMG_W / 2, y: IMG_H / 2, z: introZ() }; }
-  // Pulled right back: the horizon sits just above the story card and about 45 degrees of sky rise
-  // above it, so the Moons can be seen filling the sky the way you'd see it standing outside.
-  var MOONS_SKY_DEG = 45, MOONS_DOME = 0.72 * MOONS_SKY_DEG * DEG; // the fill stops as a dome over the horizon, dark sky above it
+  // Pulled right back: what you'd see standing outside, looking at the horizon with about 120 degrees
+  // of vision from side to side. The horizon sits just above the story card and every bit of sky above it
+  // is filled with Moons. A tall frame (a phone held upright) would then reach past the zenith, so there
+  // the view stops at about 80 degrees up and is narrower from side to side instead.
+  // The sky is drawn flat, one degree the same size everywhere, as a photo of a stretch of horizon would
+  // look; that's close near the horizon and a little generous higher up (see moonsCovered).
+  var MOONS_FOV_DEG = 120, MOONS_UP_DEG = 80;
   function horizonScreenY() {
     var top = storyEl.getBoundingClientRect().top;
     return clamp(Math.min(vh * 0.82, top - 18), vh * 0.5, vh * 0.9);
   }
   function moonsView() {
-    var hs = horizonScreenY(), z = hs / (MOONS_SKY_DEG * DEG);
+    var hs = horizonScreenY(), z = Math.max(vw / (MOONS_FOV_DEG * DEG), hs / (MOONS_UP_DEG * DEG));
     return { x: IMG_W / 2, y: HORIZON_Y - (hs - vh / 2) / z, z: z };
   }
 
@@ -398,16 +405,25 @@
     var far = smooth(4 * DEG, 14 * DEG, Math.abs(wx - IMG_W / 2));
     if (far > 0) y -= far * DEG * (1.3 + 0.9 * Math.sin(wx / (9 * DEG) + 0.7) + 0.5 * Math.sin(wx / (3.7 * DEG) + 2.1) + 0.25 * Math.sin(wx / (1.3 * DEG)));
     // Trees at their true size on the sky, the same scale as the Moons and Roman's patch: conifers 12 to 25 m
-    // tall on a treeline about 1.5 km away stand 0.46 to 0.95 degrees tall (atan(height / 1500 m)), about one
-    // to two full Moons (31 arcminutes). The distance is our assumption; the angles follow from it.
-    var cell = 0.2 * DEG, k = Math.floor(wx / cell), tree = 0;
+    // tall. Straight ahead, under the patch, they stand on a treeline about 1.5 km away, so they are 0.46 to
+    // 0.95 degrees tall (atan(height / 1500 m)), about one to two full Moons (31 arcminutes), and stay below
+    // the patch, 1.7 degrees up. Out to the sides, on the hills, the trees are nearer, about 400 m away:
+    // 1.7 to 3.6 degrees tall (atan(height / 400 m)), and spaced wider on the sky by the same ratio. The
+    // distances are our assumption; the angles follow from them. At the pulled-back view (about 120 degrees
+    // across) a degree is only a few pixels, so the far trees are a ragged edge and the near ones read as trees.
+    var tree = Math.max(trees(wx, 1500, 1, 0), far > 0 ? far * trees(wx, 400, 0.85, 1) : 0);
+    return y - tree;
+  }
+  function trees(wx, dist, keep, seed) { // the tallest tree top at wx, in world px, for a treeline dist metres away
+    var scale = 1500 / dist, cell = 0.2 * DEG * scale, k = Math.floor(wx / cell), tree = 0;
     for (var j = k - 3; j <= k + 3; j++) {
-      var h = hash3(77, j, 3);
-      if ((h & 255) > 150) continue; // gaps between the trees
-      var tx = (j + 0.2 + 0.6 * ((h >>> 16) & 255) / 255) * cell, th = DEG * (0.46 + ((h >>> 8) & 255) / 255 * 0.49), tw = th * 0.4;
+      var h = hash3(77 + seed, j, 3);
+      if ((h & 255) > 150 * keep) continue; // gaps between the trees
+      var hm = 12 + ((h >>> 8) & 255) / 255 * 13; // 12 to 25 m tall
+      var tx = (j + 0.2 + 0.6 * ((h >>> 16) & 255) / 255) * cell, th = DEG * Math.atan(hm / dist) * 180 / Math.PI, tw = th * 0.4;
       tree = Math.max(tree, th * (1 - Math.abs(wx - tx) / (tw / 2)));
     }
-    return y - tree;
+    return tree;
   }
   var groundA = 1; // fades out when we zoom far out, except while the Moons fill the sky above it
   function drawGlow() {
@@ -423,7 +439,7 @@
   }
   function drawGround() {
     if (groundA < 0.01) return;
-    if ((HORIZON_Y - 4.5 * DEG - cam.y) * cam.z + vh / 2 > vh + 4) return;
+    if ((HORIZON_Y - 8 * DEG - cam.y) * cam.z + vh / 2 > vh + 4) return; // hills and their trees reach about 7 degrees
     ctx.beginPath(); ctx.moveTo(-2, vh + 2);
     for (var x = -2; x <= vw + 4; x += 2) ctx.lineTo(x, (groundAt(cam.x + (x - vw / 2) / cam.z) - cam.y) * cam.z + vh / 2);
     ctx.lineTo(vw + 4, vh + 2); ctx.closePath();
@@ -477,7 +493,7 @@
   var MOON_SQDEG = Math.PI * Math.pow(31 / 60 / 2, 2);               // ~0.21 square degrees
   var SKY_MOONS = SKY_SQDEG / MOON_SQDEG;                             // ~200,000 Moons' worth of sky
   var PATCH_MOONS = SKY_SQDEG / SKY_PATCHES / MOON_SQDEG;             // ~2.8 Moons' worth in Roman's patch
-  var moonFill = { r: 0, on: false, a: 0 };
+  var moonFill = { r: 0, s: 0, on: false, a: 0 }; // s: 0 to 1, how far the fill has spread toward the view's corners
   var HEX_H = MOON_PX * Math.sqrt(3) / 2;
   var moonSprite = document.createElement('canvas'); moonSprite.width = moonSprite.height = 64;
   var spriteReady = false;
@@ -489,22 +505,39 @@
     else { m.fillStyle = '#cfcfc8'; m.fillRect(0, 0, 64, 64); }
     m.restore();
   }
-  function moonsCovered() { // Moons laid so far above the horizon, not counting the patch's own share
-    var r = moonFill.r, d = HORIZON_Y - IMG_H / 2, area = Math.PI * r * r;
-    if (r > d) area -= r * r * Math.acos(d / r) - d * Math.sqrt(r * r - d * d); // the part under the ground
-    return Math.max(0, Math.round(area / (MOON_PX * HEX_H) - PATCH_MOONS));
+  // Moons' worth of the sky the fill covers in this view, above the horizon, not counting the patch's own
+  // share. Counted the same way as the whole-sky figure (sky area / one Moon's area) and over the sky's true
+  // area: a band of sky from the horizon up to altitude h, a degrees wide, is a * sin(h) square radians.
+  // The flat picture is a little generous higher up, so this is a bit less than the Moons drawn.
+  function moonsCovered() {
+    var x0 = cam.x - vw / 2 / cam.z, x1 = cam.x + vw / 2 / cam.z, y0 = cam.y - vh / 2 / cam.z;
+    var top = Math.min(90, (HORIZON_Y - y0) / DEG); // altitude of the view's top edge, degrees
+    if (top <= 0) return 0;
+    var N = 48, cx = IMG_W / 2, cy = IMG_H / 2, r2 = moonFill.r * moonFill.r, sr = 0, R = Math.PI / 180;
+    for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) { // cells of the view's sky, in azimuth and altitude
+      var wx = x0 + (i + 0.5) / N * (x1 - x0), h0 = top * j / N, h1 = top * (j + 1) / N, wy = HORIZON_Y - (h0 + h1) / 2 * DEG;
+      var dx = wx - cx, dy = wy - cy;
+      if (dx * dx + dy * dy <= r2) sr += (x1 - x0) / N / DEG * R * (Math.sin(h1 * R) - Math.sin(h0 * R));
+    }
+    return Math.max(0, sr / (R * R) / MOON_SQDEG - PATCH_MOONS);
+  }
+  function moonsText() { var n = moonsCovered(); return n < 100 ? Math.round(n).toLocaleString() : sig2(n); }
+  function moonFillGoal() { // past the view's farthest corner from the patch, so no edge of the fill shows
+    var hw = vw / 2 / cam.z, hh = vh / 2 / cam.z;
+    return 1.15 * Math.hypot(Math.abs(cam.x - IMG_W / 2) + hw, Math.abs(cam.y - IMG_H / 2) + hh);
   }
   function drawMoons(dt) {
     moonFill.a += ((moonFill.on ? 1 : 0) - moonFill.a) * (1 - Math.exp(-dt / 300));
     if (moonFill.a < 0.01) return;
     if (!spriteReady) makeSprite();
-    if (moonFill.on) { // the fill keeps up with the camera, a little ahead of the view's edge
-      var goal = Math.min(0.8 * Math.hypot(vw, vh) / cam.z, MOONS_DOME);
-      if (goal > moonFill.r) moonFill.r += (goal - moonFill.r) * (1 - Math.exp(-dt / (reduceMotion ? 30 : 260)));
+    if (moonFill.on) { // the fill spreads out from the patch for a moment, then always reaches past the view's
+      // corners, so while the camera pulls back the whole visible sky is Moons and no round edge shows
+      moonFill.s += (1 - moonFill.s) * (1 - Math.exp(-dt / (reduceMotion ? 30 : 350)));
+      moonFill.r = Math.max(moonFill.r, (moonFill.s > 0.995 ? 1 : moonFill.s) * moonFillGoal());
     }
     var x0 = cam.x - vw / 2 / cam.z, x1 = cam.x + vw / 2 / cam.z, y0 = cam.y - vh / 2 / cam.z, y1 = cam.y + vh / 2 / cam.z;
     var cx = IMG_W / 2, cy = IMG_H / 2, d = MOON_PX * cam.z;
-    if (step === 'moons') { var mn = document.getElementById('moons-n'); if (mn) mn.textContent = moonsCovered().toLocaleString(); } // the dome is still growing
+    if (step === 'moons') { var mn = document.getElementById('moons-n'); if (mn) mn.textContent = moonsText(); } // the fill may still be spreading
     if (d < 12) { drawMoonPattern(cx, cy, d); return; } // tens of thousands of tiny Moons: one patterned fill
     var r0 = Math.floor((y0 - cy) / HEX_H) - 1, r1 = Math.ceil((y1 - cy) / HEX_H) + 1;
     var bx0 = DATA_BOX.x0 - MOON_PX * 0.45, bx1 = DATA_BOX.x1 + MOON_PX * 0.45, by0 = DATA_BOX.y0 - MOON_PX * 0.45, by1 = DATA_BOX.y1 + MOON_PX * 0.45;
@@ -647,7 +680,7 @@
   var hud = document.getElementById('hud');
   function zoomIn() { // from the sky, down into Roman's picture
     marker.goal = 0; moonFill.on = false; allsky.goal = 0; storyEl.classList.add('gone');
-    fly(home(), wideStep() ? 4200 : 3200, function () { moonFill.r = 0; showStep('cluster'); });
+    fly(home(), wideStep() ? 4200 : 3200, function () { moonFill.r = 0; moonFill.s = 0; showStep('cluster'); });
     step = 'flying';
   }
   var STEPS = {
@@ -662,7 +695,7 @@
         '<small>It is about two full Moons wide.</small>',
       btn: 'How much of the sky is that?',
       go: function () {
-        moonFill.on = true; moonFill.r = 0; storyEl.classList.add('gone');
+        moonFill.on = true; moonFill.r = 0; moonFill.s = 0; storyEl.classList.add('gone');
         step = 'moons'; // wide-view rules from here
         fly(moonsView(), 6200, function () { showStep('moons'); });
       },
@@ -670,8 +703,8 @@
     moons: {
       html: function () {
         return 'Covering the whole sky would take about ' + sig2(SKY_MOONS) + ' full Moons.' +
-          '<small>Roman\'s patch, in the gold ring, is about ' + Math.round(PATCH_MOONS) + ' Moons\' worth of sky. Here are the first <span id="moons-n">' + moonsCovered().toLocaleString() + '</span> Moons around it. ' +
-          'And that\'s only the sky above the horizon: the other half is under your feet.</small>';
+          '<small>Roman\'s patch, in the gold ring, is about ' + Math.round(PATCH_MOONS) + ' Moons\' worth of sky. Just the sky in this view takes about <span id="moons-n">' + moonsText() + '</span>. ' +
+          'Turn around or look up and there\'s more, and the other half of the sky is under your feet.</small>';
       },
       btn: 'Show me the whole sky',
       go: function () { allsky.goal = 1; allsky.px = allsky.py = null; showStep('allsky'); },
@@ -692,8 +725,10 @@
       go: function () { startExplore(); zoomGoal = { z: clamp(cam.z * 2.5, minZ(), MAX_Z), sx: vw / 2, sy: vh / 2 }; },
     },
     tourintro: {
-      html: 'Light is fast, but not instant. Everything in this picture is seen as it was when its light set out, and some of that light is very old.' +
-        '<small>Five stops, from our own galaxy to near the start of time.</small>',
+      html: function () {
+        return 'Light is fast, but not instant. Everything in this picture is seen as it was when its light set out, and some of that light is very old.' +
+          '<small>Five stops, from our own galaxy to near the start of time. Each dot on the timeline is one: tap a dot to go straight there.</small>' + timelineHtml(-1);
+      },
       btn: 'Start the tour',
       go: function () { tourGo(0); },
     },
@@ -757,15 +792,21 @@
     if (o.k === 'star') return 'Light left around ' + Math.round((2026 - o.v) / 10) * 10;
     return 'Light left ' + gyrText(o.v) + ' ago';
   }
+  // Every stop is a dot on the timeline at the age of its light, and a button: pressing one flies there.
+  // k is the current stop (-1: none yet); stops already seen are brighter than those still ahead.
   function timelineHtml(k) {
     var marks = '';
     tour().forEach(function (t, i) {
-      if (i > k) return;
       var gyr = t.obj.k === 'star' ? 0 : t.obj.v, left = 100 - gyr / UNIVERSE_GYR * 100;
-      marks += '<i class="' + (i === k ? 'now' : '') + '" style="left:' + left.toFixed(1) + '%;background:' + KIND[t.obj.k].c + '"></i>';
+      marks += '<button type="button" class="tl-stop' + (i === k ? ' now' : i < k ? ' seen' : '') + '" data-stop="' + i + '" style="left:' + left.toFixed(1) + '%;--c:' + KIND[t.obj.k].c + '"' +
+        ' aria-label="Stop ' + (i + 1) + ': ' + labelTitle(t.obj) + ', ' + whenText(t.obj).toLowerCase() + '"' + (i === k ? ' aria-current="step"' : '') + '></button>';
     });
-    return '<div class="tl" aria-hidden="true"><div class="tl-bar">' + marks + '</div><div class="tl-ends"><span>Big Bang, 13.8 billion years ago</span><span>Now</span></div></div>';
+    return '<div class="tl"><div class="tl-bar">' + marks + '</div><div class="tl-ends" aria-hidden="true"><span>Big Bang, 13.8 billion years ago</span><span>Now</span></div></div>';
   }
+  storyText.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.tl-stop');
+    if (b) tourGo(+b.getAttribute('data-stop'));
+  });
   function centreOn(o, z) { // put o in the free space above the card
     var top = storyEl.hidden ? vh : storyEl.getBoundingClientRect().top;
     var right = hud.hidden ? vw : hud.getBoundingClientRect().left;
@@ -790,7 +831,7 @@
     mode = 'story'; step = 'tourdone';
     STEPS.tourdone = {
       html: 'One photo, holding light from the 1870s and from 11 billion years ago.' +
-        '<small>Every ring now marks something astronomers have catalogued. Tap one to read about it.</small>',
+        '<small>Every ring now marks something astronomers have catalogued. Tap one to read about it, or a dot on the timeline to go back to that stop.</small>' + timelineHtml(tour().length),
       btn: 'Explore', go: function () { startExplore(); },
     };
     showStep('tourdone');
@@ -1320,7 +1361,7 @@
     var dt = Math.min(64, now - last); last = now; frameNo++;
 
     if (flight) {
-      var t = clamp((now - flight.t0) / flight.dur, 0, 1), e = ease(t);
+      var t = clamp((now - flight.t0) / flight.dur, 0, 1), e = flight.ease(t);
       cam.x = flight.from.x + (flight.to.x - flight.from.x) * e;
       cam.y = flight.from.y + (flight.to.y - flight.from.y) * e;
       cam.z = Math.exp(Math.log(flight.from.z) + (Math.log(flight.to.z) - Math.log(flight.from.z)) * e);
@@ -1381,7 +1422,7 @@
   if (MODE === 'tour') hideEl('btn-life');
   var DEEP = MODE === 'full' ? location.hash.slice(1) : '';
   function restart() {
-    flight = null; zoomGoal = null; marker.goal = 0; marker.a = 0; moonFill.on = false; moonFill.r = 0; allsky.goal = 0;
+    flight = null; zoomGoal = null; marker.goal = 0; marker.a = 0; moonFill.on = false; moonFill.r = 0; moonFill.s = 0; allsky.goal = 0;
     hud.hidden = true; showInfo(null); tourObj = null; tourAt = -1;
     if (MODE === 'full' || MODE === 'patch') { cam.x = IMG_W / 2; cam.y = IMG_H / 2; cam.z = introZ(); showStep('sky'); }
     else if (MODE === 'zoom') { var h = home(); cam.x = h.x; cam.y = h.y; cam.z = h.z; showStep('cluster'); }
