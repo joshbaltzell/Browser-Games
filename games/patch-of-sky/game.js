@@ -140,7 +140,7 @@
   function fitZ() { return Math.min(vw / IMG_W, vh / IMG_H) * 0.95; }
   function introZ() { return Math.min(vw, vh) / INTRO_SKY_PX; }
   function wideStep() { return step === 'moons' || step === 'allsky'; } // zoomed far out, ground hidden
-  function minZ() { return wideStep() ? Math.max(vw, vh) / (60 * DEG) : introZ() * 0.6; }
+  function minZ() { return wideStep() ? Math.min(Math.max(vw, vh) / (60 * DEG), moonsView().z * 0.8) : introZ() * 0.6; }
   var MAX_Z = 1.6; // a bit past native resolution; beyond this it only blurs
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function smooth(e0, e1, x) { var t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
@@ -155,7 +155,8 @@
   }
   function clampCenter() {
     var groundLimit = wideStep() ? Infinity : HORIZON_Y - 0.25 * vh / cam.z; // keep at least a quarter of the view above the ground
-    if (mode === 'story' && wideStep()) { cam.x = IMG_W / 2; cam.y = IMG_H / 2; } // centred on the patch
+    if (mode === 'story' && step === 'moons') { cam.x = IMG_W / 2; cam.y = HORIZON_Y - (horizonScreenY() - vh / 2) / cam.z; } // horizon held near the bottom
+    else if (mode === 'story' && wideStep()) { cam.x = IMG_W / 2; cam.y = IMG_H / 2; } // centred on the patch
     else if (mode === 'story') { // look around a little, but keep the patch nearby
       cam.x = clamp(cam.x, IMG_W / 2 - 1.3 * DEG, IMG_W / 2 + 1.3 * DEG);
       cam.y = clamp(cam.y, IMG_H / 2 - 1.3 * DEG, Math.min(IMG_H / 2 + 0.7 * DEG, groundLimit));
@@ -176,6 +177,17 @@
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
   function home() { return { x: IMG_W / 2, y: IMG_H / 2, z: fitZ() }; }
   function skyView() { return { x: IMG_W / 2, y: IMG_H / 2, z: introZ() }; }
+  // Pulled right back: the horizon sits just above the story card and about 45 degrees of sky rise
+  // above it, so the Moons can be seen filling the sky the way you'd see it standing outside.
+  var MOONS_SKY_DEG = 45, MOONS_DOME = 0.72 * MOONS_SKY_DEG * DEG; // the fill stops as a dome over the horizon, dark sky above it
+  function horizonScreenY() {
+    var top = storyEl.getBoundingClientRect().top;
+    return clamp(Math.min(vh * 0.82, top - 18), vh * 0.5, vh * 0.9);
+  }
+  function moonsView() {
+    var hs = horizonScreenY(), z = hs / (MOONS_SKY_DEG * DEG);
+    return { x: IMG_W / 2, y: HORIZON_Y - (hs - vh / 2) / z, z: z };
+  }
 
   // ===== Tiles =========================================================================
   var cache = new Map(); // key -> {img, ok, err, used, L}
@@ -346,6 +358,9 @@
   // away as you zoom in, the way the ground leaves a telescope's view.
   function groundAt(wx) { // world y of the silhouette top at world x
     var y = HORIZON_Y - DEG * (0.09 + 0.05 * Math.sin(wx / (0.9 * DEG)) + 0.03 * Math.sin(wx / (0.33 * DEG) + 1.3) + 0.012 * Math.sin(wx / (0.11 * DEG) + 0.4));
+    // Hills, well away from the patch: they only matter when the view is pulled right back.
+    var far = smooth(4 * DEG, 14 * DEG, Math.abs(wx - IMG_W / 2));
+    if (far > 0) y -= far * DEG * (1.3 + 0.9 * Math.sin(wx / (9 * DEG) + 0.7) + 0.5 * Math.sin(wx / (3.7 * DEG) + 2.1) + 0.25 * Math.sin(wx / (1.3 * DEG)));
     var cell = 0.045 * DEG, k = Math.floor(wx / cell), tree = 0;
     for (var j = k - 2; j <= k + 2; j++) {
       var h = hash3(77, j, 3);
@@ -355,12 +370,12 @@
     }
     return y - tree;
   }
-  var groundA = 1; // fades out when we zoom far out to fill the sky with Moons
+  var groundA = 1; // fades out when we zoom far out, except while the Moons fill the sky above it
   function drawGlow() {
     if (groundA < 0.01) return;
     ctx.globalAlpha = groundA;
     var hy = (HORIZON_Y - cam.y) * cam.z + vh / 2;
-    var top = hy - 1.1 * DEG * cam.z;
+    var top = hy - Math.max(1.1 * DEG * cam.z, vh * 0.3);
     if (top > vh) return;
     var g = ctx.createLinearGradient(0, hy, 0, top);
     g.addColorStop(0, 'rgba(46,64,96,0.55)'); g.addColorStop(0.35, 'rgba(30,40,70,0.22)'); g.addColorStop(1, 'rgba(20,24,48,0)');
@@ -369,7 +384,7 @@
   }
   function drawGround() {
     if (groundA < 0.01) return;
-    if ((HORIZON_Y - 0.3 * DEG - cam.y) * cam.z + vh / 2 > vh + 4) return;
+    if ((HORIZON_Y - 3.5 * DEG - cam.y) * cam.z + vh / 2 > vh + 4) return;
     ctx.beginPath(); ctx.moveTo(-2, vh + 2);
     for (var x = -2; x <= vw + 4; x += 2) ctx.lineTo(x, (groundAt(cam.x + (x - vw / 2) / cam.z) - cam.y) * cam.z + vh / 2);
     ctx.lineTo(vw + 4, vh + 2); ctx.closePath();
@@ -394,6 +409,11 @@
     ctx.moveTo(x1, y1 - arm); ctx.lineTo(x1, y1); ctx.lineTo(x1 - arm, y1);
     ctx.moveTo(x0 + arm, y1); ctx.lineTo(x0, y1); ctx.lineTo(x0, y1 - arm);
     ctx.stroke();
+    if (x1 - x0 < 40) { // pulled far back: a breathing ring, so the patch can still be found
+      var pulse = reduceMotion ? 0.5 : (Math.sin(performance.now() / 500) + 1) / 2, rr = Math.max(12, (x1 - x0) * 0.8) + 4 * pulse;
+      ctx.globalAlpha = marker.a * (0.65 + 0.35 * pulse); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc((x0 + x1) / 2, (y0 + y1) / 2, rr, 0, Math.PI * 2); ctx.stroke();
+    }
     ctx.globalAlpha = marker.a * (1 - moonFill.a);
     // Moon to the right, same scale
     var mx = (IMG_W + 7000 + MOON_PX / 2 - cam.x) * cam.z + vw / 2, my = (IMG_H / 2 - cam.y) * cam.z + vh / 2, mr = MOON_PX / 2 * cam.z;
@@ -430,19 +450,23 @@
     else { m.fillStyle = '#cfcfc8'; m.fillRect(0, 0, 64, 64); }
     m.restore();
   }
-  function moonsCovered() { // Moons laid so far, not counting the patch's own share
-    return Math.max(0, Math.round(Math.PI * moonFill.r * moonFill.r / (MOON_PX * HEX_H) - PATCH_MOONS));
+  function moonsCovered() { // Moons laid so far above the horizon, not counting the patch's own share
+    var r = moonFill.r, d = HORIZON_Y - IMG_H / 2, area = Math.PI * r * r;
+    if (r > d) area -= r * r * Math.acos(d / r) - d * Math.sqrt(r * r - d * d); // the part under the ground
+    return Math.max(0, Math.round(area / (MOON_PX * HEX_H) - PATCH_MOONS));
   }
   function drawMoons(dt) {
     moonFill.a += ((moonFill.on ? 1 : 0) - moonFill.a) * (1 - Math.exp(-dt / 300));
     if (moonFill.a < 0.01) return;
     if (!spriteReady) makeSprite();
     if (moonFill.on) { // the fill keeps up with the camera, a little ahead of the view's edge
-      var goal = 0.62 * Math.hypot(vw, vh) / cam.z;
+      var goal = Math.min(0.8 * Math.hypot(vw, vh) / cam.z, MOONS_DOME);
       if (goal > moonFill.r) moonFill.r += (goal - moonFill.r) * (1 - Math.exp(-dt / (reduceMotion ? 30 : 260)));
     }
     var x0 = cam.x - vw / 2 / cam.z, x1 = cam.x + vw / 2 / cam.z, y0 = cam.y - vh / 2 / cam.z, y1 = cam.y + vh / 2 / cam.z;
     var cx = IMG_W / 2, cy = IMG_H / 2, d = MOON_PX * cam.z;
+    if (step === 'moons') { var mn = document.getElementById('moons-n'); if (mn) mn.textContent = moonsCovered().toLocaleString(); } // the dome is still growing
+    if (d < 12) { drawMoonPattern(cx, cy, d); return; } // tens of thousands of tiny Moons: one patterned fill
     var r0 = Math.floor((y0 - cy) / HEX_H) - 1, r1 = Math.ceil((y1 - cy) / HEX_H) + 1;
     var bx0 = DATA_BOX.x0 - MOON_PX * 0.45, bx1 = DATA_BOX.x1 + MOON_PX * 0.45, by0 = DATA_BOX.y0 - MOON_PX * 0.45, by1 = DATA_BOX.y1 + MOON_PX * 0.45;
     ctx.globalAlpha = moonFill.a * 0.92;
@@ -459,6 +483,31 @@
         ctx.drawImage(moonSprite, sx - s / 2, sy - s / 2, s, s);
       }
     }
+    ctx.globalAlpha = 1;
+  }
+
+  // Tiny Moons as a repeating tile: two rows of the same honeycomb, scaled to the current zoom.
+  var moonTile = null, TILE_D = 24;
+  function drawMoonPattern(cx, cy, d) {
+    if (!moonTile || !moonTile.ready && spriteReady) {
+      var tw = TILE_D * 2, th = Math.round(TILE_D * Math.sqrt(3)); // two Moons across, two rows down
+      var t = document.createElement('canvas'); t.width = tw; t.height = th;
+      var tc = t.getContext('2d'), s = TILE_D * 0.97;
+      [[0, 0], [TILE_D, 0], [tw, 0], [0, th], [TILE_D, th], [tw, th], [TILE_D / 2, th / 2], [TILE_D * 1.5, th / 2]].forEach(function (p) {
+        tc.drawImage(moonSprite, p[0] - s / 2, p[1] - s / 2, s, s);
+      });
+      moonTile = { c: t, pat: ctx.createPattern(t, 'repeat'), th: th, ready: spriteReady };
+    }
+    var k = d / TILE_D, ox = (cx - cam.x) * cam.z + vw / 2, oy = (cy - cam.y) * cam.z + vh / 2;
+    moonTile.pat.setTransform(new DOMMatrix().translateSelf(ox, oy).scaleSelf(k, d * Math.sqrt(3) / moonTile.th));
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(ox, oy, moonFill.r * cam.z, 0, Math.PI * 2);
+    var bx0 = (DATA_BOX.x0 - MOON_PX * 0.45 - cam.x) * cam.z + vw / 2, by0 = (DATA_BOX.y0 - MOON_PX * 0.45 - cam.y) * cam.z + vh / 2;
+    var bx1 = (DATA_BOX.x1 + MOON_PX * 0.45 - cam.x) * cam.z + vw / 2, by1 = (DATA_BOX.y1 + MOON_PX * 0.45 - cam.y) * cam.z + vh / 2;
+    ctx.rect(bx0, by0, bx1 - bx0, by1 - by0); // a hole for Roman's patch
+    ctx.globalAlpha = moonFill.a * 0.92; ctx.fillStyle = moonTile.pat; ctx.fill('evenodd');
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
 
@@ -576,13 +625,14 @@
       go: function () {
         moonFill.on = true; moonFill.r = 0; storyEl.classList.add('gone');
         step = 'moons'; // wide-view rules from here
-        fly({ x: IMG_W / 2, y: IMG_H / 2, z: Math.max(vw, vh) / (13 * DEG) }, 4200, function () { showStep('moons'); });
+        fly(moonsView(), 6200, function () { showStep('moons'); });
       },
     },
     moons: {
       html: function () {
         return 'Covering the whole sky would take about ' + sig2(SKY_MOONS) + ' full Moons.' +
-          '<small>Roman\'s patch is about ' + Math.round(PATCH_MOONS) + ' Moons\' worth of sky. Here are the first ' + moonsCovered().toLocaleString() + ' Moons around it.</small>';
+          '<small>Roman\'s patch, in the gold ring, is about ' + Math.round(PATCH_MOONS) + ' Moons\' worth of sky. Here are the first <span id="moons-n">' + moonsCovered().toLocaleString() + '</span> Moons around it. ' +
+          'And that\'s only the sky above the horizon: the other half is under your feet.</small>';
       },
       btn: 'Show me the whole sky',
       go: function () { allsky.goal = 1; allsky.px = allsky.py = null; showStep('allsky'); },
@@ -598,9 +648,9 @@
     },
     cluster: {
       html: 'This is Abell 3128, a cluster of galaxies about 800 million light-years away. Its light left long before the first animals appeared on Earth.' +
-        '<small>Nearly every dot here is a whole galaxy, not a star. Scroll, pinch or drag to zoom in.</small>',
-      btn: 'Explore',
-      go: function () { startExplore(); },
+        '<small>Nearly every dot here is a whole galaxy, not a star. Scroll or pinch to zoom in, and drag to look around.</small>',
+      btn: 'Zoom in',
+      go: function () { startExplore(); zoomGoal = { z: clamp(cam.z * 2.5, minZ(), MAX_Z), sx: vw / 2, sy: vh / 2 }; },
     },
     tourintro: {
       html: 'Light is fast, but not instant. Everything in this picture is seen as it was when its light set out, and some of that light is very old.' +
@@ -630,7 +680,9 @@
     setCard(typeof h === 'function' ? h() : h, STEPS[name].btn);
   }
   storyBtn.addEventListener('click', function () {
-    if (flight) return;
+    // The tour shows its card while the camera is still flying, so a click then must count: the next
+    // flight simply starts from wherever the camera is. Other cards are hidden during their flights.
+    if (flight && mode !== 'tour') return;
     if (mode === 'tour') tourNext(); else if (step && STEPS[step]) STEPS[step].go();
   });
   storySkip.addEventListener('click', function () { if (mode === 'tour') tourEnd(); });
@@ -813,32 +865,58 @@
   }
 
   // Green dots on the image: galaxies where it has happened at least once. We can't know which
-  // galaxies, so the spots are random places inside the slice.
-  var LIFE_DOTS = 1200, lifeSpots = [];
-  (function () {
-    var rnd = rngFrom(20261010), tries = 0;
+  // galaxies, so the picks are random, but the first dots sit on real catalogued galaxies (labels.js, in a
+  // shuffled order; not the image's bright point sources, which are mostly stars in our own galaxy).
+  // Past those, random places in the slice.
+  var LIFE_DOTS = 1200, lifeSpots = null;
+  function spots() {
+    if (lifeSpots) return lifeSpots;
+    var rnd = rngFrom(20261010), real = [];
+    labels.forEach(function (l) { if (l.k === 'member' || l.k === 'front' || l.k === 'behind') real.push({ x: l.x, y: l.y, real: true }); });
+    for (var i = real.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = real[i]; real[i] = real[j]; real[j] = t; }
+    lifeSpots = real;
+    var tries = 0;
     while (lifeSpots.length < LIFE_DOTS && tries++ < 200000) {
       var x = rnd() * IMG_W, y = rnd() * IMG_H;
-      if (maskAt(x, y) > 0.7) lifeSpots.push({ x: x, y: y, tw: rnd() * 6.28 });
+      if (maskAt(x, y) > 0.7) lifeSpots.push({ x: x, y: y });
     }
-  })();
-  var lifeDots = { shown: 0, goal: 0 };
+    lifeSpots.forEach(function (p) { p.tw = rnd() * 6.28; });
+    return lifeSpots;
+  }
+  var lifeDots = { shown: 0, goal: 0, lm: 0, lmGoal: 0 }; // lm: log10 of how many times per galaxy, which sets each dot's size
+  var RINGS = 6; // on the answer, a few of the dots get a ring and a "maybe here?" so the eye finds them
   function galaxiesWith(n) { return GALAXIES * (1 - Math.exp(-n / GALAXIES)); }
   function drawLifeDots(dt, now) {
     lifeDots.shown += (lifeDots.goal - lifeDots.shown) * (1 - Math.exp(-dt / (reduceMotion ? 40 : 350)));
+    lifeDots.lm += (lifeDots.lmGoal - lifeDots.lm) * (1 - Math.exp(-dt / (reduceMotion ? 40 : 300)));
     if (Math.abs(lifeDots.goal - lifeDots.shown) < 0.02) lifeDots.shown = lifeDots.goal;
-    var n = Math.min(lifeSpots.length, lifeDots.shown);
+    var sp = spots(), n = Math.min(sp.length, lifeDots.shown);
     if (n <= 0) return;
-    var r = clamp(cam.z * 120, 1.3, 3);
+    // Bigger when there are few, so a handful of dots still catch the eye at embed size.
+    // Once every galaxy has it, the count alone can't change the picture, so the dots grow with how many
+    // times it happened in each galaxy: every notch of the slider shows. Few dots are drawn big to be seen.
+    var r = clamp(cam.z * 120, 1.6, 3) * (n < 30 ? 2.2 : n < 200 ? 1.5 : clamp(0.45 + 0.16 * lifeDots.lm, 0.45, 1.9));
     for (var i = 0; i < n; i++) {
-      var p = lifeSpots[i];
+      var p = sp[i];
       var x = (p.x - cam.x) * cam.z + vw / 2, y = (p.y - cam.y) * cam.z + vh / 2;
       if (x < -10 || y < -10 || x > vw + 10 || y > vh + 10) continue;
       var a = Math.min(1, n - i) * (reduceMotion ? 0.9 : 0.75 + 0.25 * Math.sin(now / 700 + p.tw));
-      ctx.globalAlpha = a * 0.22; ctx.fillStyle = '#7dffb6';
-      ctx.beginPath(); ctx.arc(x, y, r * 1.8, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = a; ctx.fillStyle = '#b4ffd6';
-      ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#7dffb6';
+      ctx.beginPath(); ctx.arc(x, y, r * 2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = a; ctx.fillStyle = '#c8ffe2';
+      ctx.beginPath(); ctx.arc(x, y, r * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    if (lifeAt >= 0 && LIFE_STAGES[lifeAt].kind === 'result' && !flight) { // the answer: point at a few of them
+      var k = Math.min(RINGS, Math.floor(n)), pulse = reduceMotion ? 0.5 : (Math.sin(now / 450) + 1) / 2;
+      ctx.font = '12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      for (var j = 0; j < k; j++) {
+        var q = sp[j], qx = (q.x - cam.x) * cam.z + vw / 2, qy = (q.y - cam.y) * cam.z + vh / 2;
+        if (qx < 0 || qy < 0 || qx > vw || qy > vh) continue;
+        ctx.globalAlpha = 0.6 + 0.4 * pulse; ctx.strokeStyle = '#7dffb6'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(qx, qy, 10 + 4 * pulse, 0, Math.PI * 2); ctx.stroke();
+        if (j < 2) { ctx.globalAlpha = 0.95; ctx.fillStyle = 'rgba(8,10,22,0.8)'; ctx.fillRect(qx + 15, qy - 9, 84, 18); ctx.fillStyle = '#9ff5c4'; ctx.fillText('maybe here?', qx + 21, qy + 0.5); }
+      }
+      ctx.textBaseline = 'alphabetic';
     }
     ctx.globalAlpha = 1;
   }
@@ -893,8 +971,9 @@
     // Dots only once guessing starts: before that, every galaxy qualifies.
     var g = s.kind === 'fact' || s.kind === 'choice' ? 0 : galaxiesWith(n), shown = Math.min(LIFE_DOTS, g);
     lifeDots.goal = n < 1 ? 0 : Math.max(1, shown);
+    lifeDots.lmGoal = Math.max(0, Math.log10(Math.max(1, n / GALAXIES)));
     if (s.kind === 'fact' || s.kind === 'choice' || n < 1) lifeLegend.textContent = '';
-    else if (g > LIFE_DOTS * 1.2) lifeLegend.textContent = 'Each green dot stands for about ' + sig2(g / LIFE_DOTS) + ' galaxies where this has happened' + (g > GALAXIES * 0.95 ? ' (that\'s nearly all of them)' : '') + '.';
+    else if (g > LIFE_DOTS * 1.2) lifeLegend.textContent = 'Each green dot stands for about ' + sig2(g / LIFE_DOTS) + ' galaxies where this has happened' + (g > GALAXIES * 0.95 ? ' (that\'s nearly all of them). Bigger dots: it happened more times in each.' : '.');
     else lifeLegend.textContent = 'Each green dot is one galaxy where this has happened, placed at random: we can\'t know which.';
   }
   lifeRange.addEventListener('input', lifeUpdate);
@@ -1110,10 +1189,25 @@
     var base = zoomGoal ? zoomGoal.z : cam.z;
     zoomGoal = { z: clamp(base * Math.exp(-dy * k), minZ(), MAX_Z), sx: e.clientX, sy: e.clientY };
   }, { passive: false });
+  // Safari sends a trackpad pinch as gesture events, not as ctrl+wheel; without these it zooms nothing.
+  var gestureZ = null;
+  canvas.addEventListener('gesturestart', function (e) { e.preventDefault(); gestureZ = cam.z; zoomGoal = null; });
+  canvas.addEventListener('gesturechange', function (e) {
+    e.preventDefault();
+    if (gestureZ === null || !canInteract()) return;
+    firstTouch();
+    zoomAt(e.clientX, e.clientY, gestureZ * e.scale);
+  });
+  canvas.addEventListener('gestureend', function (e) { e.preventDefault(); gestureZ = null; });
   canvas.addEventListener('dblclick', function (e) {
     if (!canInteract()) return;
     firstTouch();
     zoomGoal = { z: clamp(cam.z * (e.shiftKey ? 0.4 : 2.5), minZ(), MAX_Z), sx: e.clientX, sy: e.clientY };
+  });
+  window.addEventListener('keydown', function (e) { // Enter moves the story on, wherever focus is (the article says "keep pressing Enter")
+    if (e.key !== 'Enter' || e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.tagName === 'SUMMARY' || !aboutEl.hidden) return;
+    if (!lifeEl.hidden) { e.preventDefault(); lifeNext.click(); }
+    else if (!storyEl.hidden && !storyEl.classList.contains('gone')) { e.preventDefault(); storyBtn.click(); }
   });
   window.addEventListener('keydown', function (e) {
     if (!canPan() || e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
@@ -1200,7 +1294,7 @@
       if (Math.abs(vel.x) + Math.abs(vel.y) < 0.01) vel.x = vel.y = 0;
     }
     marker.a += (marker.goal - marker.a) * (1 - Math.exp(-dt / (reduceMotion ? 60 : 300)));
-    groundA += ((cam.z < introZ() * 0.7 ? 0 : 1) - groundA) * (1 - Math.exp(-dt / 250));
+    groundA += ((cam.z >= introZ() * 0.7 || moonFill.on ? 1 : 0) - groundA) * (1 - Math.exp(-dt / 250));
 
     loadTiles(targetLevel());
     evict();
@@ -1214,8 +1308,8 @@
     drawRealStars(imgA);
     drawLifeDots(dt, now);
     drawLabels();
-    drawGround();
     drawMoons(dt);
+    drawGround();
     drawMarker();
     drawAllSky(dt, now);
     updateHud(imgA);
