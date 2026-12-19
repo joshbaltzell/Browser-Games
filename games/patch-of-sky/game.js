@@ -137,10 +137,13 @@
 
   // ===== Camera: x, y = world (full-size image) pixel at screen centre; z = CSS px per pixel =====
   var cam = { x: IMG_W / 2, y: IMG_H / 2, z: 1 };
-  function fitZ() { return Math.min(vw / IMG_W, vh / IMG_H) * 0.95; }
+  function fitZ() { // the zoom toy fits the picture's data region to the frame; the others leave a margin
+    if (MODE === 'zoom') return Math.min(vw / (DATA_BOX.x1 - DATA_BOX.x0), vh / (DATA_BOX.y1 - DATA_BOX.y0));
+    return Math.min(vw / IMG_W, vh / IMG_H) * 0.95;
+  }
   function introZ() { return Math.min(vw, vh) / INTRO_SKY_PX; }
   function wideStep() { return step === 'moons' || step === 'allsky'; } // zoomed far out, ground hidden
-  function minZ() { return wideStep() ? Math.min(Math.max(vw, vh) / (60 * DEG), moonsView().z * 0.8) : introZ() * 0.6; }
+  function minZ() { if (MODE === 'zoom') return fitZ(); return wideStep() ? Math.min(Math.max(vw, vh) / (60 * DEG), moonsView().z * 0.8) : introZ() * 0.6; }
   var MAX_Z = 1.6; // a bit past native resolution; beyond this it only blurs
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function smooth(e0, e1, x) { var t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); }
@@ -154,6 +157,7 @@
     clampCenter();
   }
   function clampCenter() {
+    if (MODE === 'zoom') { keepInPicture(); return; } // this toy is about the picture: the view never leaves the high-res data
     var groundLimit = wideStep() ? Infinity : HORIZON_Y - 0.25 * vh / cam.z; // keep at least a quarter of the view above the ground
     if (mode === 'story' && step === 'moons') { cam.x = IMG_W / 2; cam.y = HORIZON_Y - (horizonScreenY() - vh / 2) / cam.z; } // horizon held near the bottom
     else if (mode === 'story' && wideStep()) { cam.x = IMG_W / 2; cam.y = IMG_H / 2; } // centred on the patch
@@ -165,6 +169,38 @@
       cam.y = clamp(cam.y, -IMG_H * 2, Math.min(IMG_H * 3, groundLimit));
     }
   }
+  // The picture's data region isn't a rectangle (stepped corners, feathered edges), so the zoom toy checks
+  // the view's edges against the soft mask itself. If any edge point falls outside the picture, the view
+  // slides back toward the picture's middle until it fits; zoomed out too far to fit, it stays centred.
+  var INSIDE = 0.6, reach = null; // reach: half the picture's inside width and height, through its middle
+  function viewInside(x, y) {
+    if (!reach) {
+      var c0 = home(), rx = 0, ry = 0;
+      while (maskAt(c0.x + rx + 50, c0.y) >= INSIDE && maskAt(c0.x - rx - 50, c0.y) >= INSIDE) rx += 50;
+      while (maskAt(c0.x, c0.y + ry + 50) >= INSIDE && maskAt(c0.x, c0.y - ry - 50) >= INSIDE) ry += 50;
+      reach = { x: rx, y: ry };
+    }
+    // Along an axis where the frame is bigger than the picture (a tall phone frame, say), the view stays centred
+    // on that axis and only the part of the view the picture can fill is checked, so the other axis still pans.
+    var hw = Math.min(vw / 2 / cam.z, reach.x), hh = Math.min(vh / 2 / cam.z, reach.y);
+    for (var i = 0; i <= 4; i++) for (var j = 0; j <= 4; j++) {
+      if (i > 0 && i < 4 && j > 0 && j < 4) continue; // the edges are enough
+      if (maskAt(x - hw + i / 2 * hw, y - hh + j / 2 * hh) < INSIDE) return false;
+    }
+    return true;
+  }
+  function keepInPicture() {
+    var c = home();
+    if (viewInside(c.x, c.y)) { // check once so reach is measured
+      if (vw / 2 / cam.z >= reach.x) cam.x = c.x;
+      if (vh / 2 / cam.z >= reach.y) cam.y = c.y;
+    }
+    if (viewInside(cam.x, cam.y)) return;
+    if (!viewInside(c.x, c.y)) { cam.x = c.x; cam.y = c.y; return; }
+    var lo = 0, hi = 1; // fraction of the way back toward the middle
+    for (var k = 0; k < 14; k++) { var t = (lo + hi) / 2; if (viewInside(cam.x + (c.x - cam.x) * t, cam.y + (c.y - cam.y) * t)) hi = t; else lo = t; }
+    cam.x += (c.x - cam.x) * hi; cam.y += (c.y - cam.y) * hi;
+  }
   // How much the real image shows: none when the view is 4+ slices wide, all by 1.6 slices wide.
   function imageAlpha() { return smooth(4, 1.6, vw / cam.z / IMG_W); }
 
@@ -175,7 +211,7 @@
     flight = { from: { x: cam.x, y: cam.y, z: cam.z }, to: to, t0: performance.now(), dur: reduceMotion ? dur * 0.3 : dur, done: done };
   }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
-  function home() { return { x: IMG_W / 2, y: IMG_H / 2, z: fitZ() }; }
+  function home() { return MODE === 'zoom' ? { x: (DATA_BOX.x0 + DATA_BOX.x1) / 2, y: (DATA_BOX.y0 + DATA_BOX.y1) / 2, z: fitZ() } : { x: IMG_W / 2, y: IMG_H / 2, z: fitZ() }; }
   function skyView() { return { x: IMG_W / 2, y: IMG_H / 2, z: introZ() }; }
   // Pulled right back: the horizon sits just above the story card and about 45 degrees of sky rise
   // above it, so the Moons can be seen filling the sky the way you'd see it standing outside.
@@ -361,11 +397,14 @@
     // Hills, well away from the patch: they only matter when the view is pulled right back.
     var far = smooth(4 * DEG, 14 * DEG, Math.abs(wx - IMG_W / 2));
     if (far > 0) y -= far * DEG * (1.3 + 0.9 * Math.sin(wx / (9 * DEG) + 0.7) + 0.5 * Math.sin(wx / (3.7 * DEG) + 2.1) + 0.25 * Math.sin(wx / (1.3 * DEG)));
-    var cell = 0.045 * DEG, k = Math.floor(wx / cell), tree = 0;
-    for (var j = k - 2; j <= k + 2; j++) {
+    // Trees at their true size on the sky, the same scale as the Moons and Roman's patch: conifers 12 to 25 m
+    // tall on a treeline about 1.5 km away stand 0.46 to 0.95 degrees tall (atan(height / 1500 m)), about one
+    // to two full Moons (31 arcminutes). The distance is our assumption; the angles follow from it.
+    var cell = 0.2 * DEG, k = Math.floor(wx / cell), tree = 0;
+    for (var j = k - 3; j <= k + 3; j++) {
       var h = hash3(77, j, 3);
-      if ((h & 255) > 110) continue; // most spots: no tree
-      var tx = (j + 0.5) * cell, th = DEG * (0.05 + ((h >>> 8) & 255) / 255 * 0.09), tw = th * 0.42;
+      if ((h & 255) > 150) continue; // gaps between the trees
+      var tx = (j + 0.2 + 0.6 * ((h >>> 16) & 255) / 255) * cell, th = DEG * (0.46 + ((h >>> 8) & 255) / 255 * 0.49), tw = th * 0.4;
       tree = Math.max(tree, th * (1 - Math.abs(wx - tx) / (tw / 2)));
     }
     return y - tree;
@@ -384,7 +423,7 @@
   }
   function drawGround() {
     if (groundA < 0.01) return;
-    if ((HORIZON_Y - 3.5 * DEG - cam.y) * cam.z + vh / 2 > vh + 4) return;
+    if ((HORIZON_Y - 4.5 * DEG - cam.y) * cam.z + vh / 2 > vh + 4) return;
     ctx.beginPath(); ctx.moveTo(-2, vh + 2);
     for (var x = -2; x <= vw + 4; x += 2) ctx.lineTo(x, (groundAt(cam.x + (x - vw / 2) / cam.z) - cam.y) * cam.z + vh / 2);
     ctx.lineTo(vw + 4, vh + 2); ctx.closePath();
@@ -1227,6 +1266,7 @@
   });
 
   // ===== HUD ===========================================================================
+  var btnFit = document.getElementById('btn-fit');
   var hudW = document.getElementById('hud-width'), hudLy = document.getElementById('hud-ly');
   var hudMw = document.getElementById('hud-mw'), hudMwLabel = document.getElementById('hud-mw-label'), hudGal = document.getElementById('hud-gal'), hudGalLabel = document.getElementById('hud-gal-label');
   var hudMoon = document.getElementById('hud-moon'), hudMoonLabel = document.getElementById('hud-moon-label');
@@ -1253,6 +1293,8 @@
     var key = cam.x.toFixed(0) + cam.y.toFixed(0) + cam.z.toPrecision(4) + vw + vh;
     if (key === lastHud || hud.hidden) return;
     lastHud = key;
+    var home0 = home(), atHome = cam.z <= home0.z * 1.03 && Math.abs(cam.x - home0.x) * cam.z < 8 && Math.abs(cam.y - home0.y) * cam.z < 8;
+    btnFit.disabled = atHome; // already showing the whole picture
     var wpx = vw / cam.z, ly = wpx * LY_PX, mw = ly / MW_LY;
     hudW.textContent = angle(wpx * ARCSEC_PX);
     hudLy.textContent = lightYears(ly);

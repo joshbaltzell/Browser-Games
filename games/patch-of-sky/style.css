@@ -49,6 +49,7 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #btn-in, #btn-out { width: 48px; height: 40px; padding: 0; font-size: 22px; line-height: 1; }
 .hud-actions .linkish { background: none; padding: 2px 0; font-weight: 400; color: #9fb3d9; text-decoration: underline; }
 .hud-actions .linkish:hover { background: none; color: #fff; }
+.hud-actions .linkish:disabled { color: #56607a; text-decoration: none; cursor: default; }
 /* In an article the page's own Stop button sits over the top-right corner (on phones the panel is at the bottom). */
 @media (min-width: 641px) { .embed #hud { top: 56px; } }
 
