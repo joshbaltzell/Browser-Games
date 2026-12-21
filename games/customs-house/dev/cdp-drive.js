@@ -3,7 +3,7 @@
 // temp driver: node drive.js steps.js  (steps exports async (api)=>{...}); true 1280x720 viewport
 const fs=require('fs'),os=require('os'),net=require('net'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(os.homedir(),'Library/Caches/ms-playwright');
-function findChrome(){const dirs=fs.readdirSync(root).filter(d=>/^chromium-\d+$/.test(d)).sort((a,b)=>parseInt(b.split('-')[1])-parseInt(a.split('-')[1]));
+function findChrome(){if(process.env.CHROME)return process.env.CHROME;for(const exe of ['/usr/bin/google-chrome-stable','/usr/bin/google-chrome','/usr/bin/chromium'])if(fs.existsSync(exe))return exe;if(!fs.existsSync(root))return;const dirs=fs.readdirSync(root).filter(d=>/^chromium-\d+$/.test(d)).sort((a,b)=>parseInt(b.split('-')[1])-parseInt(a.split('-')[1]));
  for(const d of dirs){const base=path.join(root,d,'chrome-mac-arm64');if(!fs.existsSync(base))continue;for(const app of fs.readdirSync(base).filter(n=>n.endsWith('.app'))){const exe=path.join(base,app,'Contents/MacOS',app.replace(/\.app$/,''));if(fs.existsSync(exe))return exe;}}}
 const freePort=()=>new Promise((res)=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>res(p));});});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));

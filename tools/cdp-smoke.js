@@ -18,7 +18,13 @@ const evalExpr = opt('--eval', null);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function findChrome() {
+  if (process.env.CHROME) return process.env.CHROME;
+  // Linux: a system Chrome or Chromium
+  for (const exe of ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium']) {
+    if (fs.existsSync(exe)) return exe;
+  }
   const root = path.join(os.homedir(), 'Library/Caches/ms-playwright');
+  if (!fs.existsSync(root)) throw new Error('no Chrome found: set CHROME=/path/to/chrome');
   const dirs = fs.readdirSync(root).filter(d => /^chromium-\d+$/.test(d))
     .sort((a, b) => parseInt(b.split('-')[1], 10) - parseInt(a.split('-')[1], 10));
   for (const d of dirs) {

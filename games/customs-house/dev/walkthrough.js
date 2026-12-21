@@ -119,6 +119,8 @@ module.exports = async (api) => {
     await check(p.n + ' decide');
     await click('#stampbtn');
     await sleep(p.rate === 0 ? 1100 : 1300);
+    // slower machines: wait (up to 8s more) for the run screen to be past Year 0
+    for (let t = 0; t < 40 && !(await ev(`!!document.getElementById('flow') && document.getElementById('yr') && document.getElementById('yr').textContent !== 'YEAR 0'`)); t++) await sleep(200);
     expect(await ev(`!!document.getElementById('flow') && !document.getElementById('scene')`), p.n + ': run screen has the flow diagram');
     expect(await ev(`document.getElementById('yr').textContent`) !== 'YEAR 0', p.n + ': no Year 0');
     expect(await ev(`!!document.getElementById('skip')`), p.n + ': skip exists');
