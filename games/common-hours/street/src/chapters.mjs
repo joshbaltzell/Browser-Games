@@ -1,0 +1,62 @@
+// Ten chapters in one town. Each asks one question. tools: what the council may touch. queue: pressures, by day.
+// every: seasons between town meetings. key: the program the closing comparison is about.
+import {day} from './economy.mjs';
+const age=(S,years,who)=>{for(const p of S.people)if(!who||who.includes(p.id)){p.age+=years;if(p.small&&p.age>=8){p.small=false;p.guard=null}if(p.child&&p.age>=18){p.child=false;p.seek=false}}};
+const put=(S,k,who,size,cost=0,since=0)=>{S.prog[k]={who,size,since};S.led[k]={cost,homes:{},missed:{},used:0,rows:[]}};
+export const SEASONS=['Spring','Summer','Autumn','Winter'];
+const T={tax:1};
+export const CHAPTERS=[
+ {id:'nora',title:'Nora’s Saturdays',q:'Does it help?',focus:'nora',seasons:2,every:1,first:2,seed:4,town:12000,key:'care',only:{who:['all'],size:[2]},tools:{care:1},
+  intro:['Nora folds sheets at the hotel. There is an extra shift every Saturday, and she needs the money.','But who looks after Kit? Most weeks it is Len from downstairs, and Len is 68 and tired.'],
+  ask:'The council could open a childcare room at the school. Should it?',
+  guess:{q:'If you open it, who will end up with the most extra money?',o:[['Nora','nora'],['Fay, who works half days','fay'],['Ray, who runs the shop','ray']],by:'top'},
+  end:'A program often helps people you were not looking at. Watch who else moved.'},
+ {id:'payday',title:'Payday',q:'Who pays?',focus:'omar',seasons:3,every:1,first:0,seed:6,town:3000,key:'care',tools:{care:1,fair:1,...T},queue:[['squeeze',1]],start:S=>put(S,'care','all',2,10600),
+  intro:['The childcare room is open and people like it. Now Omar has a letter.','The council’s grant has been cut by $90 a season. The tin is nearly empty.'],
+  ask:'Raise the tax, change the program, or let something go?',
+  guess:{q:'If tax goes from 10% to 15%, what does an average home pay extra each season?',o:[['About $3','a'],['About $15','b'],['About $60','c']],by:'tax'},
+  end:'Every program is somebody’s wages. The question is whether they get their money’s worth.'},
+ {id:'winter',title:'A hard winter',q:'Who should get it?',focus:'gus',seasons:3,every:1,first:2,seed:16,town:22000,key:'cash',tools:{cash:1,...T},queue:[['winter',28]],
+  intro:['Abe’s knee says snow. Abe’s knee is never wrong.','Heating will cost every home an extra $14 a week, all winter. Some have savings. Some have a jar.'],
+  ask:'Help everyone a little, or only the people who need it?',
+  guess:{q:'If you help only homes that are short, how many of them will miss out because of the form?',o:[['None','a'],['Some','b'],['Most of them','c']],by:'form'},
+  end:'Aimed help is cheaper and misses people. Help for all misses nobody and pays people who were fine.'},
+ {id:'slump',title:'The long quiet',q:'When should it stop?',focus:'cal',seasons:6,every:1,first:1,seed:3,town:30000,key:'jobs',tools:{jobs:1,cash:1,train:1,...T},queue:[['slump',10]],
+  intro:['The hotel’s guest book has been blank for a week. Cal has polished the same doorknob nine times.','Nobody knows if this lasts a month or a year.'],
+  ask:'Pay the hotel to keep people on, help those who lose their jobs, or teach them something new?',
+  guess:{q:'How long will the quiet last?',o:[['One season','a'],['About a year','b'],['It never ends','c']],by:'slump'},
+  end:'A bridge is a good idea if there is another side. The hard part is not knowing.'},
+ {id:'older',title:'Kit is nine',q:'Is it still worth it?',focus:'kit',seasons:8,every:2,first:0,seed:4,town:15000,key:'care',tools:{care:1,elder:1,train:1,...T},queue:[['family',140]],
+  start:S=>{age(S,3);put(S,'care','all',2,127000);for(const id of['nora','fay'])S.P[id].skill=.12},
+  intro:['Three years on. Kit walks home alone now, and so does Pip.','The childcare room has two teachers, eleven tiny chairs and nobody in them.'],
+  ask:'Keep it open just in case, shrink it, spend the money on something else, or close it?',
+  guess:{q:'In two years, how many children will need the room?',o:[['None','0'],['One or two','2'],['Five or more','5']],by:'small'},
+  end:'It worked. Then the children grew up. Then other children came. Programs need a review date, not a statue.'},
+ {id:'rent',title:'The rent letter',q:'Who carries the cost?',focus:'mina',seasons:8,every:2,first:0,seed:12,town:30000,key:'rent',size:2,tools:{rent:1,build:1,cash:1,...T},queue:[['rents',7],['family',150]],
+  intro:['People from the city have discovered Alderbank. They think it is adorable.','Rents are going up by a quarter. Mina read the letter twice, then burned the toast.'],
+  ask:'Cap the rents, pay part of them, or build more homes?',
+  guess:{q:'Under a cap on every rent, who pays for it?',o:[['The council','a'],['Alma, who owns the flats','b'],['Nobody','c']],by:'cap'},
+  end:'A cap is quick and looks free. Building is slow and looks expensive.'},
+ {id:'center',title:'The rainbow door',q:'Can you wait?',focus:'inez',seasons:24,every:4,first:0,seed:8,town:25000,key:'center',tools:{center:1,cash:1,fair:1,...T},queue:[['squeeze',28*9],['surge',28*13]],
+  intro:['Inez has a plan for a family center, with a rainbow over the door.','She also has an honest graph. For the first few years the line is flat.'],
+  ask:'It costs money now. The children it helps will not show it for years.',
+  guess:{q:'After one year, how much better off will the children seem?',o:[['A lot','a'],['Hardly at all','b'],['Worse','c']],by:'wait'},
+  end:'The people who pay for it and the people who gain from it are the same people, ten years apart.'},
+ {id:'elder',title:'Seventy-nine stairs',q:'Who does the caring?',focus:'len',seasons:12,every:2,first:1,seed:7,town:25000,key:'elder',tools:{elder:1,clinic:1,fair:1,...T},start:S=>{age(S,8,['len','alma','abe','ruth']);age(S,4,['kit','pip','sol','theo'])},
+  intro:['Alma is 82 and still wins at chess. She no longer wins against the stairs.','Friends take turns to help. Look closely at how tired the friends are.'],
+  ask:'Should the council send help, and to whom?',
+  guess:{q:'What happens to the cost over three years?',o:[['It stays the same','a'],['It climbs','b'],['It falls','c']],by:'climb'},
+  end:'Care is never free. If no one pays for it, someone is still doing it.'},
+ {id:'closing',title:'The last guests',q:'What if it never comes back?',focus:'jo',seasons:12,every:2,first:2,seed:5,town:35000,key:'train',versus:'jobs',tools:{jobs:1,train:1,cash:1,fare:1,food:1,...T},queue:[['closing',9]],
+  intro:['This time it is not a quiet season. The hotel is closing half its floors for good.','A bicycle works is opening by the river. It pays better. It wants people who can read a drawing.'],
+  ask:'Which programs help people move, and which help them wait?',
+  guess:{q:'Which will put more people in work by the end?',o:[['Paying the hotel','a'],['Evening classes','b'],['Neither','c']],by:'none'},
+  end:'The program that saved the town in the last slump may be the wrong one for this.'},
+ {id:'years',title:'Fifteen years',q:'What do we owe each other?',focus:'kit',seasons:60,every:4,first:0,seed:0,town:20000,key:null,tools:'all',random:true,
+  queue:[['winter',28*7],['family',28*17],['slump',28*22],['surge',28*31],['rents',28*36],['squeeze',28*41],['closing',28*46]],
+  intro:['Kit is 6. By the end, Kit will be 21, and will come to the town meeting to ask for something.','Everything is unlocked. The weather, the economy and the neighbors are not.'],
+  ask:'What kind of town does Kit grow up in?',end:''}
+];
+export function begin(E,c,seed){const S=E.create(seed||c.seed||1+Math.floor(Math.random()*9999));S.first=c.first;S.random=!!c.random;S.acct.town=c.town+S.grant;S.total=E.total(S);if(c.start){c.start(S);E.replan(S)}for(const[k,at]of c.queue||[])S.queue.push({k,at});return S}
+export const seasonOf=S=>SEASONS[(S.first+Math.floor(day(S)/28))%4];
+export const yearOf=S=>1+Math.floor(day(S)/112);

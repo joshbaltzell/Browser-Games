@@ -10,6 +10,7 @@ Thumbs.db
 
 # Logs & dependencies (in case tooling is added later)
 node_modules/
+__pycache__/
 npm-debug.log*
 *.log
 

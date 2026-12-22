@@ -1,0 +1,12 @@
+// Plays in real time with the actual buttons, the way a person would.
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});const errs=[];
+await Promise.all([['desk',1280,800],['phone',390,844]].map(async([n,w,h])=>{const p=await b.newPage({viewport:{width:w,height:h},hasTouch:n==='phone'});p.on('pageerror',e=>errs.push(n+e.message+(e.stack||'').split('\n')[1]));await p.goto('file://'+require('path').resolve(__dirname,'../../index.html')+'');await p.waitForFunction('window.town');await p.waitForTimeout(3500);
+ const shot=k=>p.screenshot({path:(process.env.OUT||'/tmp')+`/K-${n}-${k}.png`}),ok=(k,v)=>console.log(v?'PASS':'FAIL',n,k);await shot(0);
+ await p.locator('.book').first().click();await p.waitForTimeout(900);await shot(1);await p.click('#sheet .primary');await p.waitForTimeout(1200);await shot(2);
+ await p.locator('.opt').nth(1).click();ok('choice pressed',await p.locator('.opt').nth(1).getAttribute('aria-pressed')==='true');await p.locator('.guess button').nth(1).click();await p.locator('#sheet .primary').click();await p.waitForTimeout(2500);await shot(3);ok('playing',await p.evaluate("town.game.phase==='play'"));
+ await p.locator('#cast button').first().click();await p.waitForTimeout(1800);await shot(4);ok('card open',await p.isVisible('#card'));await p.locator('#card .close').click();
+ const c0=await p.evaluate('town.clock');await p.click('#pause');await p.waitForTimeout(700);const c1=await p.evaluate('town.clock');await p.waitForTimeout(500);ok('pause holds',c1===await p.evaluate('town.clock')||false);await p.click('#pause');
+ await p.locator('[data-z="1"]').click();await p.waitForTimeout(2500);await shot(5);
+ const t=Date.now();await p.click('#next');await p.waitForTimeout(2200);await shot(6);await p.waitForFunction("town.game.phase==='meeting'",null,{timeout:30000});console.log(n,'season took',Date.now()-t,'ms');await p.waitForTimeout(1300);await shot(7);
+ ok('no sideways scroll',await p.evaluate('document.documentElement.scrollWidth<=innerWidth'));
+ const before=await p.evaluate("town.game.meet");await p.reload();await p.waitForFunction('window.town');await p.waitForTimeout(800);ok('carry on offered',/Carry on/.test(await p.locator('#sheet .primary').first().innerText()));await p.locator('#sheet .primary').first().click();await p.waitForTimeout(500);ok('resumes',await p.evaluate("town.game.phase+town.game.meet")==='meeting'+before);await p.close()}));console.log('errors',errs);await b.close()})();

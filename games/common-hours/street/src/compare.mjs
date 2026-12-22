@@ -1,0 +1,8 @@
+// Replays a chapter with different choices, so results can be compared fairly: same people, same luck, different policy.
+import * as E from './economy.mjs';
+export const measure=S=>({t:S.t,homes:Object.fromEntries(Object.values(S.hh).map(h=>[h.id,E.net(S,h)])),behindNow:Object.values(S.hh).filter(h=>h.late.rent+h.late.bills>0).length,town:S.acct.town,...S.sum,jobs:S.people.filter(p=>S.jobs[p.job]||p.owns).length,well:avg(S.people.filter(p=>p.age<22).map(p=>p.well)),kids:Object.fromEntries(S.people.filter(p=>p.age<22).map(p=>[p.id,p.well])),wear:S.wear,rent:S.rentIdx,cost:Object.fromEntries(Object.entries(S.led).map(([k,l])=>[k,l.cost])),form:Object.fromEntries(Object.entries(S.led).map(([k,l])=>[k,[Object.keys(l.homes).length,Object.keys(l.missed).filter(h=>!l.homes[h]).length]])),spend:Object.values(S.led).reduce((a,l)=>a+l.cost,0)});
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+// One line a season, for graphs and for questions about how something changed over time.
+export const season=S=>({behind:Object.values(S.hh).filter(h=>h.late.rent+h.late.bills>0).length,town:S.acct.town,homes:Object.values(S.hh).reduce((n,h)=>n+E.net(S,h),0),shifts:S.sum.shifts,well:avg(S.people.filter(p=>p.age<22).map(p=>p.well)),cost:Object.fromEntries(Object.entries(S.led).map(([k,l])=>[k,l.cost]))});
+export function*replay(snap,acts,end){const C=E.copy(snap);const line=[];let i=0,n=0;for(;;){while(i<acts.length&&acts[i].t<=C.t)E.act(C,acts[i++].a);if(C.t>=end)return{...measure(C),line};E.step(C);if(E.dom(C)===27&&E.mins(C)===1200)line.push(season(C));if(++n%60===0)yield (C.t-snap.t)/(end-snap.t)}}
+export const finish=g=>{let r;do r=g.next();while(!r.done);return r.value};
