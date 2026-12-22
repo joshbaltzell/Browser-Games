@@ -326,14 +326,14 @@ const GAMES = [
     art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
   },
   {
-    title: "Common Hours: Four Saturdays",
+    title: "Common Hours",
     description:
-      "Alderbank has $960 and four Saturdays. Fund childcare, run an earlier bus or keep the money. Follow five neighbors and see who gets to work.",
-    path: "games/common-hours/index.html",
+      "Run a paper pop-up town where everyone has a job, bills and a bedtime. Choose who gets help, for how long, and see who it changes. Ten chapters.",
+    path: "games/common-hours/street/index.html",
     play: "phone",
-    tags: ["Simulation", "Economics", "Prototype"],
+    tags: ["Simulation", "Economics"],
     accent: "#e9a55c",
-    art: `<img class="scene" src="games/common-hours/assets/alderbank.webp" alt="" loading="lazy" />`,
+    art: `<img class="scene" src="games/common-hours/street/hub-card.jpg" alt="" loading="lazy" />`,
   },
 ];
 
