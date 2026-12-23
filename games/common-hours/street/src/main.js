@@ -5,6 +5,9 @@ import WORKER from './worker.txt';
 import {PLACES,SHOPS,PEOPLE,HOUSES,CROSS} from './world.mjs';
 import * as E from './economy.mjs';
 import {startUI} from './ui.js';
+import {watchErrors} from './errors.js';
+import {keepTrail} from './goalui.js';
+import {PICK} from './goaltext.mjs';
 import {newHist,record,trend,stage} from './gauges.mjs';
 import {EVENTS} from './programs.mjs';
 import {CHAPTERS,begin,seasonOf} from './chapters.mjs';
@@ -383,12 +386,20 @@ function tag(){const p=followed&&!followed.hidden?followed:hover&&!hover.hidden?
 
 // ---------- the chapter being played ----------
 let ui,jumped=false,lastEv=0,hist=null,gone=false;
-const SAVE='common-hours-2',game={ch:null,phase:'menu',snap:null,acts:[],guess:null,done:{},line:[],from:null,alts:null};
+const SAVE='common-hours-2',game={ch:null,phase:'menu',snap:null,acts:[],guess:null,done:{},line:[],from:null,alts:null,picks:null,after:null,trail:null};
+watchErrors(()=>({chapter:game.ch&&game.ch.id,day:S&&E.day(S),phase:game.phase,seed:S&&S.seed,choices:game.acts}));
 const daysPer=()=>28*game.ch.every, nextMeet=()=>Math.min(game.ch.seasons,(Math.floor((E.day(S)+(E.mins(S)>=600?0:-1))/28/game.ch.every)+1)*game.ch.every)*28*1440+(0);
-function save(){if(gone)return;try{localStorage.setItem(SAVE,JSON.stringify({done:game.done,cur:game.ch&&game.phase!=='menu'?{id:game.ch.id,phase:game.phase,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap)});S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;return true}catch(e){return false}}
+// From the chapter list, the game to carry on with is still kept.
+function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase;try{localStorage.setItem(SAVE,JSON.stringify({done:game.done,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,trail:c.trail||null});S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();return true}catch(e){return false}}
+// A game saved before the goals were counted: play the same choices again from the start of the chapter, so the counts cover all of it.
+// It takes about a third of a second for each season, so a long chapter just starts counting from now.
+function rebuild(){if(E.day(S)>8*28)return;try{const s=E.copy(game.snap),b=E.copy(game.snap),h=newHist(s),line=[],g={};let i=0;for(const k in b.prog)E.act(b,{prog:{k,who:null}});
+  for(;;){while(i<game.acts.length&&game.acts[i].t<=s.t)E.act(s,game.acts[i++].a);if(s.t>=S.t)break;E.step(s);record(s,h);E.step(b);s.ev.length=b.ev.length=0;if(E.mins(s)===1200){keepTrail(g,s);if(E.dom(s)===27)line.push(lineOf(s,b))}}
+  s.mark=S.mark;S=s;B=b;hist=h;game.line=line;game.trail=g.trail||null}catch(e){}}
+const lineOf=(S,B)=>({s:E.season(S),a:season(S),b:season(B),prog:Object.fromEntries(Object.entries(S.prog).map(([k,c])=>[k,c.who])),ev:S.now.map(e=>e.k)});
 function setTown(s){S=s;clockNow=S.t;hv=hour=(S.t%1440)/60;leafKey='';for(const p of people){p.hidden=true;p.g.visible=false;p.board=null;p.crowd=null;p.kk=null}for(const q of pots){q.s=-1;q.got=S.led.cash?.homes[q.h]||0}for(const k in trade)trade[k].sold=0;for(const k in felt)delete felt[k];cashSeen=S.led.cash?.cost||0;S.ev.length=0;lastEv=S.t;jumped=true;setTimeout(()=>jumped=false,200)}
-function startChapter(id,seed){const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});game.from={S:measure(S),B:measure(B)};mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
+function startChapter(id,seed){const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});game.from={S:measure(S),B:measure(B)};mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
 const mark=()=>{S.mark={};for(const k in S.led)S.mark[k]={homes:{...S.led[k].homes},missed:{...S.led[k].missed},cost:S.led[k].cost}};
 // Everyone comes to the square outside the town hall. How they stand depends on how they are doing compared with Bellwick.
 function gather(){let i=0;for(const p of people){const s=S.P[p.id];if(!s){p.crowd=null;continue}const row=i%4,col=Math.floor(i/4);p.crowd=[-31+(col-3)*2.15+(row%2)*1.05,-.6+row*1.35];const d=E.net(S,S.hh[s.hh])-(B.hh[s.hh]?E.net(B,B.hh[s.hh]):0);p.cheer=game.meet?d>250?1:d<-400?-1:0:0;p.hop=R(.1,.5);p.w=null;i++}focusTo=-31;followed=null;homes.open(null);setZoom(.06)}
@@ -396,7 +407,7 @@ const scatter=()=>people.forEach(p=>{p.crowd=null;p.cheer=0});
 function advance(){
   E.step(S);record(S,hist);E.step(B);B.ev.length=0;const m=E.mins(S),d=E.day(S);
   if(m===1255&&E.dow(S)===6)ui.sunday?.();
-  if(E.dom(S)===27&&m===1200)game.line.push({s:E.season(S),a:season(S),b:season(B),prog:Object.fromEntries(Object.entries(S.prog).map(([k,c])=>[k,c.who])),ev:S.now.map(e=>e.k)});
+  if(m===1200){keepTrail(game,S);if(E.dom(S)===27)game.line.push(lineOf(S,B))}
   if(m===600&&S.now.some(e=>e.k==='family'&&e.at===d))vanT=7;
   if(m===600&&d>0&&d%daysPer()===0){skip=null;game.meet++;game.phase=d>=game.ch.seasons*28?'end':'meeting';paused=true;save();ui.phase();return false}
   if(m===0&&d%7===0)save();return true;
@@ -407,8 +418,11 @@ function go(){scatter();mark();game.from={S:measure(S),B:measure(B)};game.phase=
 function skipAhead(){const end=(Math.floor((S.t-600*1)/1440/daysPer())+1)*daysPer()*1440+600,left=end-S.t;skip={rate:left/clamp(left/1440/28*4.2,3,13)};if(followed){followed=null}homes.open(null);ui.pick(null);setZoom(Math.max(zoomTo,.5));focusTo=0;paused=false}
 // The same chapter again with other choices for its main program. Everything else stays as the player chose it.
 function whatIfs(done){const k=game.ch.key,end=S.t,mine=S.prog[k]||game.acts.filter(x=>x.a.prog?.k===k&&x.a.prog.who).at(-1)?.a.prog,size=mine?.size||2,W=['all','need','strict'],used=game.acts.filter(x=>x.a.prog?.k===k),list=[{key:'none',a:null},...W.filter(w=>k!=='fair'||w==='all').map(w=>({key:w,a:w}))];
-  const only=used.length<=1&&(used[0]?.a.prog.who??(game.snap.prog[k]?.who||null));const rest=game.acts.filter(x=>x.a.prog?.k!==k),rows={};let left=0;
-  for(const v of list){if(used.length<=1&&v.a===only&&(used.length?used[0].t===game.snap.t:true)&&v.a!==null){rows[v.key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;const acts=[{t:game.snap.t,a:{prog:{k,who:v.a,size}}},...rest];run(acts,r=>{rows[v.key]=r;if(!--left)done(rows)})}// Some questions compare two programs, so the other one gets a run of its own.
+  const only=used.length?used[0].a.prog.who:game.snap.prog[k]?.who||null;const rest=game.acts.filter(x=>x.a.prog?.k!==k),rows={};let left=0;
+  for(const v of list){if(used.length<=1&&v.a===only&&(used.length?used[0].t===game.snap.t:true)){rows[v.key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;const acts=[{t:game.snap.t,a:{prog:{k,who:v.a,size}}},...rest];run(acts,r=>{rows[v.key]=r;if(!--left)done(rows)})}
+  // Leaving people more of their pay is a route too.
+  if(game.ch.tools.tax){left++;run([{t:game.snap.t,a:{prog:{k,who:null}}},{t:game.snap.t,a:{tax:5}},...rest.filter(x=>!x.a.tax)],r=>{rows.low=r;if(!--left)done(rows)})}
+  // Some questions compare two programs, so the other one gets a run of its own.
   const o=game.ch.versus;if(o){left++;run([{t:game.snap.t,a:{prog:{k:o,who:'all',size:2}}},...rest.filter(x=>x.a.prog?.k!==o)],r=>{rows.other=r;if(!--left)done(rows)})}if(!left)done(rows);
   function run(acts,cb){const snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();slow()};w.postMessage({id:1,snap,acts,end})}catch(e){slow()}
     function slow(){const g=replay(snap,acts,end),f=()=>{const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
@@ -447,7 +461,7 @@ async function start(){
   ui=startUI({get S(){return S},get B(){return B},get hist(){return hist},game,CHAPTERS,people:PEOPLE,face,sound,tokens,homes,follow:id=>follow(people.find(p=>p.id===id)),unfollow:()=>{followed=null;homes.open(null)},look:x=>{focusTo=x},
     act,go,skipAhead,startChapter,gather,scatter,whatIfs,save,setZoom,get zoom(){return zoomTo},rate:()=>rateNow(),get skipping(){return !!skip},pause:v=>{paused=v},speed:v=>fast=v,home:()=>{game.phase='menu';paused=true;save()},wipe:()=>{gone=true;localStorage.removeItem(SAVE);location.reload()}});
   input();if(Q.has('ch')){startChapter(Q.get('ch'),+Q.get('seed')||0);for(const x of(Q.get('do')||'').split(',').filter(Boolean)){const[k,w,z]=x.split(':');act(k==='tax'?{tax:+w}:{prog:{k,who:w,size:+z||2}})}
-    if(Q.has('day')){go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
+    if(Q.has('day')){if(Q.get('ch')==='years')game.picks=PICK.ids.slice(0,3);go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
   setZoom(zoomTo);if(Q.has('x'))focusTo=focus=+Q.get('x');ui.phase(true);
   window.town={people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},get zoom(){return zoom},act,px};
   let last=performance.now(),uiT=1,slow=0;renderer.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;camera(dt);tick(dt,!paused);light(hv);

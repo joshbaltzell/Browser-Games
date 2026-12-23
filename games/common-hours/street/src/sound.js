@@ -3,7 +3,7 @@ let A,out,music,sfx,room,on={music:true,sfx:true};try{Object.assign(on,JSON.pars
 let mood={night:0,season:'Autumn',zoom:0,trouble:0,snow:0},timer,beat=0,next=0;
 const mtof=m=>440*2**((m-69)/12);
 function start(){
-  if(A){A.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A=new C();
+  if(A){A.resume()?.catch(()=>{});return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;A=new C();
   const comp=A.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;out=A.createGain();out.gain.value=.85;out.connect(comp).connect(A.destination);
   music=A.createGain();sfx=A.createGain();music.gain.value=on.music?.7:0;sfx.gain.value=on.sfx?.8:0;music.connect(out);sfx.connect(out);
   // A small wooden room: decaying noise as an echo.
@@ -56,6 +56,6 @@ export const sound={start,on,get ready(){return !!A&&A.state==='running'},
   play(k,gap=.05){if(!A||A.state!=='running'||!on.sfx||document.hidden)return;const t=A.currentTime;if(t-(last[k]||-9)<gap)return;last[k]=t;FX[k](t+.005)},
   mood(m){Object.assign(mood,m)},
   set(k,v){on[k]=v;try{localStorage.setItem('common-hours-sound',JSON.stringify(on))}catch(e){}if(v)start();if(A)(k==='music'?music:sfx).gain.setTargetAtTime(v?(k==='music'?.7:.8):0,A.currentTime,.12)},
-  sleep(v){if(A)v?A.suspend():A.resume()},
+  sleep(v){if(A)(v?A.suspend():A.resume())?.catch(()=>{})}, // both can be refused while the page is closing
   // For checking: play the tune into a file-like buffer instead of the speakers.
   async render(sec,m){const live=[A,out,music,sfx,room,next,beat,mood,on];A=new OfflineAudioContext(2,44100*sec,44100);music=A.createGain();music.gain.value=.7;sfx=A.createGain();music.connect(A.destination);sfx.connect(A.destination);const n=44100*1.7|0,b=A.createBuffer(2,n,44100);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3.2}room=A.createConvolver();room.buffer=b;const w=A.createGain();w.gain.value=.22;room.connect(w).connect(music);on={music:true,sfx:true};mood={...mood,...m};next=.05;beat=0;while(next<sec)bar(next,beat++);const r=await A.startRendering();[A,out,music,sfx,room,next,beat,mood,on]=live;return r}};
