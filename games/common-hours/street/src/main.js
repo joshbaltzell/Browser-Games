@@ -8,6 +8,7 @@ import {startUI} from './ui.js';
 import {watchErrors} from './errors.js';
 import {keepTrail} from './goalui.js';
 import {PICK} from './goaltext.mjs';
+import * as PROG from './programs.mjs';
 import {newHist,record,trend,stage} from './gauges.mjs';
 import {EVENTS} from './programs.mjs';
 import {CHAPTERS,begin,seasonOf} from './chapters.mjs';
@@ -332,7 +333,7 @@ function camera(dt){
   // An open house gets a clear view: nothing stands in front of it.
   const hx=homes.opened?PLACES[homes.opened].x:null,clear=m=>hx!==null&&Math.abs(m.position.x-hx)<8.2;front.forEach(m=>m.visible=zoom>.2);LAMPS.forEach(m=>m.visible=!clear(m));trees.forEach(({m})=>{if(m.position.z>-4.7&&m.position.z<0)m.visible=!clear(m)});
   // Keep the action in the part of the screen that is not under a panel.
-  const wide=innerWidth>=900,open=document.body.classList.contains('open'),meet=game.phase!=='play',up=open&&!wide?(meet?.38:.27):!open?(wide?.05:.09):meet?.03:0,left=open&&wide?Math.min(.2,230/innerWidth):0;sheet+=(up-sheet)*Math.min(1,dt*6);side+=(left-side)*Math.min(1,dt*6);
+  const wide=innerWidth>=900,open=document.body.classList.contains('open'),meet=game.phase!=='play',tall=open&&!wide&&/intro|pick/.test(game.phase)?Math.max(0,$('#sheet').offsetHeight/innerHeight-.64):0,up=open&&!wide?(meet?.38+tall:.27):!open?(wide?.05:.09):meet?.03:0,left=open&&wide?Math.min(.2,230/innerWidth):0;sheet+=(up-sheet)*Math.min(1,dt*6);side+=(left-side)*Math.min(1,dt*6);
   if(sheet>.002||side>.002)cam.setViewOffset(innerWidth,innerHeight,innerWidth*side,innerHeight*sheet,innerWidth,innerHeight);else if(cam.view?.enabled)cam.clearViewOffset();
   fountain.visible=zoom>-.1||reach>2; mountains.scale.y=Math.max(.001,smooth((zoom-.12)/.4)); mountains.visible=zoom>.12;
   const s=lerp(26,85,clamp(zoom,0,1))*Math.sqrt(far),sc=sunL.shadow.camera; if(Math.abs(sc.right-s)>.5){sc.left=-s;sc.right=s;sc.top=s;sc.bottom=-s;sc.near=1;sc.far=320;sc.updateProjectionMatrix()}
@@ -390,8 +391,8 @@ const SAVE='common-hours-2',game={ch:null,phase:'menu',snap:null,acts:[],guess:n
 watchErrors(()=>({chapter:game.ch&&game.ch.id,day:S&&E.day(S),phase:game.phase,seed:S&&S.seed,choices:game.acts}));
 const daysPer=()=>28*game.ch.every, nextMeet=()=>Math.min(game.ch.seasons,(Math.floor((E.day(S)+(E.mins(S)>=600?0:-1))/28/game.ch.every)+1)*game.ch.every)*28*1440+(0);
 // From the chapter list, the game to carry on with is still kept.
-function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase;try{localStorage.setItem(SAVE,JSON.stringify({done:game.done,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,trail:c.trail||null});S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();return true}catch(e){return false}}
+function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase;try{localStorage.setItem(SAVE,JSON.stringify({done:game.done,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,start:game.start,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,start:c.start||null,trail:c.trail||null});S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();return true}catch(e){return false}}
 // A game saved before the goals were counted: play the same choices again from the start of the chapter, so the counts cover all of it.
 // It takes about a third of a second for each season, so a long chapter just starts counting from now.
 function rebuild(){if(E.day(S)>8*28)return;try{const s=E.copy(game.snap),b=E.copy(game.snap),h=newHist(s),line=[],g={};let i=0;for(const k in b.prog)E.act(b,{prog:{k,who:null}});
@@ -404,6 +405,8 @@ const mark=()=>{S.mark={};for(const k in S.led)S.mark[k]={homes:{...S.led[k].hom
 // Everyone comes to the square outside the town hall. How they stand depends on how they are doing compared with Bellwick.
 function gather(){let i=0;for(const p of people){const s=S.P[p.id];if(!s){p.crowd=null;continue}const row=i%4,col=Math.floor(i/4);p.crowd=[-31+(col-3)*2.15+(row%2)*1.05,-.6+row*1.35];const d=E.net(S,S.hh[s.hh])-(B.hh[s.hh]?E.net(B,B.hh[s.hh]):0);p.cheer=game.meet?d>250?1:d<-400?-1:0:0;p.hop=R(.1,.5);p.w=null;i++}focusTo=-31;followed=null;homes.open(null);setZoom(.06)}
 const scatter=()=>people.forEach(p=>{p.crowd=null;p.cheer=0});
+// Whoever makes the wish stands outside their own front door to say it.
+function stand(id){const p=people.find(p=>p.id===id),x=PLACES[S.hh[S.P[id]?.hh]?.home]?.x;if(!p||x===undefined)return false;p.crowd=[x+1.6,-.6];p.cheer=0;p.w=null;focusTo=x+1.6;return true}
 function advance(){
   E.step(S);record(S,hist);E.step(B);B.ev.length=0;const m=E.mins(S),d=E.day(S);
   if(m===1255&&E.dow(S)===6)ui.sunday?.();
@@ -417,13 +420,16 @@ function go(){scatter();mark();game.from={S:measure(S),B:measure(B)};game.phase=
 // Jump to the next meeting without missing it: time runs fast while you watch the season pass.
 function skipAhead(){const end=(Math.floor((S.t-600*1)/1440/daysPer())+1)*daysPer()*1440+600,left=end-S.t;skip={rate:left/clamp(left/1440/28*4.2,3,13)};if(followed){followed=null}homes.open(null);ui.pick(null);setZoom(Math.max(zoomTo,.5));focusTo=0;paused=false}
 // The same chapter again with other choices for its main program. Everything else stays as the player chose it.
-function whatIfs(done){const k=game.ch.key,end=S.t,mine=S.prog[k]||game.acts.filter(x=>x.a.prog?.k===k&&x.a.prog.who).at(-1)?.a.prog,size=mine?.size||2,W=['all','need','strict'],used=game.acts.filter(x=>x.a.prog?.k===k),list=[{key:'none',a:null},...W.filter(w=>k!=='fair'||w==='all').map(w=>({key:w,a:w}))];
-  const only=used.length?used[0].a.prog.who:game.snap.prog[k]?.who||null;const rest=game.acts.filter(x=>x.a.prog?.k!==k),rows={};let left=0;
-  for(const v of list){if(used.length<=1&&v.a===only&&(used.length?used[0].t===game.snap.t:true)){rows[v.key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;const acts=[{t:game.snap.t,a:{prog:{k,who:v.a,size}}},...rest];run(acts,r=>{rows[v.key]=r;if(!--left)done(rows)})}
-  // Leaving people more of their pay is a route too.
-  if(game.ch.tools.tax){left++;run([{t:game.snap.t,a:{prog:{k,who:null}}},{t:game.snap.t,a:{tax:5}},...rest.filter(x=>!x.a.tax)],r=>{rows.low=r;if(!--left)done(rows)})}
-  // Some questions compare two programs, so the other one gets a run of its own.
-  const o=game.ch.versus;if(o){left++;run([{t:game.snap.t,a:{prog:{k:o,who:'all',size:2}}},...rest.filter(x=>x.a.prog?.k!==o)],r=>{rows.other=r;if(!--left)done(rows)})}if(!left)done(rows);
+function whatIfs(done){const k=game.ch.key,end=S.t,t0=game.snap.t,had=game.acts.filter(x=>x.a.prog?.k===k&&x.a.prog.who).at(-1)?.a.prog,size=(S.prog[k]||had)?.size||2,rest=game.acts.filter(x=>x.a.prog?.k!==k),at=a=>({t:t0,a}),only=(k,who,size)=>at({prog:{k,who,size}});
+  const off=Object.keys(game.snap.prog).map(k=>only(k,null)),low=PROG.LOWTAX||5,R={none:[only(k,null),...rest],all:[only(k,'all',size),...rest],need:[only(k,'need',size),...rest],strict:[only(k,'strict',size),...rest]};
+  if(game.ch.tools.build)R.build=[only(k,null),...rest.filter(x=>x.a.prog?.k!=='build'),only('build','all',2)].sort((a,b)=>a.t-b.t);
+  if(game.ch.tools.tax)R.low=[...off,at({tax:low})]; // leaving people more of their pay is a route too
+  if(game.ch.versus)R.other=[only(game.ch.versus,'all',2),...rest.filter(x=>x.a.prog?.k!==game.ch.versus)]; // some questions compare two programs
+  // Two lists of choices are the same if the town starts the same way and the later choices match. The same run is done once, and shown once.
+  const sig=acts=>{const s={tax:game.snap.tax,prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,c.who+c.size]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?a.prog.who+a.prog.size:null);if(t>t0)later.push([t,a.tax||0,a.prog?.k||'',id]);else{if(a.tax)s.tax=a.tax;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,Object.entries(s.prog).sort(),later])};
+  const mine=sig(game.acts),seen={},alone=sig(game.acts.filter(x=>x.t===t0&&x.a.prog?.k===k)),rows={same:[],lowtax:low,you:{rest:mine!==alone&&!(R.low&&mine===sig(R.low))}};let left=1;const ready=()=>{if(--left)return;for(const key of rows.same){rows[key]=rows[seen[sig(R[key])]];if(key==='low'&&rows.low===rows.none)rows.lowIsNone=true}done(rows)};
+  for(const key of['none','all','need','strict','build','low','other']){if(!R[key])continue;const g=sig(R[key]);if(seen[g]){rows.same.push(key);continue}seen[g]=key;if(g===mine){rows[key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;run(R[key],r=>{rows[key]=r;ready()})}
+  ready();
   function run(acts,cb){const snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();slow()};w.postMessage({id:1,snap,acts,end})}catch(e){slow()}
     function slow(){const g=replay(snap,acts,end),f=()=>{const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
 // Weather and notices that go with an event.
@@ -459,7 +465,7 @@ async function start(){
   const face=n=>{const c=document.createElement('canvas');c.width=c.height=128;const k=(LOOK[n]?baseOf(S.P[n]||{id:n,age:LOOK[n].age}):n)+'-stand',[x,y,w,h]=rect[k].r,s=Math.min(w,h*.56);c.getContext('2d').drawImage(img[k],x+(w-s)/2,y+2,s,s,2,4,124,124);return c};
   tokens=makeTokens({scene,face,getS:()=>S,stage,E});size();
   ui=startUI({get S(){return S},get B(){return B},get hist(){return hist},game,CHAPTERS,people:PEOPLE,face,sound,tokens,homes,follow:id=>follow(people.find(p=>p.id===id)),unfollow:()=>{followed=null;homes.open(null)},look:x=>{focusTo=x},
-    act,go,skipAhead,startChapter,gather,scatter,whatIfs,save,setZoom,get zoom(){return zoomTo},rate:()=>rateNow(),get skipping(){return !!skip},pause:v=>{paused=v},speed:v=>fast=v,home:()=>{game.phase='menu';paused=true;save()},wipe:()=>{gone=true;localStorage.removeItem(SAVE);location.reload()}});
+    act,go,skipAhead,startChapter,gather,scatter,stand,whatIfs,save,setZoom,get zoom(){return zoomTo},rate:()=>rateNow(),get skipping(){return !!skip},pause:v=>{paused=v},speed:v=>fast=v,home:()=>{game.phase='menu';paused=true;save()},wipe:()=>{gone=true;localStorage.removeItem(SAVE);location.reload()}});
   input();if(Q.has('ch')){startChapter(Q.get('ch'),+Q.get('seed')||0);for(const x of(Q.get('do')||'').split(',').filter(Boolean)){const[k,w,z]=x.split(':');act(k==='tax'?{tax:+w}:{prog:{k,who:w,size:+z||2}})}
     if(Q.has('day')){if(Q.get('ch')==='years')game.picks=PICK.ids.slice(0,3);go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
   setZoom(zoomTo);if(Q.has('x'))focusTo=focus=+Q.get('x');ui.phase(true);

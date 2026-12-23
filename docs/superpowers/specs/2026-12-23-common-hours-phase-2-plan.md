@@ -137,6 +137,14 @@ People moving between Alderbank and Bellwick, thirty years with Kit at 36, birth
 - The game still opens by double-clicking, works in portrait on a phone, and never hard-codes a lesson's outcome.
 - Effects are plausible estimates, not predictions.
 
+## Playing with the extremes
+
+Josh, 23 December 2026: part of the fun of a simulation is trying extreme things, even ones you think will make life worse, especially if you can redo and rewind.
+
+- Every choice can go to an extreme, such as no tax at all, very high tax, or everything switched on or off.
+- The town answers honestly. It never blocks a choice, scolds the player or quietly softens the result.
+- Rewind goes back to any earlier meeting in the chapter. The luck stays the same, so the player can see what their change did.
+
 ## Measured on 23 December 2026, before stage 1
 
 Nine of the ten chapters were run with every main option.

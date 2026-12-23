@@ -7,14 +7,19 @@ import {PROGRAMS,TAXES} from './programs.mjs';
 const m=E.money, about=c=>m(Math.round(c/100)*100), pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`, sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 const START=p=>p.well>.72?'is flying':p.well>.6?'is off to a strong start':p.well>.48?'is off to a shaky start':'is off to a rough start';
 // These add up through a season, so the fair comparison is the same day last season. The others say how things stand today.
-const FLOW=['kids','kidscare','care'];
+const FLOW=['kids','kidscare','kidsgap','care'];
+// The last season that is complete. Every line about pay uses this one, the same as the count does.
+const full=S=>{const R=E.records(S);return R.now.weeks>=4?R.now:R.last},payOf=(S,p)=>E.seasonPay(S,p,full(S)),lives=(S,p)=>E.livesOn(S,p,full(S));
+const names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+const taxOwed=S=>E.records(S).all.owed>0;
 const COUNTED={
  kids:'The children who have not missed one supper this season. For the whole chapter, we count every supper missed.',
  kidscare:'The hours that friends and neighbors spend minding small children for free. Fewer hours means more rest for them.',
+ kidsgap:'The times a parent needed someone to look after a small child, and nobody could.',
  kidsstart:'Children and young people who are strong or better. Supper, rest, company and calm at home all add up, slowly.',
  work:'Adults who have work, out of everyone who has it or wants it.',
  worklive:'People in work whose pay covers their share of rent, food and bills, before any help.',
- learn:'Adults who have finished evening classes.',
+ learn:'Adults who have learned a new skill, in a class or at work.',
  homerent:'Homes that rent and owe nothing on it today. For the whole chapter, we count the weeks that homes were late.',
  tax:'What an average home pays the council in a season.',
  taxowed:'Pay that council staff have earned and not been given. It happens when the tin is empty. For the whole chapter, we count the most that was ever owed.',
@@ -22,11 +27,12 @@ const COUNTED={
 };
 // Short names for the routes, so five of them fit side by side on a phone.
 const ROUTE={care:['Every child','Lower-paid families','Only while at work'],cash:['Every home','Homes short of money','Workers, 8 weeks'],jobs:['Every week','Quiet weeks','Quiet, for 12 weeks'],train:['Any adult','Low paid or no work','Out of work only'],rent:['Cap every rent','Pay part of it','Only when late'],center:['All families','Lower-paid families','Sent by school'],elder:['All over 75','Short of money','Cannot manage']};
+const WITHOUT={care:'No childcare room',cash:'No help with bills',jobs:'No staff money',train:'No classes',rent:'No rent help',center:'No family center',elder:'No help at home'};
 export function goalUI(G,{el,add,row,pic,name,section,btn,redraw}){
   const game=G.game,Z=G.sound,text=()=>CHAPTER[game.ch.id];
   // The goals this chapter is about, as [goal, measure]. In the last chapter they are the player's own three.
   const picked=()=>(game.picks||[]).filter(g=>PICK.ids.includes(g));
-  const goals=()=>game.ch.id==='years'?picked().slice(0,3).map(g=>[g,PICK.measure[g]]):text().goals.map(g=>[g,text().measure[g]]);
+  const goals=()=>game.ch.id==='years'?picked().slice(0,3).map(g=>[g,PICK.measure[g]]):text().goals.map(g=>[g,text().measure[g]]).map(([g,k])=>[g,k==='kidsgap'&&!count(G.S).kidsgap?'kidscare':k]);
   const sentence=g=>text().say[g]||GOALS[g].sentence;
   let from=null,first=null;const atStart=()=>{if(from!==game.snap){from=game.snap;first=count(E.copy(from))}return first};
   const chip=g=>add(el('span','goal'),el('i','',GOALS[g].icon),' '+GOALS[g].name);
@@ -59,10 +65,11 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw}){
   const NOW={
    kids:(S,c)=>c.n===c.of?`All ${c.of} children had supper last night.`:`${c.n} of ${c.of} children have had supper every night.`,
    kidscare:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Friends mind them for free.`},
+   kidsgap:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Some days nobody is free.`},
    kidsstart:(S,c)=>c.n?`${c.n} of ${c.of} children are off to a strong start.`:`None of the ${c.of} children is off to a strong start yet.`,
    work:(S,c)=>`${c.n} of the ${c.of} people who want work have it.`,
-   worklive:(S,c)=>{const p=S.P[text().wish.who],h=p&&S.hh[p.hh],gap=p&&E.inWork(S,p)?E.basics(S,h)/Math.max(1,S.people.filter(q=>q.hh===p.hh&&E.inWork(S,q)).length)-E.seasonPay(S,p):0;return(gap>50?`${p.name}’s pay is about ${about(gap)} a season short of the basics. `:'')+`${c.n} of ${c.of} workers earn enough to live on.`},
-   learn:(S,c)=>c.n?`${c.n} of ${c.of} adults have finished evening classes.`:'Nobody has taken an evening class yet.',
+   worklive:(S,c)=>{const p=S.P[text().wish.who],h=p&&S.hh[p.hh],gap=p&&E.inWork(S,p)&&!lives(S,p)?E.basics(S,h)/Math.max(1,S.people.filter(q=>q.hh===p.hh&&E.inWork(S,q)).length)-payOf(S,p):0;return(gap>50?`${p.name}’s pay is about ${about(gap)} a season short of the basics. `:'')+`${c.n} of ${c.of} workers earn enough to live on.`},
+   learn:(S,c)=>c.n?`${c.n} of ${c.of} adults have learned a new skill.`:'Nobody has had the chance to learn a new skill yet.',
    homerent:(S,c)=>c.n===c.of?`All ${c.of} homes that rent are up to date.`:`${c.n} of ${c.of} homes that rent are up to date.`,
    tax:(S,c)=>`An average home pays about ${about(c.n)} in tax each season.`,
    taxowed:(S,c)=>`An average home pays about ${about(count(S).tax.n)} in tax each season. ${c.n?`Council staff are owed ${m(c.n)}.`:'Council staff are paid on time.'}`,
@@ -78,14 +85,18 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw}){
   // ---------- the meeting ----------
   let told=false;const meeting=()=>{told=game.meet>0};
   // The line under a choice. The first one on the first day also says what "meant to" means.
-  function helps(list){const h=add(el('span','helps'),el('span','','Meant to help'),...list.map(chip));if(!told){told=true;h.append(el('span','hint','Meant to. Finding out is the game.'))}return h}
+  // Every choice names at most three goals, this chapter's first, so no choice looks better just by having a longer list.
+  function helps(all){const mine=goals().map(x=>x[0]),list=[...mine.filter(g=>all.includes(g)),...all.filter(g=>!mine.includes(g))].slice(0,3);const h=add(el('span','helps'),el('span','','Meant to help'),...list.map(chip));if(!told){told=true;h.append(el('span','hint','Meant to. Finding out is the game.'))}return h}
   const perHome=c=>{const n=c/Object.keys(G.S.hh).length;return n<100?'under $1 a home':`about ${about(n)} a home`};
+  // What the tin looks like between now and the next grant.
+  const tin=(tax=G.S.tax)=>{const S=G.S,b=E.budget(S,S.prog,tax);return{...b,low:b.low??Math.min(b.has,b.end),late:(b.late||[]).filter(id=>S.P[id])}};
+  const lateLine=b=>b.late.length?`${names(b.late.map(id=>G.S.P[id].name))} would be paid late.`:'';
   const price=(c,free)=>c<50?[free?'$0 a season':'$0 for now','']:[`about ${about(c)} a season`,perHome(c)];
   function choice(label,sub,on,fn,cost,list){const b=btn('opt',null,fn),c=add(el('em'),el('span','',cost[0]));if(cost[1])c.append(el('span','small',cost[1]));b.setAttribute('aria-pressed',String(on));if(sub)b.append(add(el('span','olabel'),el('b','',label),c),el('span','sub2',sub));else b.append(add(el('span','olabel'),el('b','',label),c));b.append(helps(list));return b}
   const helpsOf=(k,who)=>HELPS[k]?.[who||'none']||[];
-  function taxes(set){const S=G.S,o=el('div','opts');o.setAttribute('role','group');for(const x of TAXES){const b=E.budget(S,S.prog,x);o.append(choice(x+'%','',S.tax===x,()=>set(x),[`about ${about(b.perHome)} a home`,`brings in ${about(b.taxes)}`],HELPS.tax[x]))}
-    return add(el('section','program'),add(el('div','ptop'),el('span','icon','💰'),add(el('div'),el('b','','Tax on wages and shop profits'),el('span','','What an average home would pay each season.'))),o)}
-  function owed(){const S=G.S,l=Object.entries(E.records(S).owed).filter(([id,c])=>c>0&&S.P[id]);return l.length?add(el('div','notice trouble'),el('span','icon','✉️'),add(el('div'),el('b','','The council owes its own staff'),el('span','',l.map(([id,c])=>`${S.P[id].name} is owed ${m(c)}`).join(', ')+'. The tin was empty on payday.'))):null}
+  function taxes(set){const S=G.S,o=el('div','opts');o.setAttribute('role','group');for(const x of TAXES){const b=tin(x);o.append(choice(x+'%',b.late.length?'Some council staff would be paid late.':'',S.tax===x,()=>set(x),[`about ${about(b.perHome)} a home`,`brings in ${about(b.taxes)}`],HELPS.tax[x]||HELPS.tax[5]))}const b=tin(),dry=b.low<0||b.late.length,say=el('p','dry'+(dry?' bad':''),dry?`At ${S.tax}%: before the next meeting, the tin runs dry. ${lateLine(b)}`:`At ${S.tax}%, the tin should last until the next grant.`);say.setAttribute('role','status');
+    return add(el('section','program'),add(el('div','ptop'),el('span','icon','💰'),add(el('div'),el('b','','Tax on wages and shop profits'),el('span','','What an average home would pay each season.'))),o,say)}
+  function owed(){const S=G.S,l=Object.entries(E.records(S).owed).filter(([id,c])=>c>0&&S.P[id]);return l.length?add(el('div','notice trouble'),el('span','icon','✉️'),add(el('div'),el('b','','The council owes its own staff'),el('span','',l.map(([id,c])=>`${S.P[id].name} is owed ${m(c)}`).join(', ')+(S.acct.town>sum(E.records(S).owed)?'. The tin ran dry before payday. New money has come in since.':'. The tin is too empty to pay them.')))):null}
 
   // ---------- picking three ----------
   function pick(done){const f=document.createDocumentFragment(),mine=game.picks=picked(),n=mine.length;add(f,el('p','kicker','Before the first meeting'),el('h1','',PICK.title),el('p','quiet',PICK.lead));const d=el('div','opts');d.setAttribute('role','group');
@@ -94,43 +105,59 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw}){
 
   // ---------- the account ----------
   // Somebody first, then the number. Bellwick is the same people with the same luck and no programs.
-  const most=(l,f)=>l.map(p=>[Math.abs(f(p)),p]).sort((a,b)=>b[0]-a[0])[0]?.[1];
+  // Each measure has: list, who could be shown. d, how that person differs from Bellwick, with the same sign as the total. say, the sentence.
+  const twin=(T,p)=>T.P[p.id], here=(S,B,f)=>S.people.filter(p=>twin(B,p)&&f(p)), REST=['worn out','tired','rested'],rest=p=>p.rest<.36?0:p.rest<.5?1:2;
+  const tally=(k,yes,no,times)=>({list:(S,B)=>here(S,B,p=>k==='unmet'?E.frail(p)>0:k==='gap'?p.child&&(p.small||E.records(S).all.gap?.[p.id]||E.records(B).all.gap?.[p.id]):p.child),d:(S,B,p)=>(E.records(S).all[k]?.[p.id]||0)-(E.records(B).all[k]?.[p.id]||0),say:(S,B,p)=>{const a=E.records(S).all[k]?.[p.id]||0,b=E.records(B).all[k]?.[p.id]||0;return`${a?yes(p,a):no(p)}. In Bellwick, ${a===b?'it was the same':b?times(b):k==='miss'?`${p.name} never missed one`:'there was always someone'}.`}});
   const PERSON={
-   kids:(S,B,A,Z)=>{const kids=S.people.filter(p=>p.child),n=(R,p)=>R.all.miss[p.id]||0,p=most(kids,p=>n(A,p)-n(Z,p)+n(A,p)*.01);if(!p)return null;const a=n(A,p),b=n(Z,p);return[p.id,`${p.name} ${a?`missed ${pl(a,'supper')}`:'had supper every night'}.${B.P[p.id]?` In Bellwick, ${a===b?'it was the same':b?`${p.name} missed ${b}`:`${p.name} never missed one`}.`:''}`]},
-   kidscare:(S,B)=>{const p=S.P.len||S.P.alma;if(!p)return null;const w=T=>E.card(T,p.id).life[1][1].toLowerCase(),a=w(S),b=w(B),h=S.sum.care>=60;return[p.id,`${p.name} ${h?'still gives time to neighbors, and is':'has had the days free, and is'} ${a} now. In Bellwick, ${p.name} is ${b===a?a+' too':b}.`]},
-   kidsstart:(S,B)=>{const p=most(S.people.filter(p=>p.age<22&&B.P[p.id]),p=>p.well-B.P[p.id].well);return p&&[p.id,`${p.name} ${START(p)}. In Bellwick, ${p.name} ${START(B.P[p.id])}${START(p)===START(B.P[p.id])?' too':''}.`]},
-   work:(S,B)=>{const l=S.people.filter(p=>!p.child&&B.P[p.id]),p=l.find(p=>E.inWork(S,p)!==E.inWork(B,B.P[p.id]))||(w=>w&&!w.child&&B.P[w.id]?w:l.find(p=>E.inWork(S,p)))(S.P[wisher()]);if(!p)return null;const a=E.inWork(S,p),b=E.inWork(B,B.P[p.id]);
-     return[p.id,a!==b?`${p.name} ${a?'has work':'has no work right now'}. In Bellwick, ${p.name} ${b?'has work':'has none'}.`:`${p.name} ${a?'has work, here and in Bellwick':'has no work right now, here or in Bellwick'}.`]},
-   worklive:(S,B)=>{const w=S.P[wisher()],q=p=>E.seasonPay(S,p,E.records(S).last)-(B.P[p.id]?E.seasonPay(B,B.P[p.id],E.records(B).last):0),p=w&&E.inWork(S,w)?w:most(S.people.filter(p=>E.inWork(S,p)&&B.P[p.id]),q);if(!p)return null;const d=q(p),live=E.livesOn(S,p,E.records(S).last);
-     return[p.id,`${p.name} takes home ${about(E.seasonPay(S,p,E.records(S).last))} a season, which ${live?'covers':'does not cover'} the basics. That is ${Math.abs(d)<100?'about the same as':`${about(Math.abs(d))} ${d>0?'more':'less'} than`} in Bellwick.`]},
-   learn:S=>{const p=S.people.filter(p=>p.trained&&!p.child).sort((a,b)=>E.seasonPay(S,b)*E.inWork(S,b)-E.seasonPay(S,a)*E.inWork(S,a))[0];return p?[p.id,`${p.name} finished evening classes${E.inWork(S,p)?`, and now takes home about ${about(E.seasonPay(S,p))} a season`:', and is still looking for work'}.`]:[wisher(),'Nobody finished an evening class.']},
-   homerent:(S,B)=>{const l=T=>p=>T.hh[p.hh]?.late.rent||0,w=S.P[wisher()],p=most(S.people.filter(p=>!p.child&&S.hh[p.hh].rent&&!S.hh[p.hh].own),p=>l(S)(p)-l(B)(p)+l(S)(p)*.01+(p===w?.001:0));if(!p)return null;const a=l(S)(p),b=l(B)(p);return[p.id,`${p.name} ${a?`is ${m(a)} behind with the rent`:'is up to date with the rent'}. In Bellwick, ${p.name} is ${b?`${m(b)} behind`:a?'up to date':'up to date too'}.`]},
-   tax:(S,B,A,Z)=>{const w=S.P[wisher()],p=w&&A.all.tax[w.hh]?w:S.people.find(p=>!p.child&&A.all.tax[p.hh]);if(!p)return null;const a=A.all.tax[p.hh]||0,b=Z.all.tax[p.hh]||0,d=a-b;return[p.id,`${p.name}’s home paid ${m(a)} in tax. In Bellwick, it paid ${Math.abs(d)<100?'about the same':m(b)}.`]},
-   taxowed:(S,B,A)=>{const o=Object.entries(A.owed).sort((a,b)=>b[1]-a[1])[0];return o?[o[0],`${name(o[0])} works for the council, and is still waiting for ${m(o[1])} in wages.`]:['walt',A.all.owed?'Walt drives the bus for the council. The wages came late, but they are all paid now.':'Walt drives the bus for the council, and was always paid on time.']},
-   care:(S,B,A,Z)=>{const n=(R,p)=>R.all.unmet[p.id]||0,p=most(S.people.filter(p=>E.frail(p)>0),p=>n(A,p)-n(Z,p)+n(A,p)*.01);if(!p)return null;const a=n(A,p),b=n(Z,p);return[p.id,`${p.name} ${a?`needed help on ${pl(a,'day')} and had nobody`:'had someone there every time'}. In Bellwick, ${a===b?'it was the same':b?`it was ${pl(b,'day')} with nobody`:'there was always someone'}.`]}};
-  function outcome(g,k){const S=G.S,B=G.B,a=count(S)[k]?.all,b=count(B)[k]?.all,d=el('div','outcome');if(!a)return null;const who=PERSON[k](S,B,E.records(S),E.records(B)),line=add(el('span','sum'),`${MEASURE[k].long}: `,el('b','',totalText(k,a)));
-    if(b){const x=total(k,a),y=total(k,b),D=x-y,same=Math.abs(D)<=Math.max(Math.max(x,y)*.05,a.unit==='$'?100:0);line.append('. Bellwick: ',el('b','',totalText(k,b)),'. ',el('em',same?'flat':D*a.good>0?'up':'down',same?'About the same':D*a.good>0?'Better here':'Better in Bellwick'))}
+   kids:tally('miss',(p,n)=>`${p.name} missed ${pl(n,'supper')}`,p=>`${p.name} had supper every night`,n=>`it was ${pl(n,'supper')}`),
+   kidsgap:tally('gap',(p,n)=>`Nobody could look after ${p.name} when it was needed, ${pl(n,'time')}`,p=>`There was always someone to look after ${p.name}`,n=>`nobody could, ${pl(n,'time')}`),
+   care:tally('unmet',(p,n)=>`${p.name} needed help on ${pl(n,'day')} and had nobody`,p=>`${p.name} had someone there every time`,n=>`it was ${pl(n,'day')} with nobody`),
+   kidscare:{list:(S,B)=>{const l=E.helpers(S).filter(p=>twin(B,p));return l.length?l:[S.P.len,S.P.alma].filter(p=>p&&twin(B,p))},d:(S,B,p)=>rest(twin(B,p))-rest(p),say:(S,B,p)=>{const a=REST[rest(p)],b=REST[rest(twin(B,p))];return a===b?`${p.name} is ${a}, here and in Bellwick.`:`${p.name} is ${a} now. In Bellwick, ${p.name} is ${b}.`}},
+   kidsstart:{list:(S,B)=>here(S,B,p=>p.age<22),d:(S,B,p)=>Math.round(p.well*100)-Math.round(twin(B,p).well*100),say:(S,B,p)=>`${p.name} ${START(p)}: ${Math.round(p.well*100)} out of 100. In Bellwick, it is ${Math.round(twin(B,p).well*100)}.`},
+   work:{list:(S,B)=>here(S,B,p=>!p.child&&(E.inWork(S,p)||E.inWork(B,twin(B,p))||p.seek)),d:(S,B,p)=>E.inWork(S,p)-E.inWork(B,twin(B,p)),say:(S,B,p)=>{const a=E.inWork(S,p),b=E.inWork(B,twin(B,p));return a===b?`${p.name} ${a?'has work, here and in Bellwick':'has no work right now, here or in Bellwick'}.`:`${p.name} ${a?'has work':'has no work right now'}. In Bellwick, ${p.name} ${b?'has work':'has none'}.`}},
+   worklive:{list:(S,B)=>here(S,B,p=>E.inWork(S,p)),d:(S,B,p)=>{const q=twin(B,p),x=(lives(S,p)-(E.inWork(B,q)&&lives(B,q)))*1e6,y=payOf(S,p)-payOf(B,q);return x||(Math.abs(y)<100?0:y)},say:(S,B,p)=>{const q=twin(B,p),a=payOf(S,p),b=payOf(B,q),A=lives(S,p),Z=lives(B,q);return`${p.name} takes home ${about(a)} a season, which ${A?'covers':'does not cover'} the basics. In Bellwick, ${!E.inWork(B,q)?`${p.name} has no work`:`it is ${Math.abs(a-b)<100?'about the same':about(b)}${Z===A?'':Z?', which covers them':', which does not'}`}.`}},
+   learn:{list:(S,B)=>here(S,B,p=>!p.child&&(p.trained||twin(B,p).trained)),d:(S,B,p)=>!!p.trained-!!twin(B,p).trained,say:(S,B,p)=>{const how=q=>q.how==='job'?'learned a new skill at work':'finished evening classes',q=twin(B,p);return`${p.name} ${p.trained?how(p)+(E.inWork(S,p)?`, and now takes home ${about(payOf(S,p))} a season`:', and is still looking for work'):'has not learned a new skill yet'}. In Bellwick, ${p.name} ${q.trained?how(q):'has not'}.`},none:'Nobody learned a new skill, here or in Bellwick.'},
+   homerent:{list:(S,B)=>here(S,B,p=>!p.child&&S.hh[p.hh].rent&&!S.hh[p.hh].own),d:(S,B,p)=>S.hh[p.hh].late.rent-B.hh[p.hh].late.rent,say:(S,B,p)=>{const a=S.hh[p.hh].late.rent,b=B.hh[p.hh].late.rent;return`${p.name} ${a?`is ${m(a)} behind with the rent`:'is up to date with the rent'}. In Bellwick, ${p.name} is ${b?`${m(b)} behind`:a?'up to date':'up to date too'}.`}},
+   tax:{list:(S,B)=>here(S,B,p=>!p.child&&E.records(S).all.tax[p.hh]),d:(S,B,p)=>{const d=E.records(S).all.tax[p.hh]-(E.records(B).all.tax[p.hh]||0);return Math.abs(d)<100?0:d},say:(S,B,p)=>{const a=E.records(S).all.tax[p.hh],b=E.records(B).all.tax[p.hh]||0;return`${p.name}’s home paid ${m(a)} in tax. In Bellwick, it paid ${Math.abs(a-b)<100?'about the same':m(b)}.`}},
+   taxowed:{list:(S,B)=>['inez','walt','omar'].map(id=>S.P[id]).filter(p=>p&&twin(B,p)),d:(S,B,p)=>(E.records(S).owed[p.id]||0)-(E.records(B).owed[p.id]||0),say:(S,B,p)=>{const o=E.records(S).owed[p.id];return o?`${p.name} works for the council, and is still waiting for ${m(o)} in wages.`:taxOwed(S)?`Council staff were paid late at one point. ${p.name} is all paid up now.`:`${p.name} works for the council, and was always paid on time.`}}};
+  // The person shown moved the same way as the total. If nobody did, the sentence says so.
+  function person(k,dir){const S=G.S,B=G.B,P=PERSON[k],l=P.list(S,B);if(!l.length)return P.none?[wisher(),P.none,dir]:null;const w=wisher(),d=p=>P.d(S,B,p),big=(a,f)=>[...a].sort((x,y)=>f(y)-f(x)||(y.id===w)-(x.id===w))[0],fit=l.filter(p=>Math.sign(d(p))===dir);
+    const p=fit.find(p=>p.id===w)||(fit.length?big(fit,p=>Math.abs(d(p))):big(l,p=>-Math.abs(d(p)))),ok=fit.length||k==='taxowed'; // late wages are said for all the staff at once
+    return[p.id,(ok?'':'Not for everyone: ')+P.say(S,B,p),k==='taxowed'?dir:Math.sign(d(p))]}
+  // Low tax is not a win while the people who work for the council wait for their pay.
+  const verdict=(k,D,good,same)=>{if(same)return['flat','About the same'];const us=D*good>0;if(k==='tax'&&taxOwed(us?G.S:G.B))return['flat',us?'Lower, but council staff were paid late':'Lower in Bellwick, but council staff there were paid late'];return us?['up','Better here']:['down','Better in Bellwick']};
+  function outcome(g,k){const S=G.S,B=G.B,a=count(S)[k]?.all,b=count(B)[k]?.all,d=el('div','outcome');if(!a)return null;const line=add(el('span','sum'),`${MEASURE[k].long}: `,el('b','',totalText(k,a)));let dir=0;
+    if(b){const x=total(k,a),y=total(k,b),D=x-y,same=Math.abs(D)<=Math.max(Math.max(x,y)*.05,a.unit==='$'?100:0),v=verdict(k,D,a.good,same);dir=same?0:Math.sign(D);line.append('. Bellwick: ',el('b','',totalText(k,b)),'. ',el('em',...v))}
     if(k==='taxowed')line.append(`. Tax an average home paid: ${m(count(S).tax.all.n)}. Bellwick: ${m(count(B).tax.all.n)}`);
-    return add(d,who?pic(who[0],'mini'):el('i','icon',GOALS[g].icon),add(el('div'),el('b','',`${GOALS[g].icon} ${GOALS[g].name}`),who?el('span','',who[1]):null,line))}
+    const who=person(k,dir);d.dataset.measure=k;d.dataset.dir=dir;if(who)d.dataset.who=who[2];return add(d,who?pic(who[0],'mini'):el('i','icon',GOALS[g].icon),add(el('div'),el('b','',`${GOALS[g].icon} ${GOALS[g].name}`),who?el('span','said1',who[1]):null,line))}
   const cost=(S,k)=>(S.led[k]?.cost||0)-(game.snap.led[k]?.cost||0);
   function tried(){const S=G.S,asked=game.acts.filter(x=>x.a.prog?.who),ks=[...new Set([...Object.keys(game.snap.prog),...asked.map(x=>x.a.prog.k)])].filter(k=>S.prog[k]||cost(S,k)>0||S.led[k]),d=el('div'),tax=game.acts.filter(x=>x.a.tax);
     for(const k of ks){const c=S.prog[k]||asked.filter(x=>x.a.prog.k===k).at(-1)?.a.prog||game.snap.prog[k],r=E.reach(S,k),P=PROGRAMS[k];add(d,row(`${P.icon} ${P.name}`,m(cost(S,k))+(S.prog[k]?'':', ended')),el('p','quiet',`${P.who[c.who][0]}. ${r.homes?`It reached ${pl(r.homes,'home')}${r.missed?`, and ${r.missed} missed out because of the form`:''}.`:`It reached nobody. ${r.why||''}`}`))}
     if(tax.length)d.append(row('💰 Tax',tax.at(-1).a.tax===game.snap.tax&&S.tax===game.snap.tax?`${S.tax}%`:`${game.snap.tax}% to ${S.tax}%`));
     if(!d.children.length)d.append(el('p','','You left it alone, and let people find their own way.'));return d}
-  function paid(){const S=G.S,B=G.B,c=count(S).tax.all.n,b=count(B).tax.all.n,ks=new Set([...Object.keys(S.led),...Object.keys(game.snap.led)]),spent=[...ks].reduce((n,k)=>n+cost(S,k),0),h=Math.round(S.sum.care/60),hb=Math.round(B.sum.care/60),D=(id)=>S.hh[id]&&B.hh[id]?E.net(S,S.hh[id])-E.net(B,B.hh[id]):0,own=[...new Set(S.people.filter(p=>p.owns).map(p=>p.hh))].reduce((n,id)=>n+D(id),0),alma=D('alma'),late=sum(E.records(S).owed);
+  function paid(){const S=G.S,B=G.B,c=count(S).tax.all.n,b=count(B).tax.all.n,ks=new Set([...Object.keys(S.led),...Object.keys(game.snap.led)]),spent=[...ks].reduce((n,k)=>n+cost(S,k),0),h=Math.round(S.sum.care/60),hb=Math.round(B.sum.care/60),D=(id)=>S.hh[id]&&B.hh[id]?E.net(S,S.hh[id])-E.net(B,B.hh[id]):0,own=[...new Set(S.people.filter(p=>p.owns).map(p=>p.hh))].reduce((n,id)=>n+D(id),0),alma=D('alma'),late=sum(E.records(S).owed),extra=Math.min(S.acct.town-B.acct.town,(c-b)*Object.keys(S.hh).length);
     const less=d=>Math.abs(d)<1000?'about even with Bellwick':`${about(Math.abs(d))} ${d>0?'better':'worse'} off than in Bellwick`;
     return add(el('div'),row('The council',spent?`${m(spent)} on programs`:'Nothing on programs'),row('An average home',`${m(c)} in tax${Math.abs(c-b)<=Math.max(100,b*.03)?', as in Bellwick':`, ${m(Math.abs(c-b))} ${c>b?'more':'less'} than in Bellwick`}`),row('Friends and neighbors',`${pl(h,'hour')} of care, Bellwick ${hb}`),
-      own<-1000?row('Shop owners',less(own)):null,game.ch.id==='rent'||alma<-1000?row('Alma, who owns the flats',less(alma)):null,late?row('Council staff',`still waiting for ${m(late)}`):null)}
-  // One row a goal, one column a route.
-  function routes(){const A=game.alts,k=game.ch.key,[all,need,strict]=ROUTE[k],names={none:'No program',low:'No program, 5% tax',all,need,strict},cols=Object.keys(names).filter(c=>A[c]?.goals),mine=cols.some(c=>A[c].mine),R=[...(mine?[]:[['What you did',game.mine,1]]),...cols.map(c=>[names[c]+(A[c].mine?' (you)':''),A[c],A[c].mine])],before=sum(Object.fromEntries(Object.entries(game.snap.led).map(([k,l])=>[k,l.cost]))),t=el('table','alts routes');
-    t.append(add(el('tr'),...R.map(r=>{const h=el('th',r[2]?'me':'',r[0]);h.scope='col';return h})));const line=(label,f,show,good)=>{const v=R.map(r=>f(r[1])),ok=v.every(x=>typeof x==='number'),best=ok&&new Set(v).size>1?(good>0?Math.max(...v):Math.min(...v)):null;if(!ok)return;const h=el('th','of',label);h.colSpan=R.length;t.append(add(el('tr'),h),add(el('tr'),...v.map((x,i)=>el('td',(x===best?'best':'')+(R[i][2]?' me':''),show(R[i][1])))))};
-    const tax=()=>line('Tax an average home paid',r=>r.goals.tax?.all.n,r=>m(r.goals.tax.all.n),-1);for(const[g,k]of goals()){const a=game.mine.goals[k]?.all;if(a)line(`${GOALS[g].icon} ${MEASURE[k].long}`,r=>r.goals[k]?.all?total(k,r.goals[k].all):undefined,r=>totalText(k,r.goals[k].all),a.good)}
-    if(!goals().some(x=>x[1]==='tax'))tax();line('It cost the council',r=>r.spend-before,r=>m(r.spend-before),-1);return add(el('div','scroll'),t)}
+      own<-1000?row('Shop owners',less(own)):null,game.ch.id==='rent'||alma<-1000?row('Alma, who owns the flats',less(alma)):null,late?row('Council staff',`still waiting for ${m(late)}`):null,extra>2000&&c>b*1.05?row('Extra tax not spent',`${m(extra)} is still in the tin`):null)}
+  // Did any program ever reach anybody? A line that explains a difference must not credit spending that never happened.
+  const helped=()=>[...new Set([...Object.keys(G.S.led),...Object.keys(G.S.prog)])].some(k=>E.reach(G.S,k).homes>0);
+  // One column a route. The player's own is named after its program only if that program was all they did.
+  function columns(){const A=game.alts,k=game.ch.key,[all,need,strict]=ROUTE[k],you=A.you||{},L={none:you.rest?WITHOUT[k]:'No program',low:`No program, ${A.lowtax}% tax`,all,need,strict,build:'Build homes'},l=Object.keys(L).filter(c=>A[c]?.goals&&!A.same?.includes(c)),mine=l.find(c=>A[c].mine),own=!mine||you.rest;if(A.lowIsNone)L.none=L.low;
+    return[...(own?[['What you did',A[mine]||game.mine,1]]:[]),...l.filter(c=>!(own&&c===mine)).map(c=>[L[c]+(A[c].mine?' (you)':''),A[c],A[c].mine])]}
+  // lines: [label, how to read a route, how to show it, 1 if more is better, -1 if less is]. The best is judged by the numbers as they are shown.
+  function grid(lines){const R=columns(),t=el('table','alts routes');t.style.setProperty('--n',R.length);t.append(add(el('tr'),...R.map(r=>{const h=el('th',r[2]?'me':'',r[0]);h.scope='col';return h})));
+    for(const[label,f,show,good]of lines){const v=R.map(r=>f(r[1]));if(!v.every(x=>typeof x==='number'&&!isNaN(x)))continue;const shown=R.map((r,i)=>show(v[i],r[1])),top=new Set(shown).size>1?shown[v.indexOf(good>0?Math.max(...v):Math.min(...v))]:null,h=el('th','of',label);h.colSpan=R.length;t.append(add(el('tr'),h),add(el('tr'),...shown.map((x,i)=>el('td',(x===top?'best':'')+(R[i][2]?' me':''),x))))}
+    return add(el('div','scroll'),t,R.length>6?el('p','quiet swipe','Swipe the table to see every choice.'):null)}
+  function routes(){const before=sum(Object.fromEntries(Object.entries(game.snap.led).map(([k,l])=>[k,l.cost]))),R=columns().map(c=>c[1]),l=[],of=k=>r=>r.goals[k]?.all?total(k,r.goals[k].all):undefined;
+    for(const[g,k]of goals()){const a=game.mine.goals[k]?.all;if(a)l.push([`${GOALS[g].icon} ${MEASURE[k].long}`,of(k),(x,r)=>totalText(k,r.goals[k].all),a.good])}
+    if(!goals().some(x=>x[1]==='tax'))l.push(['Tax an average home paid',of('tax'),x=>m(x),-1]);if(!goals().some(x=>x[1]==='taxowed')&&R.some(r=>r.goals.taxowed?.all.n>0))l.push(['Late wages: the most council staff were owed',of('taxowed'),x=>m(x),-1]);
+    if(game.ch.id==='rent')l.push(['Alma’s money',r=>r.homes.alma,x=>m(x),1],['Repairs put off',r=>r.wear,x=>x>.4?'Many':x>.1?'Some':'None',-1]);l.push(['It cost the council',r=>r.spend-before,x=>m(x),-1]);return grid(l)}
   function account(){const years=game.ch.id==='years',list=years&&!goals().length?PICK.ids.slice(0,3).map(g=>[g,PICK.measure[g]]):goals(),rest=years?PICK.ids.filter(g=>!list.some(x=>x[0]===g)).map(g=>[g,PICK.measure[g]]):[];
-    return[add(el('div','wanted'),el('span','',years?'The three you picked:':'What we wanted:'),...list.map(x=>chip(x[0]))),section('What you tried',tried()),section(years?'What happened to your three':'What changed',...list.map(x=>outcome(...x))),rest.length?section('And the rest of what everyone wants',...rest.map(x=>outcome(...x))):null,section('Who paid',paid())]}
+    const bell=el('p','quiet','Bellwick is the town across the river. Same luck, no programs.');
+    return[add(el('div','wanted'),el('span','',years?'The three you picked:':'What we wanted:'),...list.map(x=>chip(x[0]))),section('What you tried',tried()),section(years?'What happened to your three':'What changed',bell,...list.map(x=>outcome(...x))),rest.length?section('And the rest of what everyone wants',...rest.map(x=>outcome(...x))):null,section('Who paid',paid())]}
   // Us and Bellwick at a meeting, one row a goal.
-  function versus(){const a=count(G.S),b=count(G.B),t=el('table');t.append(add(el('tr'),el('th','','So far'),el('th','','Us'),el('th','','Bellwick')));const line=(k,l)=>{if(!a[k]||!b[k])return;const x=total(k,a[k].all),y=total(k,b[k].all),same=Math.abs(x-y)<=Math.max(x,y)*.05;t.append(add(el('tr'),el('th','',l+MEASURE[k].long),el('td',same?'':(x-y)*a[k].good>0?'ok':'bad',totalText(k,a[k].all)),el('td','',totalText(k,b[k].all))))};
+  function versus(){const a=count(G.S),b=count(G.B),t=el('table');t.append(add(el('tr'),el('th','','So far'),el('th','','Us'),el('th','','Bellwick')));const line=(k,l)=>{if(!a[k]||!b[k])return;const x=total(k,a[k].all),y=total(k,b[k].all),same=Math.abs(x-y)<=Math.max(x,y)*.05;t.append(add(el('tr'),el('th','',l+MEASURE[k].long),el('td',same||k==='tax'&&taxOwed((x-y)*a[k].good>0?G.S:G.B)?'':(x-y)*a[k].good>0?'ok':'bad',totalText(k,a[k].all)),el('td','',totalText(k,b[k].all))))};
     for(const[g,k]of goals())line(k,GOALS[g].icon+' ');if(!goals().some(x=>x[1]==='tax'))line('tax','');t.append(add(el('tr'),el('th','','In the council tin'),el('td','',m(G.S.acct.town)),el('td','',m(G.B.acct.town))));return t}
-  return{goals,picked,wisher,wish,pair,meters,meterKey,card,meeting,choice,price,helpsOf,taxes,owed,pick,account,routes,versus}}
+  return{goals,picked,wisher,wish,pair,meters,meterKey,card,meeting,choice,price,helpsOf,taxes,owed,pick,account,routes,grid,versus,tin,lateLine,helped}}
 // Once an evening: how the counts that add up through a season stood that day, so tomorrow's can be compared with last season's.
 export function keepTrail(game,S){const t=game.trail??={prev:null,cur:{}},d=E.dom(S),c=count(S);if(d===0){t.prev=t.cur;t.cur={}}for(const k of FLOW)(t.cur[k]??=[])[d]=c[k]?c[k].n:null}

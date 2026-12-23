@@ -4,37 +4,38 @@ export const GOALS={
  kids:{icon:'🧸',name:'Kids safe and fed',sentence:'Every child has supper every night and someone kind to look after them.'},
  work:{icon:'💼',name:'Work that pays',sentence:'Anyone who wants a job can find one, and the pay covers what a home needs.'},
  school:{icon:'🏫',name:'Good schools',sentence:'Every child learns to read, count and wonder, with a teacher who knows their name.'},
- learn:{icon:'🎓',name:'Learn and move up',sentence:'Grown-ups can learn something new and get a better job.'},
- home:{icon:'🏡',name:'A home you can afford',sentence:'Any family can afford a good home, and buy one if they want to.'},
+ learn:{icon:'🎓',name:'Learn and move up',sentence:'Grown-ups can learn something new, in a class or at work, and get a better job.'},
+ home:{icon:'🏡',name:'A home you can afford',sentence:'Any family can afford a good home and stay in it.'},
  safe:{icon:'🚸',name:'Safe streets',sentence:'Everyone can walk home, or go to school, without feeling scared.'},
- tax:{icon:'🪙',name:'Low taxes, well spent',sentence:'People keep as much of their pay as they can, and the town’s money does some good.'},
+ tax:{icon:'💵',name:'Low taxes, well spent',sentence:'People keep as much of their pay as they can, and the town’s money does some good.'},
  care:{icon:'🤝',name:'Nobody left alone',sentence:'When people are old or ill, someone is there to help them.'}
 };
 // MEASURE[measure id] = {short, long}: short sits beside a number at the top of a phone, long is a full label for the whole chapter
 export const MEASURE={
  kids:{short:'Kids fed',long:'Suppers that children missed'},
- kidscare:{short:'Minding hours',long:'Hours neighbors spent minding children for free'},
+ kidscare:{short:'Babysat hours',long:'Hours neighbors spent babysitting for free'},
+ kidsgap:{short:'No sitter',long:'Times a child needed a sitter and nobody could come'},
  kidsstart:{short:'Strong start',long:'How strong a start children are getting, out of 100'},
  work:{short:'In work',long:'Shifts that people worked'},
- worklive:{short:'Pay covers bills',long:'Workers whose pay covered the basics'},
+ worklive:{short:'Pay covers bills',long:'Weeks of work that paid enough for the basics'},
  school:{short:'Doing well',long:'Children doing well at school'},
- learn:{short:'Trained',long:'Adults who finished evening classes'},
+ learn:{short:'Learned a skill',long:'Adults who learned a new skill, in a class or at work'},
  home:{short:'Could buy a home',long:'Renters who could afford to buy a home'},
  homerent:{short:'Rent on time',long:'Weeks that homes were late with the rent'},
  safe:{short:'Feel safe',long:'People who feel safe walking home'},
  tax:{short:'Tax per home',long:'Tax an average home paid'},
- taxowed:{short:'Late wages',long:'Wages the council was late paying its own staff'},
+ taxowed:{short:'Late wages',long:'The most the council owed its own staff in late wages'},
  care:{short:'Getting help',long:'Days an older person needed help and had none'},
- caretired:{short:'Tired helpers',long:'Helpers who were worn out'}
+ caretired:{short:'Tired helpers',long:'Weeks that helpers were worn out'}
 };
 // CHAPTER[chapter id] = {goals:[goal ids, main one first], measure:{goal id: measure id}, say:{goal id: sentence for this chapter only}, wish:{who, text}, pair:[{who, text},{who, text}]}
 export const CHAPTER={
- nora:{goals:['kids','work'],measure:{kids:'kidscare',work:'worklive'},
+ nora:{goals:['kids','work'],measure:{kids:'kidsgap',work:'worklive'},
   say:{kids:'Every child has a safe place to be while the grown-ups are at work.',work:'Parents can take the work they need, and the pay covers the bills.'},
   wish:{who:'nora',text:'I wish I could take the Saturday shift and know that Kit is safe. Right now I have to pick one.'},
   pair:[{who:'inez',text:'Kids first. My school stands empty on Saturdays. Open a room there, share the cost, and every child has a safe place to go, whoever their parents know.'},
    {who:'ray',text:'Kids first. Parents know best who their child is happy with. Let families and friends settle Saturdays, and save the town’s money for when it is needed.'}]},
- payday:{goals:['tax','kids'],measure:{tax:'tax',kids:'kidscare'},
+ payday:{goals:['tax','kids'],measure:{tax:'tax',kids:'kidsgap'},
   say:{tax:'People keep as much of their pay as they can, and every dollar the town spends does some good.',kids:'Children still have somewhere safe to be while their parents work.'},
   wish:{who:'omar',text:'The grant is $90 smaller now. I want to keep every promise we made, and still look my neighbors in the eye on tax day.'},
   pair:[{who:'dot',text:'I want our money well spent. When my till is low, I shorten the menu before I raise the prices. The council can trim too, and let people keep their pay.'},
@@ -49,7 +50,7 @@ export const CHAPTER={
   wish:{who:'cal',text:'I would love to open the door for a guest again. This doorknob has never been so shiny, or so lonely.'},
   pair:[{who:'mika',text:'I want everyone back at work. I know my job, and the hotel knows me. Help it keep us on, and we will all be ready on the day the guests come back.'},
    {who:'ruth',text:'I want everyone back at work. The shops are quiet too. Keep tax low for all of us, so people can still buy things and a busy shop can take someone on.'}]},
- older:{goals:['tax','kids'],measure:{tax:'tax',kids:'kidscare'},
+ older:{goals:['tax','kids'],measure:{tax:'tax',kids:'kidsgap'},
   say:{tax:'The town pays for what people need now, and people keep the rest.',kids:'When a small child does need looking after, there is somewhere safe.'},
   wish:{who:'priya',text:'I don’t mind paying my share. I just want to see it do somebody some good.'},
   pair:[{who:'fay',text:'I hate to see money wasted. But Pip was safe in that room while I worked. Keep a small one ready, because good teachers are hard to find again once they go.'},
@@ -80,21 +81,22 @@ export const CHAPTER={
    {who:'alma',text:'I want Kit to have a good life here. I have seen good years and bad ones. Put a little in together when times are good, and there is help when they are not.'}]}
 };
 // HELPS[program][who] = [goal ids it is meant to help]. 'none' is leaving it alone. HELPS.tax is keyed by the rate.
-// This is what its supporters hope for, not what happens. Low tax is meant to help families, shops and workers, not only the tax bill.
+// This is what its supporters hope for, not what happens. People who would leave a thing alone want the same goal, so it comes first and tax second.
+const LOW=['tax','kids','work','care','learn']; // more pay kept: supper, customers for the shops, time for a neighbor, money to learn with
 export const HELPS={
- care:{all:['kids','work'],need:['kids','work'],strict:['work','kids'],none:['tax']},
- cash:{all:['kids','home'],need:['kids','home'],strict:['work','kids'],none:['tax']},
- jobs:{all:['work'],need:['work'],strict:['work'],none:['tax']},
- train:{all:['learn','work'],need:['learn','work'],strict:['learn','work'],none:['tax']},
- rent:{all:['home'],need:['home'],strict:['home'],none:['tax','home']}, // left alone, rent is meant to pay for repairs and new homes
- build:{all:['home'],need:['home'],strict:['home','work'],none:['tax']},
- clinic:{all:['care','kids'],need:['care','kids'],strict:['care','kids'],none:['tax']},
- center:{all:['kids'],need:['kids'],strict:['kids'],none:['tax']},
- elder:{all:['care'],need:['care'],strict:['care'],none:['tax']},
- food:{all:['kids'],need:['kids'],strict:['kids'],none:['tax','work']}, // left alone, shops set their own prices and can keep their staff
- fare:{all:['work','care'],need:['work','care'],strict:['work'],none:['tax']},
- fair:{all:['care','work'],none:['tax']},
- tax:{5:['tax','kids','work'],10:['tax','work'],15:['kids','care'],20:['kids','care','learn']}
+ care:{all:['kids','work'],need:['kids','work'],strict:['work','kids'],none:['kids','tax']},
+ cash:{all:['kids','home'],need:['kids','home'],strict:['work','kids'],none:['kids','tax']},
+ jobs:{all:['work'],need:['work'],strict:['work'],none:['work','tax']},
+ train:{all:['learn','work'],need:['learn','work'],strict:['learn','work'],none:['learn','tax']},
+ rent:{all:['home'],need:['home'],strict:['home'],none:['home','tax']}, // left alone, rent is meant to pay for repairs and new homes
+ build:{all:['home'],need:['home'],strict:['home','work'],none:['home','tax']},
+ clinic:{all:['care','kids'],need:['care','kids'],strict:['care','kids'],none:['care','tax']},
+ center:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','tax']},
+ elder:{all:['care'],need:['care'],strict:['care'],none:['care','tax']},
+ food:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','work','tax']}, // left alone, shops can keep their shelves full and their staff on
+ fare:{all:['work','care'],need:['work','care'],strict:['work'],none:['work','tax']},
+ fair:{all:['care','work'],none:['work','tax']},
+ tax:{5:LOW,7:LOW,8:LOW,10:['tax','kids','work'],15:['kids','care','learn'],20:['kids','care','learn','work']}
 };
 // The last chapter: which goals can be picked, and how each is counted
 export const PICK={title:'What matters most to you?',

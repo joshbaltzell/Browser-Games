@@ -8,19 +8,22 @@ import {Worker,isMainThread,parentPort} from 'node:worker_threads';
 import {availableParallelism} from 'node:os';
 import * as E from '../src/economy.mjs';
 import {CHAPTERS,begin} from '../src/chapters.mjs';
-import {PROGRAMS} from '../src/programs.mjs';
+import * as Programs from '../src/programs.mjs';
+import {SHOPS} from '../src/world.mjs';
 import {count,MEASURES} from '../src/goals.mjs';
 import {measure,replay,finish} from '../src/compare.mjs';
+const {PROGRAMS,LOWTAX}=Programs; // LOWTAX: the lowest rate at which a council with no programs still pays its staff on time
 const NOW=600, END=n=>n*E.MONTH*E.DAY+NOW; // the town meets, and the chapter ends, at ten in the morning
-const chapter=id=>CHAPTERS.find(c=>c.id===id), own=c=>c.seed||7, seeds=(c,n)=>[own(c),...Array.from({length:n},(_,i)=>own(c)+(i+1)*13)];
+const chapter=id=>CHAPTERS.find(c=>c.id===id), own=c=>c.seed||22, seeds=(c,n)=>[own(c),...Array.from({length:n},(_,i)=>own(c)+(i+1)*13)];
 const start=(c,seed)=>{const S=begin(E,c,seed);while(S.t<NOW)E.step(S);return S};
 
 // ---------- the options ----------
 function options(c){
   const tools=c.tools==='all'?[...Object.keys(PROGRAMS),'tax']:Object.keys(c.tools),o={none:[]};
   for(const k of tools)if(k!=='tax')for(const who of c.only?.who||Object.keys(PROGRAMS[k].who))for(const size of c.only?.size||[2])o[k+':'+who]=[{prog:{k,who,size}}];
-  if(tools.includes('tax'))for(const t of[5,15])o['tax'+t]=[{tax:t}];
+  if(tools.includes('tax'))for(const t of new Set([5,LOWTAX||5,15]))o['tax'+t]=[{tax:t}];
   return o}
+const owners=Object.entries(SHOPS).map(([k,s])=>[k,s.owner]); // each owner's home has the owner's name
 function run({id,seed,opt,seasons,calm}){
   const c=chapter(id),S=start(c,seed),line=[],spent=()=>Object.values(S.led).reduce((a,l)=>a+l.cost,0),before=spent(); // some chapters open with a program that has already cost money
   for(const k of Object.keys(S.prog))E.act(S,{prog:{k,who:null}});for(const a of options(c)[opt])E.act(S,a);
@@ -29,7 +32,7 @@ function run({id,seed,opt,seasons,calm}){
   while(S.t<end){E.step(S);
     if(E.mins(S)===1200){eaten+=S.people.filter(p=>p.hh!=='dot').length;small||=S.people.some(p=>p.small)}
     if(E.dom(S)===E.MONTH-1&&E.mins(S)===1200){line.push({small,due:eaten,miss:S.sum.hungry-hungry});hungry=S.sum.hungry;eaten=0;small=false}}
-  return{goals:count(S),cost:spent()-before,reach:k?E.reach(S,k):null,company:S.sum.company/S.sum.days*100,sales:S.sum.sales,behind:S.sum.behind/7,line}}
+  return{goals:count(S),cost:spent()-before,alma:E.net(S,S.hh.alma),shops:owners.reduce((a,[k,h])=>a+E.net(S,S.hh[h])+S.acct[k]-(S.shops[k].owed||0),0),reach:k?E.reach(S,k):null,company:S.sum.company/S.sum.days*100,sales:S.sum.sales,behind:S.sum.behind/7,line}}
 // Troubles that hit every home. The small surprises (a cold snap, a quiet fortnight) are part of normal times.
 const HARD=['winter','slump','surge','rents','closing'];
 
@@ -51,6 +54,7 @@ const mean=a=>{a=a.filter(x=>x!==null);return a.length?a.reduce((x,y)=>x+y,0)/a.
 const CLEAR={
  kids:(n,kids)=>kids*n/2,      // one supper for each child, every second season. Fewer is one bad evening
  kidscare:(n,_,__,small)=>20*Math.max(1,small), // five hours a week, two evenings back for whoever was minding, in the seasons when there is a small child in town
+ kidsgap:(n,_,__,small)=>Math.max(1,small), // times. Each one is a shift or a day's pay lost: one a season, in the seasons when there is a small child in town
  kidsstart:()=>5,              // points of 100. The words on a child's card are 12 apart, so this is most of half a step
  work:n=>10*n,                 // shifts. One more person in full-time work for half the chapter
  worklive:()=>6,               // points of 100. One worker in sixteen
@@ -60,20 +64,23 @@ const CLEAR={
  taxowed:()=>6000,             // $60, a week's pay for the town clerk
  care:n=>n/2,                  // days alone. One every second season
  caretired:()=>5,              // points of 100
- cost:n=>2000*n                // $20 a season, about what one home pays in tax
+ cost:n=>2000*n,               // $20 a season, about what one home pays in tax
+ alma:n=>2000*n,               // the same $20 a season, whoever's money it is
+ shops:n=>2000*n               // all four owners together, homes and tills
 };
 // Things the town report shows that are not goals. An option that moves one of these has done something.
 const ALSO={company:()=>3,sales:(n,_,base)=>base*.03,behind:n=>n};
-const LESS=m=>m==='cost'||['kids','kidscare','homerent','tax','taxowed','care','caretired'].includes(m); // for these the chapter figure is better when it is lower
-const get=(r,m)=>m==='cost'||m in ALSO?r[m]:value(r,m);
-const show=(m,v)=>v===null?'-':m==='cost'||m.startsWith('tax')||m==='sales'?'$'+(v/100).toFixed(0):SHARE.includes(m)?v.toFixed(0)+'%':v.toFixed(Math.abs(v)<10&&v%1?1:0);
+const LESS=m=>m==='cost'||['kids','kidscare','kidsgap','homerent','tax','taxowed','care','caretired'].includes(m); // for these the chapter figure is better when it is lower
+const MONEY=['cost','alma','shops','sales'];
+const get=(r,m)=>MONEY.includes(m)||m in ALSO?r[m]:value(r,m);
+const show=(m,v)=>v===null?'-':MONEY.includes(m)||m.startsWith('tax')?'$'+(v/100).toFixed(0):SHARE.includes(m)?v.toFixed(0)+'%':v.toFixed(Math.abs(v)<10&&v%1?1:0);
 
 // ---------- the table ----------
 async function table(id,towns=5,seasons){
   const c=chapter(id);if(!c)throw Error('No chapter called '+id+'. Try: '+CHAPTERS.map(c=>c.id).join(', '));
-  const n=Math.min(seasons||c.seasons,c.seasons),R=await rows(c,towns,n),cols=[...Object.keys(MEASURES).filter(m=>Object.values(R).flat().some(r=>value(r,m)!==null)),'cost'];
+  const n=Math.min(seasons||c.seasons,c.seasons),R=await rows(c,towns,n),cols=[...Object.keys(MEASURES).filter(m=>Object.values(R).flat().some(r=>value(r,m)!==null)),'cost','alma','shops'];
   console.log(`\n${c.title} (${id}), ${n} seasons. Own town / average of ${towns} others, whole chapter.`);
-  console.log('kids: child suppers missed. kidscare: hours. kidsstart: points of 100. work: shifts. worklive: share of weeks of work. learn: people. homerent: weeks late. taxowed: most ever owed. care: days alone. caretired: share of weeks.\n');
+  console.log('kids: child suppers missed. kidscare: hours. kidsstart: points of 100. work: shifts. worklive: share of weeks of work. learn: people. homerent: weeks late. taxowed: most ever owed. care: days alone. caretired: share of weeks. kidsgap: times nobody could mind a child. alma, shops: what the landlord and the four shop owners have at the end, tills included.\n');
   console.log(''.padEnd(14)+cols.map(m=>m.padStart(15)).join(''));
   for(const o in R)console.log(o.padEnd(14)+cols.map(m=>(show(m,get(R[o][0],m))+(towns?' / '+show(m,mean(R[o].slice(1).map(r=>get(r,m)))):'')).padStart(15)).join(''));
   for(const o in R){const q=R[o][0].reach;if(q&&!q.homes)console.log(`${o} reached nobody in the player's town: ${q.why}`)}}
@@ -84,12 +91,15 @@ const PLAN={nora:['kidscare','worklive'],payday:['tax','kidscare'],winter:['kids
 async function shown(){let G={};try{G=await import('../src/goaltext.mjs')}catch(e){console.log('goaltext.mjs would not load, using the design: '+e.message)}
   const from=(x,ids)=>ids.map(g=>x.measure?.[g]||g).filter(m=>m in MEASURES);
   return id=>{const c=G.CHAPTER?.[id];if(c?.goals?.length)return from(c,c.goals);if(id==='years'&&G.PICK?.ids?.length)return from(G.PICK,G.PICK.ids);return PLAN[id]}}
-// Fifteen years in 21 towns with 37 options would take an hour. 24 seasons still takes in the hard winter, the new family and the start of the slump.
-const SMALLER={years:{seasons:24,towns:3}};
+// Fifteen years in 21 towns with 37 options would take an hour. 44 seasons takes in the hard winter, the new family, the slump, the price surge and the rent rise.
+const SMALLER={years:{seasons:44,towns:3}};
 async function check(only,towns=20){
   const goals=await shown(),t0=Date.now();let bad=0;const say=(ok,id,rule,text)=>{if(!ok)bad++;console.log(`${ok?'PASS':'FAIL'} ${id.padEnd(8)} ${rule}: ${text}`)};
-  for(const c of CHAPTERS){if(only&&!only.includes(c.id))continue;
-    const n=Math.min(c.seasons,SMALLER[c.id]?.seasons||99),k=Math.min(towns,SMALLER[c.id]?.towns||99),R=await rows(c,k,n),O=Object.keys(R),G=goals(c.id),others=k?`average of ${k} other towns`:'';
+  // Everything is queued at once, so no core sits waiting for the last town of a chapter.
+  const plan=CHAPTERS.filter(c=>!only||only.includes(c.id)).map(c=>{const n=Math.min(c.seasons,SMALLER[c.id]?.seasons||99),k=Math.min(towns,SMALLER[c.id]?.towns||99),first=Math.min(...(c.queue||[]).filter(q=>HARD.includes(q[0])).map(q=>Math.floor(q[1]/E.MONTH)));
+    return{c,n,k,first,R:rows(c,k,n),calm:first<n?all(seeds(c,k).map(seed=>({id:c.id,seed,opt:'none',seasons:n,calm:1}))):null}});
+  const fewer=plan.filter(p=>p.k<20||p.n<p.c.seasons).map(p=>`${p.c.id} (${p.k} other towns, ${p.n} of ${p.c.seasons} seasons)`).join(', '),less=fewer?'SMALLER THAN THE FULL CHECK: '+fewer:'every chapter used 20 other towns and all its seasons';console.log(less);
+  for(const{c,n,k,first,...job}of plan){const R=await job.R,O=Object.keys(R),G=goals(c.id),others=k?`average of ${k} other towns`:'';
     const small=Math.round(mean(R.none.map(r=>r.line.filter(l=>l.small).length)));
     const kids=start(c,own(c)).people.filter(p=>p.child&&p.hh!=='dot').length,base=mean(R.none.map(r=>r.sales)),need=m=>(CLEAR[m]||ALSO[m])(n,kids,base,small);
     const VIEW={own:(o,m)=>get(R[o][0],m),...k?{average:(o,m)=>mean(R[o].slice(1).map(r=>get(r,m)))}:{}};
@@ -102,9 +112,10 @@ async function check(only,towns=20){
     say(real.some(clear),c.id,'1 a goal changes clearly',real.some(clear)?real.filter(clear).map(text).join('; '):real.map(text).join('; '));
     for(const x of moved)if(!clear(x))console.log(`     note: ${x.m} does not change clearly in every view. ${text(x)}`);
     // 2. An option is best on everything if nothing else does clearly better on any goal, on what it cost, on tax or on unpaid council wages.
-    const count2=[...new Set([...G,'cost','tax','taxowed'])],best=[];
-    for(const v in VIEW)for(const o of O)if(!count2.some(m=>O.some(q=>{const a=VIEW[v](o,m),b=VIEW[v](q,m);return a!==null&&b!==null&&(LESS(m)?a-b:b-a)>=need(m)})))best.push(`${o} (${v})`);
+    const count2=[...new Set([...G,'cost','tax','taxowed','alma','shops'])],best=[],paid=[];
+    for(const v in VIEW)for(const o of O){const beats=count2.filter(m=>O.some(q=>{const a=VIEW[v](o,m),b=VIEW[v](q,m);return a!==null&&b!==null&&(LESS(m)?a-b:b-a)>=need(m)}));if(!beats.length)best.push(`${o} (${v})`);else if(beats.every(m=>m==='alma'||m==='shops'))paid.push(`${o} (${v}, ${beats.join(' and ')})`)}
     say(!best.length,c.id,'2 nothing is best at everything',best.length?`nothing clearly beats ${best.join(', ')} on ${count2.join(', ')}`:`every option is clearly beaten on something`);
+    if(paid.length)console.log(`     note: would be best at everything if the owners' money did not count: ${paid.join('; ')}`);
     // 3. Compared with doing nothing, on anything the game counts except what it cost.
     const any=[...Object.keys(MEASURES),...Object.keys(ALSO)],idle=[];let does=0;
     for(const o of O){if(o==='none')continue;const lazy=[];for(const v in VIEW){const hit=any.some(m=>{const a=VIEW[v](o,m),b=VIEW[v]('none',m);return a!==null&&b!==null&&Math.abs(a-b)>=need(m)});
@@ -113,10 +124,10 @@ async function check(only,towns=20){
     say(!idle.length,c.id,'3 every option does something',idle.length?`nothing clear from ${idle.join('; ')}`:`${does} options change something clearly, or the game says why they reached nobody`);
     // 4. Everybody's suppers, no programs, all towns together. Rare: at most 1 in 50. Rise: at least 1 more in 100.
     // Normal times are the same towns, day for day, with the chapter's big trouble taken away. Comparing seasons instead would blame normal times for the hunger a hard year leaves behind.
-    const first=Math.min(...(c.queue||[]).filter(q=>HARD.includes(q[0])).map(q=>Math.floor(q[1]/E.MONTH))),trouble=first<n,calmRuns=trouble?await all(seeds(c,k).map(seed=>({id:c.id,seed,opt:'none',seasons:n,calm:1}))):R.none;
+    const trouble=first<n,calmRuns=trouble?await job.calm:R.none;
     const rate=(rs,from)=>{const L=rs.flatMap(r=>r.line.slice(from));return L.reduce((a,l)=>a+l.miss,0)/L.reduce((a,l)=>a+l.due,0)*100},p=v=>v.toFixed(1)+'%',calm=rate(calmRuns,0),since=trouble?[rate(calmRuns,first),rate(R.none,first)]:null;
     say(calm<=2&&(!since||since[1]>=since[0]+1),c.id,'4 suppers missed are rare, and rise in hard times',`normal times ${p(calm)} (at most 2%)`+(since?`, from the season trouble starts ${p(since[1])}, against ${p(since[0])} without it (at least 1 point more)`:', no big trouble in this chapter'))}
-  console.log(`\n${bad?bad+' rules failed':'All rules hold'}, ${((Date.now()-t0)/1000).toFixed(0)} seconds`);return bad}
+  console.log(`\n${bad?bad+' rules failed':'All rules hold'}, ${((Date.now()-t0)/1000).toFixed(0)} seconds\n${less}`);return bad}
 
 // ---------- are the counts sound? ----------
 function quick(id){
