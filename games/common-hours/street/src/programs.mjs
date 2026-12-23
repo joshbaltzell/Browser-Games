@@ -1,7 +1,7 @@
 // What the council can run, and what can happen to the town. Money is in cents. Effects live in economy.mjs.
 // Every program has three designs (who gets it) and two sizes. fix: paid each season whoever turns up.
 export const LOWTAX=7; // the lowest rate at which a council with no programs still pays its own staff on time in most towns. dev/goals.mjs shows it
-export const TAXES=[5,LOWTAX,10,15,20];
+export const TAXES=[0,5,LOWTAX,10,15,20,50];
 export const PROGRAMS={
  care:{name:'Childcare room',icon:'🧸',what:'Somewhere for small children to go after school and on Saturdays.',size:['Low fee, few staff','Free, well staffed'],fix:[2600,4600],
   who:{all:['Every small child','Simple. Families who could pay get it too.'],need:['Lower-paid families','Cheaper, but there is a form and a cut-off.'],strict:['Only while a parent is at work','Cheapest. No help while someone is still looking.']}},

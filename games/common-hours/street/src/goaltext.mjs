@@ -96,7 +96,7 @@ export const HELPS={
  food:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','work','tax']}, // left alone, shops can keep their shelves full and their staff on
  fare:{all:['work','care'],need:['work','care'],strict:['work'],none:['work','tax']},
  fair:{all:['care','work'],none:['work','tax']},
- tax:{5:LOW,7:LOW,8:LOW,10:['tax','kids','work'],15:['kids','care','learn'],20:['kids','care','learn','work']}
+ tax:{0:LOW,5:LOW,7:LOW,8:LOW,10:['tax','kids','work'],15:['kids','care','learn'],20:['kids','care','learn','work'],50:['kids','care','learn','work']}
 };
 // The last chapter: which goals can be picked, and how each is counted
 export const PICK={title:'What matters most to you?',

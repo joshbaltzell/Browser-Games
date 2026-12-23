@@ -387,21 +387,45 @@ function tag(){const p=followed&&!followed.hidden?followed:hover&&!hover.hidden?
 
 // ---------- the chapter being played ----------
 let ui,jumped=false,lastEv=0,hist=null,gone=false;
-const SAVE='common-hours-2',game={ch:null,phase:'menu',snap:null,acts:[],guess:null,done:{},line:[],from:null,alts:null,picks:null,after:null,trail:null};
+const SAVE='common-hours-2',game={ch:null,phase:'menu',snap:null,acts:[],guess:null,done:{},line:[],from:null,alts:null,picks:null,after:null,trail:null,run:null,last:null,result:null};
 watchErrors(()=>({chapter:game.ch&&game.ch.id,day:S&&E.day(S),phase:game.phase,seed:S&&S.seed,choices:game.acts}));
 const daysPer=()=>28*game.ch.every, nextMeet=()=>Math.min(game.ch.seasons,(Math.floor((E.day(S)+(E.mins(S)>=600?0:-1))/28/game.ch.every)+1)*game.ch.every)*28*1440+(0);
 // From the chapter list, the game to carry on with is still kept.
-function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase;try{localStorage.setItem(SAVE,JSON.stringify({done:game.done,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,start:game.start,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null}))}catch(e){}}
-function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,start:c.start||null,trail:c.trail||null});S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();return true}catch(e){return false}}
+function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase,text=JSON.stringify({done:game.done,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,start:game.start,run:game.run,last:game.last,result:game.result,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null});
+  // If storage is full, the kept meetings make room. The town itself matters more, and a lost meeting can be played again.
+  for(;;)try{localStorage.setItem(SAVE,text);return}catch(e){const k=pageKeys().pop();if(!k)return;try{localStorage.removeItem(k)}catch(e){return}}}
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,start:c.start||null,trail:c.trail||null,run:c.run||newRun(),last:c.last||null,result:c.result||null});pages=[];S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();if(game.meet)readPage(game.meet);return true}catch(e){return false}}
 // A game saved before the goals were counted: play the same choices again from the start of the chapter, so the counts cover all of it.
 // It takes about a third of a second for each season, so a long chapter just starts counting from now.
-function rebuild(){if(E.day(S)>8*28)return;try{const s=E.copy(game.snap),b=E.copy(game.snap),h=newHist(s),line=[],g={};let i=0;for(const k in b.prog)E.act(b,{prog:{k,who:null}});
-  for(;;){while(i<game.acts.length&&game.acts[i].t<=s.t)E.act(s,game.acts[i++].a);if(s.t>=S.t)break;E.step(s);record(s,h);E.step(b);s.ev.length=b.ev.length=0;if(E.mins(s)===1200){keepTrail(g,s);if(E.dom(s)===27)line.push(lineOf(s,b))}}
-  s.mark=S.mark;S=s;B=b;hist=h;game.line=line;game.trail=g.trail||null}catch(e){}}
+function rebuild(){if(E.day(S)>8*28)return;try{const p=firstPage(),w=walk(p,game.acts,S.t);while(!w.next().done);p.S.mark=S.mark;S=p.S;B=p.B;hist=p.hist;game.line=p.line;game.trail=p.trail}catch(e){}}
+
+// ---------- going back to an earlier meeting ----------
+// The town as it stood when each meeting opened, before anything was chosen, kept as text. They are also written to storage, squeezed small.
+// One that is missing (an older save, or a full storage) is played again from the nearest one before it. Same luck, same choices, same town.
+const PAGE='common-hours-page-';let pages=[],turning=false;
+const meetAt=i=>i*daysPer()*1440+600, newRun=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pageKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith(PAGE)).sort((a,b)=>a.slice(PAGE.length)-b.slice(PAGE.length))}catch(e){return[]}};
+const dropPages=after=>{pages.length=Math.min(pages.length,after+1);for(const k of pageKeys())if(+k.slice(PAGE.length)>after)try{localStorage.removeItem(k)}catch(e){}};
+const pageText=p=>JSON.stringify({n:p.line.length,trail:p.trail,from:p.from,hist:p.hist,S:{...p.S,ev:[]},B:{...p.B,ev:[]}});
+const openPage=text=>{const p=JSON.parse(text);return{line:game.line.slice(0,p.n),trail:p.trail,from:p.from,hist:p.hist,S:E.copy(p.S),B:E.copy(p.B)}};
+function firstPage(){const S=E.copy(game.snap),B=E.copy(game.snap);for(const k in B.prog)E.act(B,{prog:{k,who:null}});return{line:[],trail:null,from:{S:measure(S),B:measure(B)},hist:newHist(S),S,B}}
+async function squeeze(text){const b=new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)}
+const unsqueeze=s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+function keepPage(i,p){const text=pages[i]=pageText(p),run=game.run;squeeze(text).then(z=>{if(!gone&&game.run===run&&pages[i]===text)localStorage.setItem(PAGE+i,run+'|'+z)}).catch(()=>{})}
+async function readPage(i){if(pages[i])return pages[i];const run=game.run;try{const v=localStorage.getItem(PAGE+i),at=v?v.indexOf('|'):-1;if(at<0||v.slice(0,at)!==run)return null;const text=await unsqueeze(v.slice(at+1));return game.run===run?pages[i]??=text:null}catch(e){return null}}
+// Plays a page forward with the choices already made, the same way the live town does it, up to the moment `end`.
+function*walk(p,acts,end){const s=p.S,b=p.B;for(let n=0;s.t<end;){if(E.mins(s)===600&&E.day(s)%daysPer()===0){for(const x of acts)if(x.t===s.t)E.act(s,x.a);delete s.broke;mark(s);p.from={S:measure(s),B:measure(b)}}
+  E.step(s);record(s,p.hist);E.step(b);s.ev.length=b.ev.length=0;if(E.mins(s)===1200){const t={trail:p.trail};keepTrail(t,s);p.trail=t.trail;if(E.dom(s)===27)p.line.push(lineOf(s,b))}if(++n%200===0)yield}}
+async function rewind(i){if(turning||!game.ch||i<0||i>game.meet)return;turning=true;stopAsking();document.body.inert=true;paused=true;skip=null;
+  try{let p=null,j=i;for(;j>0&&!p;j--){const text=await readPage(j);if(text){p=openPage(text);break}}
+    p??=firstPage();if(j<i){ui.toast('Turning back the pages…');await new Promise(r=>setTimeout(r,60));while(j<i){const w=walk(p,game.acts,meetAt(j+1));for(let t=performance.now();!w.next().done;)if(performance.now()-t>40){await new Promise(r=>setTimeout(r));t=performance.now()}j++;keepPage(j,p)}}
+    if(game.result){game.last=game.result;game.result=null}
+    Object.assign(game,{acts:game.acts.filter(x=>x.t<meetAt(i)),line:p.line,trail:p.trail,from:p.from,meet:i,alts:null,after:null,saved:null,phase:'meeting'});hist=p.hist;B=p.B;followed=null;homes.open(null);setTown(p.S);dropPages(i);save();ui.phase()}
+  finally{turning=false;document.body.inert=false}}
 const lineOf=(S,B)=>({s:E.season(S),a:season(S),b:season(B),prog:Object.fromEntries(Object.entries(S.prog).map(([k,c])=>[k,c.who])),ev:S.now.map(e=>e.k)});
 function setTown(s){S=s;clockNow=S.t;hv=hour=(S.t%1440)/60;leafKey='';for(const p of people){p.hidden=true;p.g.visible=false;p.board=null;p.crowd=null;p.kk=null}for(const q of pots){q.s=-1;q.got=S.led.cash?.homes[q.h]||0}for(const k in trade)trade[k].sold=0;for(const k in felt)delete felt[k];cashSeen=S.led.cash?.cost||0;S.ev.length=0;lastEv=S.t;jumped=true;setTimeout(()=>jumped=false,200)}
-function startChapter(id,seed){const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});game.from={S:measure(S),B:measure(B)};mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
-const mark=()=>{S.mark={};for(const k in S.led)S.mark[k]={homes:{...S.led[k].homes},missed:{...S.led[k].missed},cost:S.led[k].cost}};
+function startChapter(id,seed){stopAsking();const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.run=newRun();game.last=null;game.result=null;dropPages(-1);game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});game.from={S:measure(S),B:measure(B)};mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
+const mark=(s=S)=>{s.mark={};for(const k in s.led)s.mark[k]={homes:{...s.led[k].homes},missed:{...s.led[k].missed},cost:s.led[k].cost}};
 // Everyone comes to the square outside the town hall. How they stand depends on how they are doing compared with Bellwick.
 function gather(){let i=0;for(const p of people){const s=S.P[p.id];if(!s){p.crowd=null;continue}const row=i%4,col=Math.floor(i/4);p.crowd=[-31+(col-3)*2.15+(row%2)*1.05,-.6+row*1.35];const d=E.net(S,S.hh[s.hh])-(B.hh[s.hh]?E.net(B,B.hh[s.hh]):0);p.cheer=game.meet?d>250?1:d<-400?-1:0:0;p.hop=R(.1,.5);p.w=null;i++}focusTo=-31;followed=null;homes.open(null);setZoom(.06)}
 const scatter=()=>people.forEach(p=>{p.crowd=null;p.cheer=0});
@@ -412,26 +436,30 @@ function advance(){
   if(m===1255&&E.dow(S)===6)ui.sunday?.();
   if(m===1200){keepTrail(game,S);if(E.dom(S)===27)game.line.push(lineOf(S,B))}
   if(m===600&&S.now.some(e=>e.k==='family'&&e.at===d))vanT=7;
-  if(m===600&&d>0&&d%daysPer()===0){skip=null;game.meet++;game.phase=d>=game.ch.seasons*28?'end':'meeting';paused=true;save();ui.phase();return false}
+  if(m===600&&d>0&&d%daysPer()===0){skip=null;game.meet++;game.phase=d>=game.ch.seasons*28?'end':'meeting';paused=true;if(game.phase==='meeting')keepPage(game.meet,{line:game.line,trail:game.trail,from:game.from,hist,S,B});save();ui.phase();return false}
   if(m===0&&d%7===0)save();return true;
 }
-function act(a){const last=game.acts.at(-1),same=x=>x.t===S.t&&(a.tax&&x.a.tax||a.prog&&x.a.prog?.k===a.prog.k);game.acts=game.acts.filter(x=>!same(x));game.acts.push({t:S.t,a});E.act(S,a)}
+// Each press starts again from how the meeting opened and puts every choice of this meeting on top. So trying things out first leaves no trace, and a replay matches.
+// A tax of nothing is written as '0', because the town reads a plain 0 as "no change".
+function act(a){if(a.tax===0)a={tax:'0'};const same=x=>x.t===S.t&&('tax'in a&&'tax'in x.a||a.prog&&x.a.prog?.k===a.prog.k);game.acts=game.acts.filter(x=>!same(x));game.acts.push({t:S.t,a});
+  const text=game.meet&&pages[game.meet],fresh=game.meet?text&&E.copy(JSON.parse(text).S):E.copy(game.snap);if(!fresh||fresh.t!==S.t)return E.act(S,a);fresh.mark=S.mark;S=fresh;for(const x of game.acts)if(x.t===S.t)E.act(S,x.a)}
 function go(){scatter();mark();game.from={S:measure(S),B:measure(B)};game.phase='play';paused=false;save()}
 // Jump to the next meeting without missing it: time runs fast while you watch the season pass.
 function skipAhead(){const end=(Math.floor((S.t-600*1)/1440/daysPer())+1)*daysPer()*1440+600,left=end-S.t;skip={rate:left/clamp(left/1440/28*4.2,3,13)};if(followed){followed=null}homes.open(null);ui.pick(null);setZoom(Math.max(zoomTo,.5));focusTo=0;paused=false}
 // The same chapter again with other choices for its main program. Everything else stays as the player chose it.
-function whatIfs(done){const k=game.ch.key,end=S.t,t0=game.snap.t,had=game.acts.filter(x=>x.a.prog?.k===k&&x.a.prog.who).at(-1)?.a.prog,size=(S.prog[k]||had)?.size||2,rest=game.acts.filter(x=>x.a.prog?.k!==k),at=a=>({t:t0,a}),only=(k,who,size)=>at({prog:{k,who,size}});
+let asking=0,busy=[];const stopAsking=()=>{asking++;busy.forEach(w=>w.terminate());busy=[]}; // leaving the account ends its what-ifs
+function whatIfs(done){stopAsking();const me=asking,k=game.ch.key,end=S.t,t0=game.snap.t,had=game.acts.filter(x=>x.a.prog?.k===k&&x.a.prog.who).at(-1)?.a.prog,size=(S.prog[k]||had)?.size||2,rest=game.acts.filter(x=>x.a.prog?.k!==k),at=a=>({t:t0,a}),only=(k,who,size)=>at({prog:{k,who,size}});
   const off=Object.keys(game.snap.prog).map(k=>only(k,null)),low=PROG.LOWTAX||5,R={none:[only(k,null),...rest],all:[only(k,'all',size),...rest],need:[only(k,'need',size),...rest],strict:[only(k,'strict',size),...rest]};
   if(game.ch.tools.build)R.build=[only(k,null),...rest.filter(x=>x.a.prog?.k!=='build'),only('build','all',2)].sort((a,b)=>a.t-b.t);
   if(game.ch.tools.tax)R.low=[...off,at({tax:low})]; // leaving people more of their pay is a route too
   if(game.ch.versus)R.other=[only(game.ch.versus,'all',2),...rest.filter(x=>x.a.prog?.k!==game.ch.versus)]; // some questions compare two programs
   // Two lists of choices are the same if the town starts the same way and the later choices match. The same run is done once, and shown once.
-  const sig=acts=>{const s={tax:game.snap.tax,prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,c.who+c.size]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?a.prog.who+a.prog.size:null);if(t>t0)later.push([t,a.tax||0,a.prog?.k||'',id]);else{if(a.tax)s.tax=a.tax;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,Object.entries(s.prog).sort(),later])};
+  const sig=acts=>{const s={tax:game.snap.tax,prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,c.who+c.size]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?a.prog.who+a.prog.size:null);if(t>t0)later.push([t,a.tax||0,a.prog?.k||'',id]);else{if(a.tax)s.tax=+a.tax;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,Object.entries(s.prog).sort(),later])};
   const mine=sig(game.acts),seen={},alone=sig(game.acts.filter(x=>x.t===t0&&x.a.prog?.k===k)),rows={same:[],lowtax:low,you:{rest:mine!==alone&&!(R.low&&mine===sig(R.low))}};let left=1;const ready=()=>{if(--left)return;for(const key of rows.same){rows[key]=rows[seen[sig(R[key])]];if(key==='low'&&rows.low===rows.none)rows.lowIsNone=true}done(rows)};
   for(const key of['none','all','need','strict','build','low','other']){if(!R[key])continue;const g=sig(R[key]);if(seen[g]){rows.same.push(key);continue}seen[g]=key;if(g===mine){rows[key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;run(R[key],r=>{rows[key]=r;ready()})}
   ready();
-  function run(acts,cb){const snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();slow()};w.postMessage({id:1,snap,acts,end})}catch(e){slow()}
-    function slow(){const g=replay(snap,acts,end),f=()=>{const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
+  function run(acts,then){const cb=r=>{if(me===asking)then(r)},snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));busy.push(w);w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();slow()};w.postMessage({id:1,snap,acts,end})}catch(e){slow()}
+    function slow(){const g=replay(snap,acts,end),f=()=>{if(me!==asking)return;const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
 // Weather and notices that go with an event.
 let snow,fall,snowGround,noBus;
 function buildEvents(){
@@ -465,11 +493,11 @@ async function start(){
   const face=n=>{const c=document.createElement('canvas');c.width=c.height=128;const k=(LOOK[n]?baseOf(S.P[n]||{id:n,age:LOOK[n].age}):n)+'-stand',[x,y,w,h]=rect[k].r,s=Math.min(w,h*.56);c.getContext('2d').drawImage(img[k],x+(w-s)/2,y+2,s,s,2,4,124,124);return c};
   tokens=makeTokens({scene,face,getS:()=>S,stage,E});size();
   ui=startUI({get S(){return S},get B(){return B},get hist(){return hist},game,CHAPTERS,people:PEOPLE,face,sound,tokens,homes,follow:id=>follow(people.find(p=>p.id===id)),unfollow:()=>{followed=null;homes.open(null)},look:x=>{focusTo=x},
-    act,go,skipAhead,startChapter,gather,scatter,stand,whatIfs,save,setZoom,get zoom(){return zoomTo},rate:()=>rateNow(),get skipping(){return !!skip},pause:v=>{paused=v},speed:v=>fast=v,home:()=>{game.phase='menu';paused=true;save()},wipe:()=>{gone=true;localStorage.removeItem(SAVE);location.reload()}});
+    act,go,skipAhead,startChapter,gather,scatter,stand,rewind,whatIfs,save,setZoom,get zoom(){return zoomTo},rate:()=>rateNow(),get skipping(){return !!skip},pause:v=>{paused=v},speed:v=>fast=v,home:()=>{game.phase='menu';paused=true;save()},wipe:()=>{gone=true;localStorage.removeItem(SAVE);for(const k of pageKeys())localStorage.removeItem(k);location.reload()}});
   input();if(Q.has('ch')){startChapter(Q.get('ch'),+Q.get('seed')||0);for(const x of(Q.get('do')||'').split(',').filter(Boolean)){const[k,w,z]=x.split(':');act(k==='tax'?{tax:+w}:{prog:{k,who:w,size:+z||2}})}
     if(Q.has('day')){if(Q.get('ch')==='years')game.picks=PICK.ids.slice(0,3);go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
   setZoom(zoomTo);if(Q.has('x'))focusTo=focus=+Q.get('x');ui.phase(true);
-  window.town={people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},get zoom(){return zoom},act,px};
+  window.town={people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,rewind,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},get zoom(){return zoom},act,px};
   let last=performance.now(),uiT=1,slow=0;renderer.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;camera(dt);tick(dt,!paused);light(hv);
     if((uiT+=dt)>.25){uiT=0;ui.refresh(clockNow);sound.mood({night:night(hv),season:seasonOf(S),zoom:clamp(zoom,0,1),snow:cold,trouble:S.now.some(e=>EVENTS[e.k].bad&&e.to-E.day(S)>0)?1:0})}tag();renderer.render(scene,cam)});
   addEventListener('pagehide',save);document.body.classList.add('ready');

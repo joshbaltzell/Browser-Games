@@ -32,7 +32,7 @@ export const CHAPTERS=[
   ask:'Keep it open just in case, shrink it, spend the money on something else, or close it?',
   guess:{q:'In two years, how many children will need the room?',o:[['None','0'],['One or two','2'],['Five or more','5']],by:'small'},
   end:'The children grew up. Then other children came. What suits a town one year may not suit it the next, so look again.'},
- {id:'rent',title:'The rent letter',q:'Who carries the cost?',focus:'mina',seasons:8,every:2,first:0,seed:22,town:30000,key:'rent',size:2,tools:{rent:1,build:1,cash:1,...T},queue:[['rents',7],['family',150]],
+ {id:'rent',title:'The rent letter',q:'Who carries the cost?',focus:'mina',seasons:8,every:2,first:0,seed:9,town:30000,key:'rent',size:2,tools:{rent:1,build:1,cash:1,...T},queue:[['rents',7],['family',150]],
   intro:['People from the city have discovered Alderbank. They think it is adorable.','Rents are going up by a third. Mina read the letter twice, then burned the toast.'],
   ask:'Cap the rents, pay part of them, or build more homes?',
   guess:{q:'Under a cap on every rent, who pays for it?',o:[['The council','a'],['Alma, who owns the flats','b'],['Nobody','c']],by:'cap'},
