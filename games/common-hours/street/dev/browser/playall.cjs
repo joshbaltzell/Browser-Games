@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const ids=process.argv.slice(2);(async()=>{const b=await chromium.launch({args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
+const {chromium}=require('playwright');const quiet=require('./quiet.cjs');const ids=process.argv.slice(2);(async()=>{const b=await quiet(chromium,{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
 await Promise.all(ids.map(async(id,i)=>{const p=await b.newPage({viewport:{width:1280,height:800}});const errs=[];p.on('pageerror',e=>errs.push(e.message+(e.stack||'').split('\n')[1]));p.on('console',m=>m.type()==='error'&&errs.push(m.text().slice(0,160)));
  await p.goto('file://'+require('path').resolve(__dirname,'../../index.html')+'?ch='+id);await p.waitForFunction('window.town');await p.click('#sheet .primary');let meets=0,mid=null;const t=Date.now();
  for(;;){const ph=await p.evaluate('town.game.phase');if(ph==='end')break;if(ph!=='meeting'){errs.push('phase '+ph);break}
@@ -8,4 +8,4 @@ await Promise.all(ids.map(async(id,i)=>{const p=await b.newPage({viewport:{width
  let alts=true;try{await p.waitForFunction(()=>!document.querySelector('#sheet .adding'),null,{timeout:45000})}catch(e){alts=false}
  await p.waitForTimeout(400);const txt=await p.evaluate(()=>document.querySelector('#sheet').innerText);require('fs').writeFileSync((process.env.OUT||'/tmp')+`/e-${id}.txt`,txt);
  const pg=await p.evaluate(()=>{const s=document.querySelector('#sheet');s.style.maxHeight='none';s.style.bottom='auto';s.style.height='auto';return s.scrollHeight});await p.setViewportSize({width:1280,height:Math.min(3000,pg+60)});await p.waitForTimeout(300);await p.screenshot({path:(process.env.OUT||'/tmp')+`/e-${id}.png`,clip:{x:740,y:0,width:540,height:Math.min(3000,pg+60)}});
- console.log('  guess:',(txt.split('Your guess')[1]||'').split('The same time')[0].trim().replace(/\n+/g,' '));console.log(id,'meetings',meets,'table',alts,'ms',Date.now()-t,errs.length?errs.slice(0,3):'no errors');await p.close()}));await b.close()})();
+ console.log('  guess:',(txt.split('Your guess')[1]||'').split('The same time')[0].trim().replace(/\n+/g,' '));if(errs.length||!alts)process.exitCode=1;console.log(id,'meetings',meets,'table',alts,'ms',Date.now()-t,errs.length?errs.slice(0,3):'no errors');await p.close()}));await b.close()})();
