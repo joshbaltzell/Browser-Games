@@ -7,7 +7,7 @@ const THANKS={care:h=>`The children are safe and I can finish a shift. That is w
 export function voices(S,B,from){
   const out=[],used=new Set(),say=(who,text,v)=>{if(who&&!used.has(who)&&out.length<4){used.add(who);out.push({who,text,v})}},adult=h=>S.people.find(p=>p.hh===h&&!p.child)?.id;
   const diff=Object.values(S.hh).filter(h=>B.hh[h.id]).map(h=>[h.id,E.net(S,h)-E.net(B,B.hh[h.id])]).sort((a,b)=>b[1]-a[1]),rec=E.records(S).all,got=h=>Object.keys(S.prog).filter(k=>S.led[k]?.homes[h]>0);
-  for(const[h,d]of diff){if(d<1500)break;const k=got(h).find(k=>THANKS[k]);if(k){say(adult(h),`${THANKS[k]()} We are about ${m(d)} better off.`,1);break}}
+  for(const[h,d]of diff){if(d<1500)break;const k=got(h).find(k=>THANKS[k]);if(k){say(adult(h),`${THANKS[k]()} We have about ${m(d)} more than our twins in Bellwick.`,1);break}}
   // Did anything the council did ever reach this home? Programs that have ended, classes, a rent cap, frozen prices, the fair and new homes all count.
   const ever=h=>Object.values(S.led).some(l=>l.homes[h]>0)||[rec.cap,rec.freeze,rec.fair].some(o=>o?.[h])||S.people.some(p=>p.hh===h&&(p.study||p.trained&&p.how!=='job'))||!!(S.homes&&S.hh[h].rent&&!S.hh[h].own);
   const taxGap=h=>(rec.tax[h]||0)-(E.records(B).all.tax[h]||0),spread=diff.some(([h])=>ever(h));

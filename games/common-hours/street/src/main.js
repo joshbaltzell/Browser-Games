@@ -440,8 +440,7 @@ function advance(){
   if(m===0&&d%7===0)save();return true;
 }
 // Each press starts again from how the meeting opened and puts every choice of this meeting on top. So trying things out first leaves no trace, and a replay matches.
-// A tax of nothing is written as '0', because the town reads a plain 0 as "no change".
-function act(a){if(a.tax===0)a={tax:'0'};const same=x=>x.t===S.t&&('tax'in a&&'tax'in x.a||a.prog&&x.a.prog?.k===a.prog.k);game.acts=game.acts.filter(x=>!same(x));game.acts.push({t:S.t,a});
+function act(a){const same=x=>x.t===S.t&&('tax'in a&&'tax'in x.a||a.prog&&x.a.prog?.k===a.prog.k);game.acts=game.acts.filter(x=>!same(x));game.acts.push({t:S.t,a});
   const text=game.meet&&pages[game.meet],fresh=game.meet?text&&E.copy(JSON.parse(text).S):E.copy(game.snap);if(!fresh||fresh.t!==S.t)return E.act(S,a);fresh.mark=S.mark;S=fresh;for(const x of game.acts)if(x.t===S.t)E.act(S,x.a)}
 function go(){scatter();mark();game.from={S:measure(S),B:measure(B)};game.phase='play';paused=false;save()}
 // Jump to the next meeting without missing it: time runs fast while you watch the season pass.
@@ -454,12 +453,12 @@ function whatIfs(done){stopAsking();const me=asking,k=game.ch.key,end=S.t,t0=gam
   if(game.ch.tools.tax)R.low=[...off,at({tax:low})]; // leaving people more of their pay is a route too
   if(game.ch.versus)R.other=[only(game.ch.versus,'all',2),...rest.filter(x=>x.a.prog?.k!==game.ch.versus)]; // some questions compare two programs
   // Two lists of choices are the same if the town starts the same way and the later choices match. The same run is done once, and shown once.
-  const sig=acts=>{const s={tax:game.snap.tax,prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,c.who+c.size]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?a.prog.who+a.prog.size:null);if(t>t0)later.push([t,a.tax||0,a.prog?.k||'',id]);else{if(a.tax)s.tax=+a.tax;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,Object.entries(s.prog).sort(),later])};
+  const sig=acts=>{const s={tax:game.snap.tax,prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,c.who+c.size]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?a.prog.who+a.prog.size:null);if(t>t0)later.push([t,a.tax??null,a.prog?.k||'',id]);else{if('tax'in a)s.tax=+a.tax;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,Object.entries(s.prog).sort(),later])};
   const mine=sig(game.acts),seen={},alone=sig(game.acts.filter(x=>x.t===t0&&x.a.prog?.k===k)),rows={same:[],lowtax:low,you:{rest:mine!==alone&&!(R.low&&mine===sig(R.low))}};let left=1;const ready=()=>{if(--left)return;for(const key of rows.same){rows[key]=rows[seen[sig(R[key])]];if(key==='low'&&rows.low===rows.none)rows.lowIsNone=true}done(rows)};
   for(const key of['none','all','need','strict','build','low','other']){if(!R[key])continue;const g=sig(R[key]);if(seen[g]){rows.same.push(key);continue}seen[g]=key;if(g===mine){rows[key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;run(R[key],r=>{rows[key]=r;ready()})}
   ready();
-  function run(acts,then){const cb=r=>{if(me===asking)then(r)},snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));busy.push(w);w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();slow()};w.postMessage({id:1,snap,acts,end})}catch(e){slow()}
-    function slow(){const g=replay(snap,acts,end),f=()=>{if(me!==asking)return;const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
+  function run(acts,then){let told=false,late;const cb=r=>{if(told)return;told=true;clearTimeout(late);if(me===asking)then(r)},snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));busy.push(w);w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();clearTimeout(late);slow()};late=setTimeout(slow,30000);w.postMessage({id:1,snap,acts,end})}catch(e){clearTimeout(late);slow()} // a browser can drop a worker without a word: then the page works it out too, and the first answer counts
+    function slow(){const g=replay(snap,acts,end),f=()=>{if(told||me!==asking)return;const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
 // Weather and notices that go with an event.
 let snow,fall,snowGround,noBus;
 function buildEvents(){

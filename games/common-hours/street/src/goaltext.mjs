@@ -98,6 +98,16 @@ export const HELPS={
  fair:{all:['care','work'],none:['work','tax']},
  tax:{0:LOW,5:LOW,7:LOW,8:LOW,10:['tax','kids','work'],15:['kids','care','learn'],20:['kids','care','learn','work'],50:['kids','care','learn','work']}
 };
+// TAXWHY[rate] = one short reason somebody would choose it. Every rate gets one, and both ways of thinking get the same kind of sentence.
+const KEEP='Families keep more of their pay for food and bills.', SHARE='The town has more money to spend on help.';
+export const TAXWHY={0:KEEP,5:KEEP,7:KEEP,8:KEEP,10:'Families keep most of their pay, and the town has some to spend.',15:SHARE,20:SHARE,50:SHARE};
+// GUESS[chapter id]: the opening question, worded so that it makes sense whatever is chosen. The others use the one in chapters.mjs.
+export const GUESS={
+ nora:'Say the room opens. Who would end up with the most extra money?',
+ winter:'Say only homes that are short get help. How many of them would miss out because of the form?',
+ center:'Say the center opens for every family. After one year, how much better off would the children seem?',
+ elder:'Say everyone over 75 gets help. What would happen to the cost over three years?'
+};
 // The last chapter: which goals can be picked, and how each is counted
 export const PICK={title:'What matters most to you?',
  lead:'Everyone in Alderbank wants all of these. Pick the three you care about most. There is no score and no right answer. At the end, we will look at your three first, and then at the rest.',
