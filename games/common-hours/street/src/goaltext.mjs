@@ -69,7 +69,7 @@ export const CHAPTER={
   say:{care:'Older people get the help they need, and their helpers get some rest.',tax:'People keep as much of their pay as they can, even as the town grows older.'},
   wish:{who:'alma',text:'I want to stay in my own home. And I want my friends to come up for chess, not to carry my shopping.'},
   pair:[{who:'ruth',text:'Nobody should be left alone. I love helping Alma, but I am getting on too, and I have a shop to mind. Send someone whose job it is, so I can just be her friend.'},
-   {who:'walt',text:'Nobody should be left alone. The best help comes from someone who knows how you like your tea. Keep tax low, so people can spare the time, and take turns.'}]},
+   {who:'walt',text:'Nobody should be left alone. The best help comes from someone who knows how you like your tea. Let us take turns on those stairs, and let people keep the pay they earned.'}]},
  closing:{goals:['learn','work'],measure:{learn:'learn',work:'work'},
   say:{learn:'People can learn what the new jobs need.',work:'People have a job to go to while the town changes.'},
   wish:{who:'jo',text:'Hotel breakfasts are what I know. I want to be good at something new, and still pay the rent while I learn.'},
@@ -82,7 +82,7 @@ export const CHAPTER={
 };
 // HELPS[program][who] = [goal ids it is meant to help]. 'none' is leaving it alone. HELPS.tax is keyed by the rate.
 // This is what its supporters hope for, not what happens. People who would leave a thing alone want the same goal, so it comes first and tax second.
-const LOW=['tax','kids','work','care','learn']; // more pay kept: supper, customers for the shops, time for a neighbor, money to learn with
+const LOW=['tax','kids','work','learn']; // more pay kept: supper, customers for the shops, money to learn with. Not care: nothing in the town links low tax to help for older people
 export const HELPS={
  care:{all:['kids','work'],need:['kids','work'],strict:['work','kids'],none:['kids','tax']},
  cash:{all:['kids','home'],need:['kids','home'],strict:['work','kids'],none:['kids','tax']},
@@ -92,7 +92,7 @@ export const HELPS={
  build:{all:['home'],need:['home'],strict:['home','work'],none:['home','tax']},
  clinic:{all:['care','kids'],need:['care','kids'],strict:['care','kids'],none:['care','tax']},
  center:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','tax']},
- elder:{all:['care'],need:['care'],strict:['care'],none:['care','tax']},
+ elder:{all:['care'],need:['care'],strict:['care'],none:['care','tax']}, // left alone, friends really do take turns, and come on most days
  food:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','work','tax']}, // left alone, shops can keep their shelves full and their staff on
  fare:{all:['work','care'],need:['work','care'],strict:['work'],none:['work','tax']},
  fair:{all:['care','work'],none:['work','tax']},
@@ -108,6 +108,8 @@ export const GUESS={
  center:'Say the center opens for every family. After one year, how much better off would the children seem?',
  elder:'Say everyone over 75 gets help. What would happen to the cost over three years?'
 };
+// INTRO[chapter id]: the last line of the opening, where the one in chapters.mjs does not match the numbers beside it.
+export const INTRO={payday:'The council’s grant has been cut by $90 a season. There is money in the tin today, but it could be nearly empty before the season is out.'};
 // The last chapter: which goals can be picked, and how each is counted
 export const PICK={title:'What matters most to you?',
  lead:'Everyone in Alderbank wants all of these. Pick the three you care about most. There is no score and no right answer. At the end, we will look at your three first, and then at the rest.',

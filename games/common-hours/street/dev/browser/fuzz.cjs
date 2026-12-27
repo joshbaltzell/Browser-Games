@@ -1,7 +1,7 @@
 // Random taps, drags, zooms, follows and skips in several chapters at once. Prints every page error with its stack. SECS=45
 const {chromium}=require('playwright');const quiet=require('./quiet.cjs');const U='file://'+require('path').resolve(__dirname,'../../index.html');
 (async()=>{const b=await quiet(chromium,{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});const errs={};
-await Promise.all(['years','winter','older','center'].map(async(ch,i)=>{const p=await b.newPage({viewport:i%2?{width:390,height:844}:{width:1280,height:800}});p.on('pageerror',e=>{const k=e.message+(e.stack||'').split('\n').slice(1,4).join(' ');errs[k]=(errs[k]||0)+1});
+await quiet.turns(b,['years','winter','older','center'].map((ch,i)=>async()=>{const p=await b.newPage({viewport:i%2?{width:390,height:844}:{width:1280,height:800}});p.on('pageerror',e=>{const k=e.message+(e.stack||'').split('\n').slice(1,4).join(' ');errs[k]=(errs[k]||0)+1});
  await p.goto(U+'?ch='+ch+'&day=2.3');await p.waitForFunction('window.town');const end=Date.now()+1000*(process.env.SECS||45),R=n=>Math.random()*n|0;let n=0;
  while(Date.now()<end){n++;const v=p.viewportSize(),r=R(12);try{
   if(r<4)await p.mouse.click(R(v.width),80+R(v.height-200),{timeout:900});

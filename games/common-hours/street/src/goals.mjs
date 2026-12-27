@@ -4,8 +4,6 @@
 //   good    1 if more is better, -1 if less is.
 //   all     {n, of, unit, good} for the whole chapter so far. The closing account and every comparison use this one.
 import * as E from './economy.mjs';
-import {PEOPLE} from './world.mjs';
-const parent=Object.fromEntries(PEOPLE.map(p=>[p.id,p.parent]));
 export const GOAL_IDS=['kids','work','school','learn','home','safe','tax','care'];
 // A goal can be counted in more than one way. CHAPTER[id].measure in goaltext.mjs says which one a chapter shows. The default is the goal's own id.
 export const MEASURES={kids:'kids',kidscare:'kids',kidsgap:'kids',kidsstart:'kids',work:'work',worklive:'work',school:'school',learn:'learn',home:'home',homerent:'home',safe:'safe',tax:'tax',taxowed:'tax',care:'care',caretired:'care'};
@@ -23,8 +21,8 @@ export function count(S){
   put('kidsgap',P.some(p=>p.child)&&!old&&(A.gap||!S.rec),()=>N(sum(s.gap||{}),null,'times',-1,T(sum(A.gap||{}),null,'times',-1)));
   // Above .6 is where a child's card says "Strong" or better.
   put('kidsstart',young.length,()=>N(young.filter(p=>p.well>.6).length,young.length,'children',1,T(Math.round(young.reduce((a,p)=>a+p.well,0)/young.length*100),100,'points',1)));
-  // Wanting work: looking for it, stuck without childcare, or a parent at home who would work if they could.
-  const want=P.filter(p=>!p.child&&!work.includes(p)&&(p.seek||p.stuck||P.some(c=>c.small&&parent[c.id]===p.id)));
+  // Wanting work: looking for it, or stuck without childcare. A parent who is at home and not looking is not counted as missing a job.
+  const want=P.filter(p=>!p.child&&!work.includes(p)&&(p.seek||p.stuck));
   put('work',work.length+want.length,()=>N(work.length,work.length+want.length,'adults',1,T(S.sum.shifts,null,'shifts',1)));
   // Over a chapter, every week somebody was in work counts once: could they live on that season's pay?
   put('worklive',work.length,()=>{const n=work.filter(p=>E.livesOn(S,p,f)).length;return N(n,work.length,'workers',1,A.work?T(A.live,A.work,'weeks of work',1):T(n,work.length,'workers',1))});

@@ -2,7 +2,7 @@
 // It only reads the town. The words come from goaltext.mjs and the counts from goals.mjs. A count that is null is never shown.
 import * as E from './economy.mjs';
 import {count} from './goals.mjs';
-import {GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,PICK} from './goaltext.mjs';
+import {GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,INTRO,PICK} from './goaltext.mjs';
 import {PROGRAMS,TAXES} from './programs.mjs';
 import {SEASONS} from './chapters.mjs';
 const m=E.money, about=c=>m(Math.round(c/100)*100), pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`, sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
@@ -12,10 +12,12 @@ const FLOW=['kids','kidscare','kidsgap','care'];
 // The last season that is complete. Every line about pay uses this one, the same as the count does.
 const full=S=>{const R=E.records(S);return R.now.weeks>=4?R.now:R.last},payOf=(S,p)=>E.seasonPay(S,p,full(S)),lives=(S,p)=>E.livesOn(S,p,full(S));
 const names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+// Friends looking after each other is neither a win nor a loss, so its hours are never marked better or worse.
+const PLAIN=['kidscare'];
 const taxOwed=S=>E.records(S).all.owed>0;
 const COUNTED={
  kids:'The children who have not missed one supper this season. For the whole chapter, we count every supper missed.',
- kidscare:'The hours that friends and neighbors spend minding small children for free. Fewer hours means more rest for them.',
+ kidscare:'The hours that friends and neighbors spend minding small children for free. It can be tiring, and good company, at the same time.',
  kidsgap:'The times a parent needed someone to look after a small child, and nobody could.',
  kidsstart:'Children and young people who are strong or better. Supper, rest, company and calm at home all add up, slowly.',
  work:'Adults who have work, out of everyone who has it or wants it.',
@@ -53,7 +55,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
     const d=Math.max(7,E.dom(S)-(E.mins(S)<1200?1:0)),b=game.trail?.prev?.[k]?.[d];return typeof b==='number'?[b,'this time last season']:line.length?null:fresh}
   function change(k,g){const b=before(k);if(!b)return{d:0,none:1,cls:'flat',say:'Nothing to compare it with yet'};
     const d=g.n-b[0],small=g.unit==='$'?Math.max(50,b[0]*.03):k==='kidscare'?1.5:.5;if(Math.abs(d)<=small)return{d:0,cls:'flat',say:`About the same as ${b[1]}`};
-    return{d,cls:d*g.good>0?'up':'down',say:`${g.unit==='$'?m(Math.abs(d)):Math.abs(d)} ${d>0?'more':g.unit==='$'?'less':'fewer'} than ${b[1]}`}}
+    return{d,cls:PLAIN.includes(k)?'flat':d*g.good>0?'up':'down',say:`${g.unit==='$'?m(Math.abs(d)):Math.abs(d)} ${d>0?'more':g.unit==='$'?'less':'fewer'} than ${b[1]}`}}
   const arrow=c=>{const a=el('em',c.cls,c.none?'':c.d>0?'▲':c.d<0?'▼':'▸');a.setAttribute('aria-hidden','true');return a};
   const shown=(S,list=goals())=>{const c=count(S);return list.filter(([,k])=>c[k]).map(([g,k])=>[g,k,c[k]])};
 
@@ -82,7 +84,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   function wish(){const S=G.S,years=game.ch.id==='years',list=years?['kids','work','tax'].map(g=>[g,PICK.measure[g]]):goals(),d=el('div','now');
     for(const[g,k,c]of shown(S,list))d.append(add(el('p','fact'),el('i','',GOALS[g].icon),el('span','',NOW[k](S,c))));
     return[add(el('div','who big'),pic(wisher()),add(el('div'),el('h1','',game.ch.title),el('p','lead',name(wisher())))),el('p','story wish',`“${text().wish.text}”`),
-      section('What everyone wants',chips(years?PICK.ids:goals().map(g=>g[0]))),add(section('Right now',d),el('p','quiet',game.ch.intro.at(-1)))]}
+      section('What everyone wants',chips(years?PICK.ids:goals().map(g=>g[0]))),add(section('Right now',d),el('p','quiet',INTRO[game.ch.id]||game.ch.intro.at(-1)))]}
   function pair(){const P=text().pair,g=text().goals[0],d=el('div','pair');for(const v of P)d.append(add(el('div','voice'),pic(v.who),add(el('span'),el('b','',name(v.who)),el('span','',`“${v.text}”`))));
     return section('Two neighbors, one wish',el('p','quiet',g?`Both want this: ${GOALS[g].icon} ${GOALS[g].name}. They disagree about how to get there.`:'Both want a good life for Kit. They disagree about how to get there.'),d)}
 
@@ -108,8 +110,8 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
       if(TAXES.includes(x)){const r=btn('rate',null,()=>set(x));r.dataset.rate=x;r.setAttribute('aria-pressed',String(on));r.setAttribute('aria-label',`${x}%, ${x?'about ':''}${home} a home each season.${late?' Some council staff would be paid late.':''}`);add(r,el('b','',x+'%'),el('span','',home),late?el('i','','!'):null);o.append(r)}
       const dry=b.low<0||late,p=add(el('div',on?'on':''),row('An average home pays',`${x?'about ':''}${home} a season`),row('The town gets',`${about(b.taxes)} a season`),el('p','why',TAXWHY[x]||TAXWHY[10]),helps(HELPS.tax[x]||HELPS.tax[10]),el('p','dry'+(dry?' bad':''),dry?dryLine(b,end):'The tin should last until the next meeting.'));if(on)p.setAttribute('role','status');else p.setAttribute('aria-hidden','true');d.append(p)}
     const key=el('p','quiet ratekey',any?'! means some council staff would be paid late.':'');
-    return add(el('section','program taxes'),add(el('div','ptop'),el('span','icon','💰'),add(el('div'),el('b','','Tax on wages and shop profits'),el('span','','What an average home pays a season.'))),o,key,d)}
-  function owed(){const S=G.S,l=Object.entries(E.records(S).owed).filter(([id,c])=>c>0&&S.P[id]);return l.length?add(el('div','notice trouble'),el('span','icon','✉️'),add(el('div'),el('b','','The council owes its own staff'),el('span','',l.map(([id,c])=>`${S.P[id].name} is owed ${m(c)}`).join(', ')+(S.acct.town>sum(E.records(S).owed)?'. The tin ran dry before payday. New money has come in since.':'. The tin is too empty to pay them.')))):null}
+    return add(el('section','program taxes'),add(el('div','ptop'),el('span','icon','💰'),add(el('div'),el('b','','Tax on wages and shop profits'),el('span','','What an average home pays a season. One rate for everyone. Rent and pensions are not taxed here.'))),o,key,d)}
+  function owed(){const S=G.S,l=Object.entries(E.records(S).owed).filter(([id,c])=>c>0&&S.P[id]);return l.length?add(el('div','notice trouble'),el('span','icon','✉️'),add(el('div'),el('b','','The council owes its own staff'),el('span','',l.map(([id,c])=>`${S.P[id].name} is owed ${m(c)}`).join(', ')+(S.acct.town>sum(E.records(S).owed)?'. The tin ran dry before payday. New money has come in since.':S.acct.town>=100?`. The tin has ${m(S.acct.town)}, and that does not cover everyone’s pay.`:'. The tin is empty.')))):null}
 
   // ---------- picking three ----------
   function pick(done){const f=document.createDocumentFragment(),mine=game.picks=picked(),n=mine.length;add(f,el('p','kicker','Before the first meeting'),el('h1','',PICK.title),el('p','quiet',PICK.lead));const d=el('div','opts');d.setAttribute('role','group');
@@ -138,7 +140,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
     const p=fit.find(p=>p.id===w)||(fit.length?big(fit,p=>Math.abs(d(p))):big(l,p=>-Math.abs(d(p)))),ok=fit.length||k==='taxowed'; // late wages are said for all the staff at once
     return[p.id,(ok?'':'Not for everyone: ')+P.say(S,B,p),k==='taxowed'?dir:Math.sign(d(p))]}
   // Low tax is not a win while the people who work for the council wait for their pay.
-  const verdict=(k,D,good,same)=>{if(same)return['flat','About the same'];const us=D*good>0;if(k==='tax'&&taxOwed(us?G.S:G.B))return['flat',us?'Lower, but council staff were paid late':'Lower in Bellwick, but council staff there were paid late'];return us?['up','Better here']:['down','Better in Bellwick']};
+  const verdict=(k,D,good,same)=>{if(same)return['flat','About the same'];if(PLAIN.includes(k))return['flat',D>0?'More hours here':'More hours in Bellwick'];const us=D*good>0;if(k==='tax'&&taxOwed(us?G.S:G.B))return['flat',us?'Lower, but council staff were paid late':'Lower in Bellwick, but council staff there were paid late'];return us?['up','Better here']:['down','Better in Bellwick']};
   function outcome(g,k){const S=G.S,B=G.B,a=count(S)[k]?.all,b=count(B)[k]?.all,d=el('div','outcome');if(!a)return null;const line=add(el('span','sum'),`${MEASURE[k].long}: `,el('b','',totalText(k,a)));let dir=0;
     if(b){const x=total(k,a),y=total(k,b),D=x-y,same=Math.abs(D)<=Math.max(Math.max(x,y)*.05,a.unit==='$'?100:0),v=verdict(k,D,a.good,same);dir=same?0:Math.sign(D);line.append('. Bellwick: ',el('b','',totalText(k,b)),'. ',el('em',...v))}
     if(k==='taxowed')line.append(`. Tax an average home paid: ${m(count(S).tax.all.n)}. Bellwick: ${m(count(B).tax.all.n)}`);
@@ -161,19 +163,26 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
       add(d,row(`${P.icon} ${P.name}`,m(cost(S,k))),el('p','quiet path',s.text+(on&&!S.prog[k]?' It stopped when the tin ran out.':'')),el('p','quiet',r.homes?`It reached ${pl(r.homes,'home')}${r.missed?`, and ${r.missed} missed out because of the form`:''}.`:`It reached nobody. ${r.why||''}`))}
     const taxed=tax.l.length>1||tax.was;if(taxed||d.children.length||game.acts.some(x=>'tax'in x.a))add(d,row('💰 Tax',+S.tax+'%'),taxed?el('p','quiet path',tax.text):null);
     if(!d.children.length)d.append(el('p','','You left it alone, and let people find their own way.'));return d}
-  function paid(){const S=G.S,B=G.B,c=count(S).tax.all.n,b=count(B).tax.all.n,ks=new Set([...Object.keys(S.led),...Object.keys(game.snap.led)]),spent=[...ks].reduce((n,k)=>n+cost(S,k),0),h=Math.round(S.sum.care/60),hb=Math.round(B.sum.care/60),D=(id)=>S.hh[id]&&B.hh[id]?E.net(S,S.hh[id])-E.net(B,B.hh[id]):0,own=[...new Set(S.people.filter(p=>p.owns).map(p=>p.hh))].reduce((n,id)=>n+D(id),0),alma=D('alma'),late=sum(E.records(S).owed),extra=Math.min(S.acct.town-B.acct.town,(c-b)*Object.keys(S.hh).length);
+  function paid(){const S=G.S,B=G.B,c=count(S).tax.all.n,b=count(B).tax.all.n,ks=new Set([...Object.keys(S.led),...Object.keys(game.snap.led)]),spent=[...ks].reduce((n,k)=>n+cost(S,k),0),h=Math.round(S.sum.care/60),hb=Math.round(B.sum.care/60),D=(id)=>S.hh[id]&&B.hh[id]?E.net(S,S.hh[id])-E.net(B,B.hh[id]):0,own=[...new Set(S.people.filter(p=>p.owns).map(p=>p.hh))].reduce((n,id)=>n+D(id),0),alma=D('alma'),late=sum(E.records(S).owed),kept=B.acct.town-game.snap.acct.town,extra=Math.min(S.acct.town-B.acct.town,(c-b)*Object.keys(S.hh).length);
     const less=d=>Math.abs(d)<1000?'about even with Bellwick':`${about(Math.abs(d))} ${d>0?'better':'worse'} off than in Bellwick`;
     return add(el('div'),row('The council',spent?`${m(spent)} on programs`:'Nothing on programs'),row('An average home',`${m(c)} in tax${Math.abs(c-b)<=Math.max(100,b*.03)?', as in Bellwick':`, ${m(Math.abs(c-b))} ${c>b?'more':'less'} than in Bellwick`}`),row('Friends and neighbors',`${pl(h,'hour')} of care, Bellwick ${hb}`),
-      own<-1000?row('Shop owners, all together',less(own)):null,game.ch.id==='rent'||alma<-1000?row('Alma, who owns the flats',less(alma)):null,late?row('Council staff',`still waiting for ${m(late)}`):null,extra>2000&&c>b*1.05?row('Extra tax not spent',`${m(extra)} is still in the tin`):null)}
+      own<-1000?row('Shop owners, all together',less(own)):null,game.ch.id==='rent'||alma<-1000?row('Alma, who owns the flats',less(alma)):null,late?row('Council staff',`still waiting for ${m(late)}`):null,extra>2000&&c>b*1.05?row('Extra tax not spent',`${m(extra)} is still in the tin`):null,kept>20000?row('Bellwick’s council',`${m(kept)} not spent, still in its tin`):null)}
   // Did any program ever reach anybody? A line that explains a difference must not credit spending that never happened.
   const helped=()=>[...new Set([...Object.keys(G.S.led),...Object.keys(G.S.prog)])].some(k=>E.reach(G.S,k).homes>0);
   // One column a route. The player's own is named after its program only if that program was all they did.
   function columns(){const A=game.alts,k=game.ch.key,[all,need,strict]=ROUTE[k],you=A.you||{},L={none:you.rest?WITHOUT[k]:'No program',low:`No program, ${A.lowtax}% tax`,all,need,strict,build:'Build homes'},l=Object.keys(L).filter(c=>A[c]?.goals&&!A.same?.includes(c)),mine=l.find(c=>A[c].mine),own=!mine||you.rest;if(A.lowIsNone)L.none=L.low;
     return[...(own?[['What you did',A[mine]||game.mine,1]]:[]),...l.filter(c=>!(own&&c===mine)).map(c=>[L[c]+(A[c].mine?' (you)':''),A[c],A[c].mine])]}
-  // lines: [label, how to read a route, how to show it, 1 if more is better, -1 if less is]. The best is judged by the numbers as they are shown.
+  // lines: [label, how to read a route, how to show it, 1 if more is better, -1 if less is, 0 if neither]. The best is judged by the numbers as they are shown.
   function grid(lines){const R=columns(),t=el('table','alts routes');t.style.setProperty('--n',R.length);t.append(add(el('tr'),...R.map(r=>{const h=el('th',r[2]?'me':'',r[0]);h.scope='col';return h})));
-    for(const[label,f,show,good]of lines){const v=R.map(r=>f(r[1]));if(!v.every(x=>typeof x==='number'&&!isNaN(x)))continue;const shown=R.map((r,i)=>show(v[i],r[1])),top=new Set(shown).size>1?shown[v.indexOf(good>0?Math.max(...v):Math.min(...v))]:null,h=el('th','of',label);h.colSpan=R.length;t.append(add(el('tr'),h),add(el('tr'),...shown.map((x,i)=>el('td',(x===top?'best':'')+(R[i][2]?' me':''),x))))}
+    for(const[label,f,show,good]of lines){const v=R.map(r=>f(r[1]));if(!v.every(x=>typeof x==='number'&&!isNaN(x)))continue;const shown=R.map((r,i)=>show(v[i],r[1])),top=good&&new Set(shown).size>1?shown[v.indexOf(good>0?Math.max(...v):Math.min(...v))]:null,h=el('th','of',label);h.colSpan=R.length;t.append(add(el('tr'),h),add(el('tr'),...shown.map((x,i)=>el('td',(x===top?'best':'')+(R[i][2]?' me':''),x))))}
     return add(el('div','scroll'),t,R.length>6?el('p','quiet swipe','Swipe the table to see every choice.'):null)}
+  // The last design the player had for a program, or null if it never ran.
+  const lastWho=k=>path(k).l.filter(x=>x.v).at(-1)?.v||path(k).was?.v||null;
+  // Another choice beat the player's own on a goal that their choice was meant to help. It asks the same of every choice, a program or none.
+  const WOULD={kids:n=>`children would have missed ${pl(n,'supper')}`,kidsgap:n=>`nobody would have been free to mind a child ${pl(n,'time')}`,kidsstart:n=>`children’s start in life would be ${n} out of 100`,work:n=>`people would have worked ${pl(n,'shift')}`,worklive:n=>`${n}% of the weeks people worked would have paid enough for the basics`,learn:n=>`${pl(n,'adult')} would have learned a new skill`,homerent:n=>`homes would have been late with the rent for ${pl(n,'week')}`,tax:n=>`an average home would have paid ${m(n)} in tax`,care:n=>`older people would have gone ${pl(n,'day')} without help`};
+  function odd(){const A=game.alts,k=game.ch.key;if(!A||!k)return null;const mine=path(k).l.at(-1).v||'none',my=game.mine,[all,need,strict]=ROUTE[k],W={none:`${low(WITHOUT[k])} at all`,low:`no program and a ${A.lowtax}% tax`,all:`“${all}”`,need:`“${need}”`,strict:`“${strict}”`,build:'new homes built instead'};
+    for(const[g,q]of goals()){const a=my.goals[q]?.all;if(!a||!WOULD[q]||!HELPS[k][mine]?.includes(g))continue;const x=total(q,a),l=Object.keys(W).filter(c=>c!==mine&&A[c]?.goals?.[q]&&!A[c].mine&&!A.same?.includes(c)&&!(q==='tax'&&A[c].goals.taxowed?.all.n>0)).map(c=>[c,total(q,A[c].goals[q].all)]).filter(r=>(r[1]-x)*a.good>Math.max(Math.max(x,r[1])*.05,a.unit==='$'?100:0)).sort((p,r)=>(r[1]-p[1])*a.good),b=l.find(r=>r[0]==='none')||l[0]; // a program beaten by no program is the odder news
+      if(!b)continue;const p=el('p','odd',`Well, that’s odd. With ${b[0]==='none'&&A.lowIsNone?W.low:W[b[0]]}, ${WOULD[q](b[1])}, not ${a.unit==='$'?m(x):q==='worklive'?x+'%':x}.`);p.dataset.measure=q;p.dataset.route=b[0];return p}return null}
   function routes(){const before=sum(Object.fromEntries(Object.entries(game.snap.led).map(([k,l])=>[k,l.cost]))),R=columns().map(c=>c[1]),l=[],of=k=>r=>r.goals[k]?.all?total(k,r.goals[k].all):undefined;
     for(const[g,k]of goals()){const a=game.mine.goals[k]?.all;if(a)l.push([`${GOALS[g].icon} ${MEASURE[k].long}`,of(k),(x,r)=>totalText(k,r.goals[k].all),a.good])}
     if(!goals().some(x=>x[1]==='tax'))l.push(['Tax an average home paid',of('tax'),x=>m(x),-1]);if(!goals().some(x=>x[1]==='taxowed')&&R.some(r=>r.goals.taxowed?.all.n>0))l.push(['Late wages: the most council staff were owed',of('taxowed'),x=>m(x),-1]);
@@ -197,8 +206,8 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   function chose(i){const at=(i*game.ch.every*28)*1440+600,l=game.acts.filter(x=>x.t===at).map(({a})=>a.prog?a.prog.who?`${PROGRAMS[a.prog.k].name}: ${low(PROGRAMS[a.prog.k].who[a.prog.who][0])}`:`No ${low(PROGRAMS[a.prog.k].name)}`:`Tax ${a.tax}%`);return l.length?l.slice(0,2).join('. ')+(l.length>2?`. And ${l.length-2} more`:''):i?'Left things as they were':'Left it alone'}
   function back(){const d=el('div','back'),n=game.meet+(game.phase==='play'?1:0),S=G.S;d.append(el('p','quiet','The town goes back to that day, with the same luck. Choices made from then on are open again.'));for(let i=n-1;i>=0;i--){const s=S.first+i*game.ch.every,b=btn('opt',null,()=>{Z.play('flip');G.rewind(i)});b.dataset.meet=i;d.append(add(b,el('b','',`${SEASONS[s%4]}, year ${1+Math.floor(i*game.ch.every/4)}`),el('span','sub2',chose(i))))}return d}
   // Us and Bellwick at a meeting, one row a goal.
-  function versus(){const a=count(G.S),b=count(G.B),t=el('table');t.append(add(el('tr'),el('th','','So far'),el('th','','Us'),el('th','','Bellwick')));const line=(k,l)=>{if(!a[k]||!b[k])return;const x=total(k,a[k].all),y=total(k,b[k].all),same=Math.abs(x-y)<=Math.max(x,y)*.05;t.append(add(el('tr'),el('th','',l+MEASURE[k].long),el('td',same||k==='tax'&&taxOwed((x-y)*a[k].good>0?G.S:G.B)?'':(x-y)*a[k].good>0?'ok':'bad',totalText(k,a[k].all)),el('td','',totalText(k,b[k].all))))};
+  function versus(){const a=count(G.S),b=count(G.B),t=el('table');t.append(add(el('tr'),el('th','','So far'),el('th','','Us'),el('th','','Bellwick')));const line=(k,l)=>{if(!a[k]||!b[k])return;const x=total(k,a[k].all),y=total(k,b[k].all),v=verdict(k,x-y,a[k].all.good,Math.abs(x-y)<=Math.max(x,y)*.05)[0],r=add(el('tr'),el('th','',l+MEASURE[k].long),el('td',{up:'ok',down:'bad'}[v]||'',totalText(k,a[k].all)),el('td','',totalText(k,b[k].all)));r.dataset.measure=k;t.append(r)};
     for(const[g,k]of goals())line(k,GOALS[g].icon+' ');if(!goals().some(x=>x[1]==='tax'))line('tax','');t.append(add(el('tr'),el('th','','In the council tin'),el('td','',m(G.S.acct.town)),el('td','',m(G.B.acct.town))));return t}
-  return{goals,picked,wisher,wish,pair,meters,meterKey,card,meeting,choice,price,helpsOf,taxes,owed,pick,account,routes,grid,versus,tin,dryLine,helped,result,back,switched,bears,calm}}
+  return{goals,picked,wisher,wish,pair,meters,meterKey,card,meeting,choice,price,helpsOf,taxes,owed,pick,account,routes,grid,versus,tin,dryLine,helped,result,back,switched,bears,calm,odd,lastWho}}
 // Once an evening: how the counts that add up through a season stood that day, so tomorrow's can be compared with last season's.
 export function keepTrail(game,S){const t=game.trail??={prev:null,cur:{}},d=E.dom(S),c=count(S);if(d===0){t.prev=t.cur;t.cur={}}for(const k of FLOW)(t.cur[k]??=[])[d]=c[k]?c[k].n:null}

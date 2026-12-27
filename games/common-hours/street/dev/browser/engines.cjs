@@ -50,5 +50,5 @@ async function run(engine,n,w,h,touch){
  }catch(e){ok(`${step}: ${e.message.split('\n')[0]}`,false)}
  if(b)await b.close();
 }
-(async()=>{await Promise.all([run(webkit,'webkit-phone',390,844,true),run(webkit,'webkit-desk',1280,800,false),run(firefox,'firefox-desk',1280,800,false)]);
+(async()=>{await quiet.turns(null,[()=>run(webkit,'webkit-phone',390,844,true),()=>run(webkit,'webkit-desk',1280,800,false),()=>run(firefox,'firefox-desk',1280,800,false)]);
 console.log('errors',errs);process.exit(bad||errs.length?1:0)})();

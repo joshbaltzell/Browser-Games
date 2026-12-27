@@ -9,3 +9,7 @@ module.exports=async(engine,o={})=>{const k=engine.name();
  const b=await engine.launch(o);
  if(k==='webkit'){const open=b.newPage.bind(b);b.newPage=async x=>{const p=await open(x);await p.addInitScript(hush);return p}}
  return b};
+
+// Runs jobs one page at a time, because several 3D towns at once freeze a laptop. PAGES=3 runs three at once.
+// With one at a time, pages a job leaves open are closed before the next one starts.
+module.exports.turns=async(b,jobs)=>{const n=+process.env.PAGES||1,q=[...jobs];await Promise.all(Array.from({length:n},async()=>{while(q.length){await q.shift()();if(n===1&&b)for(const c of b.contexts())for(const p of c.pages())await p.close()}}))};
