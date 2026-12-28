@@ -8,6 +8,7 @@ import * as E from './economy.mjs';
 import {startUI} from './ui.js';
 import {watchErrors} from './errors.js';
 import {keepTrail} from './goalui.js';
+import {baseline} from './since.js';
 import {PICK} from './goaltext.mjs';
 import * as PROG from './programs.mjs';
 import {newHist,record,trend,stage} from './gauges.mjs';
@@ -145,6 +146,11 @@ const ACT={nora:{coffee:'x1',meal:'x1'},len:{rest:'x1'},jo:{dance:'x2',happy:'x2
  kit2:{play:'x2',happy:'x1',sky:'x2'},pip2:{play:'x1',happy:'x2',sky:'x1'},sol2:{sky:'x1',happy:'x2'},rosa:{tired:'x2',happy:'x1'},ivy:{play:'x2',happy:'x1'},bo:{play:'x1',happy:'x1',tired:'x2'},kit3:{happy:'x1',jobs:'x2',work:'x2'}};
 const baseOf=p=>p.id==='kit'?(p.age>=16?'kit3':p.age>=9?'kit2':'kit'):p.id==='pip'?(p.age>=9?'pip2':'pip'):p.id==='sol'?(p.age>=13?'sol2':'sol'):p.id;
 const tall=p=>p.age>=18?Math.max(2.05,LOOK[p.id].h):Math.max(LOOK[p.id].h,1.05+p.age*.058);
+// Children in the childcare room play in the school yard, by the toy box, where you can see them: two on each side of the doors. In a cold snap, after dark, or while the classes have their break outside, they are indoors behind a lit window.
+const YARD=[[14.7,-1.7],[15.9,-1.45],[19.15,-1.7],[20.3,-1.45]],OWN={kit:0,pip:1,sol:2,theo:3,ivy:0,bo:1},GAMES=['play','act','play','wave','play','egg1','act','egg2'];
+const inRoom=p=>p.guard==='school'&&p.mode==='at'&&p.act?.label!=='At school',recess=m=>m>=600&&m<630||m>=730&&m<765;
+const roomOut=()=>!E.on(S,'cold')&&night(clockNow%1440/60)<.5&&!(recess(clockNow%1440)&&S.people.some(p=>p.guard==='school'&&p.mode==='at'&&p.age>4&&!inRoom(p)));
+function yardSpot(p){if(!roomOut())return null;const taken=[];for(const q of S.people)if(inRoom(q)){let i=OWN[q.id]??0;if(taken[i])i=[0,1,2,3].find(j=>!taken[j])??-1;if(q===p)return YARD[i]||null;if(i>=0)taken[i]=1}return null}
 // A paper puppet for one simulated person. It reads their state and never changes it.
 class Puppet{
   constructor(id){this.id=id;this.L=LOOK[id];this.g=new T.Group();const p=S.P[id]||{id,age:this.L.age};this.base=baseOf(p);this.h=tall(p);this.m=paper(this.base+'-stand',this.h,0,0,0,this.g);this.shade=contact(this.g,this.h*.52,.62,.05);this.quilt=makeQuilt(id);this.g.add(this.quilt);this.lay=0;this.woke=0;this.zz=R(0,2);scene.add(this.g);this.pos=this.g.position;this.seed=R(0,9);this.face=1;this.turn=0;this.hop=0;this.joy=0;this.hi=0;this.lean=0;this.went=false;this.egg=null;this.hidden=true;this.g.visible=false;this.size=1;
@@ -162,8 +168,8 @@ class Puppet{
   where(p){ // position on the street, or null when indoors or away
     if(this.crowd)return this.crowd;
     if(p.mode==='walk'){const w=p.walk;if(this.w!==w.t0+w.to+p.id){this.w=w.t0+w.to+p.id;this.rt=E.route(w.a,w.b)}let d=this.rt.len*clamp((clockNow-w.t0)/(w.t1-w.t0),0,1);const q=this.rt.pts;for(let i=1;i<q.length;i++){const l=Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]);if(d<=l||i===q.length-1){const f=l?clamp(d/l,0,1):1,dx=q[i][0]-q[i-1][0];if(Math.abs(dx)>.2)this.face=dx<0?-1:1;return[lerp(q[i-1][0],q[i][0],f),lerp(q[i-1][1],q[i][1],f)]}d-=l}}
-    if(p.mode!=='at')return null;const m=clockNow%1440,k=p.act?.k;
-    if(p.at==='school'&&(k==='school'||p.id==='inez')&&E.dow(S)<5&&(m>=600&&m<630||m>=730&&m<765)&&p.age>4)return PLACES.school.yard[['kit','pip','sol','theo','inez'].indexOf(p.id)]||null;
+    if(p.mode!=='at')return null;const m=clockNow%1440,k=p.act?.k;if(inRoom(p))return yardSpot(p);
+    if(p.at==='school'&&(k==='school'||p.id==='inez')&&E.dow(S)<5&&recess(m)&&p.age>4)return PLACES.school.yard[['kit','pip','sol','theo','inez'].indexOf(p.id)]||null;
     if(k==='garden')return[-18.8,-1.8];if(p.act?.x?.gig&&!p.spot)return[PLACES[p.at].x+2.9,-1.7];if(S.jobs[p.job]?.drive&&k==='work')return null;return p.spot}
   update(dt,t){
     const p=S.P[this.id];if(!p){this.g.visible=false;return}const b0=baseOf(p);if(b0!==this.base||Math.abs(this.h-tall(p))>.02){this.base=b0;this.h=tall(p)}
@@ -186,8 +192,13 @@ class Puppet{
     this.m.position.x=0;this.inside=false;this.size=1;this.g.scale.setScalar(1);this.hidden=!w;this.g.visible=!!w&&zoom<.62;if(!w)return;if(was&&!jumped){this.hop=.5;if(walks&&trip==='to'&&!this.crowd){this.hi=.9;tell(this,/^Off to/.test(a.label)?a.label:'Off to work')}}
     let [x,z]=w,pose='stand',bob=0,tilt=0;const walking=p.mode==='walk'&&!this.crowd;
     if(small&&!this.crowd){const g=people.find(q=>q.id===p.guard),n=S.people.filter(q=>q.small&&q.guard===p.guard).indexOf(p);x-=(walking?.95*(g?.face||1):.95)*(1+n*.8);z+=.18+n*.1;if(walking&&g)this.face=g.face}
+    // Going to the yard or leaving it: a short walk between the grown-up's side and the toy box.
+    const room=!this.crowd&&inRoom(p);if(room!==!!this.room){this.room=room;this.slip=was||jumped||skip||settings.still||this.crowd?null:{x:this.pos.x,z:this.pos.z,t:0}}
+    let slip=false;if(this.slip){const q=this.slip,far=Math.hypot(x-q.x,z-q.z);q.t+=dt/clamp(far/4,.3,1.4);if(q.t>=1||far>9)this.slip=null;else{const f=smooth(q.t);slip=true;if(Math.abs(x-q.x)>.2)this.face=x<q.x?-1:1;x=lerp(q.x,x,f);z=lerp(q.z,z,f)}}
     this.pos.set(x,0,z);
     if(this.crowd){this.face=x<-24?1:-1;const v=this.cheer||0;pose=v>0?(beat?X.happy||'stand':'stand'):v<0?(X.cross||'sit'):'stand';bob=v>0?Math.abs(Math.sin((t+this.seed)*6))*.6:0;tilt=v>0?.1*(beat*2-1):.02*Math.sin(t+this.seed)}
+    else if(slip)pose=beat?'walka':'stand';
+    else if(room){const n=Math.floor((t+this.seed)/1.5),g=GAMES[n%8];pose=g==='play'?X.play||X.sky||'act':g;this.face=x<17?1:-1;if(g==='play'||g==='act'){bob=beat*.08;tilt=.04*(beat*2-1)}}
     else if(walking){const n=Math.floor((t+this.seed)*(this.L.slow?5:8.4)),f=n%4,haul=!p.bag&&(this.trip||E.dow(S)<5&&(p.walk.to==='school'||p.at==='school'));pose=haul?'carry':(KICK.has(this.base)?['step','walka','stand','walka']:['walka','step','stand','step'])[f];bob=haul?(f%2?.12:0):f%2&&!KICK.has(this.base)?.05:0;tilt=(haul?[-.05,0,.05,0]:[-.04,0,.03,0])[f];if(this.base==='mika'&&!haul)pose=beat?'walka':'x1';if(followed===this&&f%2&&n!==this.foot){this.foot=n;sound.play('step',.12)}if(this.base==='lena'&&p.seek&&!p.job)pose=beat?'x1':'walka';if(this.id==='nora'&&/bus/.test(a.label)&&E.buses(S).some(b=>b>=clockNow%1440&&b-clockNow%1440<14))pose=beat?'x2':'walka'}
     else{
       const dine=p.at==='diner'&&!p.owns&&!S.jobs[p.job]?.at?.startsWith('diner')||p.at==='diner'&&['meal','coffee'].includes(k),bench=p.at==='park'&&BENCH(z-.18*small)&&x>-9||p.at==='chess';
@@ -438,10 +449,10 @@ const SAVE='common-hours-2',game={ch:null,phase:'menu',snap:null,acts:[],guess:n
 watchErrors(()=>({chapter:game.ch&&game.ch.id,day:S&&E.day(S),phase:game.phase,seed:S&&S.seed,choices:game.acts}));
 const daysPer=()=>28*game.ch.every, nextMeet=()=>Math.min(game.ch.seasons,(Math.floor((E.day(S)+(E.mins(S)>=600?0:-1))/28/game.ch.every)+1)*game.ch.every)*28*1440+(0);
 // From the chapter list, the game to carry on with is still kept.
-function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase,text=JSON.stringify({done:game.done,eggs:game.eggs,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,start:game.start,run:game.run,last:game.last,result:game.result,said:game.said,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null});
+function save(){if(gone)return;const phase=game.phase==='menu'?game.saved:game.phase,text=JSON.stringify({done:game.done,eggs:game.eggs,cur:game.ch&&phase?{id:game.ch.id,phase,picks:game.picks,after:game.after,trail:game.trail,start:game.start,run:game.run,last:game.last,result:game.result,said:game.said,noted:game.noted,snap:game.snap,acts:game.acts,guess:game.guess,line:game.line,from:game.from,meet:game.meet,S,B,hist}:null});
   // If storage is full, the kept meetings make room. The town itself matters more, and a lost meeting can be played again.
   for(;;)try{localStorage.setItem(SAVE,text);return}catch(e){const k=pageKeys().pop();if(!k)return;try{localStorage.removeItem(k)}catch(e){return}}}
-function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};game.eggs=d.eggs||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,start:c.start||null,trail:c.trail||null,run:c.run||newRun(),last:c.last||null,result:c.result||null,said:c.said||[]});pages=[];S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();if(game.meet)readPage(game.meet);return true}catch(e){return false}}
+function load(){try{const d=JSON.parse(localStorage.getItem(SAVE));if(!d)return false;game.done=d.done||{};game.eggs=d.eggs||{};const c=d.cur;if(!c)return false;const ch=CHAPTERS.find(x=>x.id===c.id);if(!ch)return false;Object.assign(game,{ch,phase:c.phase,acts:c.acts,guess:c.guess,line:c.line||[],from:c.from,meet:c.meet,snap:E.copy(c.snap),picks:c.picks||null,after:c.after||null,start:c.start||null,trail:c.trail||null,run:c.run||newRun(),last:c.last||null,result:c.result||null,said:c.said||[],noted:c.noted||[]});pages=[];S=E.copy(c.S);B=E.copy(c.B);hist=c.hist;if(!S.rec)rebuild();if(game.meet)readPage(game.meet);return true}catch(e){return false}}
 // A game saved before the goals were counted: play the same choices again from the start of the chapter, so the counts cover all of it.
 // It takes about a third of a second for each season, so a long chapter just starts counting from now.
 function rebuild(){if(E.day(S)>8*28)return;try{const p=firstPage(),w=walk(p,game.acts,S.t);while(!w.next().done);p.S.mark=S.mark;S=p.S;B=p.B;hist=p.hist;game.line=p.line;game.trail=p.trail}catch(e){}}
@@ -451,7 +462,8 @@ function rebuild(){if(E.day(S)>8*28)return;try{const p=firstPage(),w=walk(p,game
 // One that is missing (an older save, or a full storage) is played again from the nearest one before it. Same luck, same choices, same town.
 const PAGE='common-hours-page-';let pages=[],turning=false;
 // kids: how each child stood, so that the next meeting can say what changed.
-const since=(s,b)=>({S:measure(s),B:measure(b),kids:Object.fromEntries(s.people.filter(p=>p.age<22).map(p=>[p.id,{well:p.well,company:p.company,small:!!p.small,job:!!s.jobs[p.job],miss:E.records(s).all.miss?.[p.id]||0}]))});
+// How things stood when the player last chose. before: the town as that meeting opened. old: the same note from the choice before.
+const since=(s,b,before,old)=>({...baseline(s,before,old),S:measure(s),B:measure(b),kids:Object.fromEntries(s.people.filter(p=>p.age<22).map(p=>[p.id,{well:p.well,company:p.company,small:!!p.small,job:!!s.jobs[p.job],miss:E.records(s).all.miss?.[p.id]||0}]))});
 const meetAt=i=>i*daysPer()*1440+600, newRun=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pageKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith(PAGE)).sort((a,b)=>a.slice(PAGE.length)-b.slice(PAGE.length))}catch(e){return[]}};
 const dropPages=after=>{pages.length=Math.min(pages.length,after+1);for(const k of pageKeys())if(+k.slice(PAGE.length)>after)try{localStorage.removeItem(k)}catch(e){}};
@@ -463,7 +475,7 @@ const unsqueeze=s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeA
 function keepPage(i,p){const text=pages[i]=pageText(p),run=game.run;squeeze(text).then(z=>{if(!gone&&game.run===run&&pages[i]===text)localStorage.setItem(PAGE+i,run+'|'+z)}).catch(()=>{})}
 async function readPage(i){if(pages[i])return pages[i];const run=game.run;try{const v=localStorage.getItem(PAGE+i),at=v?v.indexOf('|'):-1;if(at<0||v.slice(0,at)!==run)return null;const text=await unsqueeze(v.slice(at+1));return game.run===run?pages[i]??=text:null}catch(e){return null}}
 // Plays a page forward with the choices already made, the same way the live town does it, up to the moment `end`.
-function*walk(p,acts,end){const s=p.S,b=p.B;for(let n=0;s.t<end;){if(E.mins(s)===600&&E.day(s)%daysPer()===0){for(const x of acts)if(x.t===s.t)E.act(s,x.a);delete s.broke;mark(s);p.from=since(s,b)}
+function*walk(p,acts,end){const s=p.S,b=p.B;for(let n=0;s.t<end;){if(E.mins(s)===600&&E.day(s)%daysPer()===0){const before=E.copy(s);for(const x of acts)if(x.t===s.t)E.act(s,x.a);delete s.broke;mark(s);p.from=since(s,b,before,E.day(s)?p.from:null)}
   E.step(s);record(s,p.hist);E.step(b);s.ev.length=b.ev.length=0;if(E.mins(s)===1200){const t={trail:p.trail};keepTrail(t,s);p.trail=t.trail;if(E.dom(s)===27)p.line.push(lineOf(s,b))}if(++n%200===0)yield}}
 async function rewind(i){if(turning||!game.ch||i<0||i>game.meet)return;turning=true;stopAsking();document.body.inert=true;paused=true;skip=null;
   try{let p=null,j=i;for(;j>0&&!p;j--){const text=await readPage(j);if(text){p=openPage(text);break}}
@@ -473,7 +485,7 @@ async function rewind(i){if(turning||!game.ch||i<0||i>game.meet)return;turning=t
   finally{turning=false;document.body.inert=false}}
 const lineOf=(S,B)=>({s:E.season(S),a:season(S),b:season(B),prog:Object.fromEntries(Object.entries(S.prog).map(([k,c])=>[k,c.who])),ev:S.now.map(e=>e.k)});
 function setTown(s){S=s;clockNow=S.t;hv=hour=(S.t%1440)/60;leafKey='';for(const p of people){p.hidden=true;p.g.visible=false;p.board=null;p.crowd=null;p.kk=null;p.egg=null;p.hi=0;p.mode=p.trip=null}for(const k in HANG)HANG[k].on=null;paneT=0;for(const q of pots){q.s=-1;q.got=S.led.cash?.homes[q.h]||0;q.mail=0}for(const k in trade)trade[k].sold=0;for(const k in felt)delete felt[k];cashSeen=S.led.cash?.cost||0;S.ev.length=0;lastEv=S.t;jumped=true;setTimeout(()=>jumped=false,200)}
-function startChapter(id,seed){stopAsking();const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.run=newRun();game.last=null;game.result=null;game.said=[];dropPages(-1);game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});E.act(B,{tax:c.low});game.from=since(S,B);mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
+function startChapter(id,seed){stopAsking();const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.run=newRun();game.last=null;game.result=null;game.said=[];game.noted=[];dropPages(-1);game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});E.act(B,{tax:c.low});game.from=since(S,B);mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
 const mark=(s=S)=>{s.mark={};for(const k in s.led)s.mark[k]={homes:{...s.led[k].homes},missed:{...s.led[k].missed},cost:s.led[k].cost}};
 // Everyone comes to the square outside the town hall. How they stand depends on how they are doing compared with Bellwick.
 function gather(){let i=0;for(const p of people){const s=S.P[p.id];if(!s){p.crowd=null;continue}const row=i%4,col=Math.floor(i/4);p.crowd=[-31+(col-3)*2.15+(row%2)*1.05,-.6+row*1.35];const d=E.net(S,S.hh[s.hh])-(B.hh[s.hh]?E.net(B,B.hh[s.hh]):0);p.cheer=game.meet?d>250?1:d<-400?-1:0:0;p.hop=R(.1,.5);p.w=null;i++}focusTo=-31;followed=null;homes.open(null);setZoom(.06)}
@@ -491,7 +503,7 @@ function advance(){
 // Each press starts again from how the meeting opened and puts every choice of this meeting on top. So trying things out first leaves no trace, and a replay matches.
 function act(a){const same=x=>x.t===S.t&&('tax'in a&&'tax'in x.a||a.prog&&x.a.prog?.k===a.prog.k);game.acts=game.acts.filter(x=>!same(x));game.acts.push({t:S.t,a});
   const text=game.meet&&pages[game.meet],fresh=game.meet?text&&E.copy(JSON.parse(text).S):E.copy(game.snap);if(!fresh||fresh.t!==S.t)return E.act(S,a);fresh.mark=S.mark;S=fresh;for(const x of game.acts)if(x.t===S.t)E.act(S,x.a)}
-function go(){scatter();mark();game.from=since(S,B);game.phase='play';paused=false;save()}
+function go(){scatter();mark();const page=game.meet&&pages[game.meet],before=game.meet?page&&E.copy(JSON.parse(page).S):game.snap;game.from=since(S,B,before&&before.t===S.t?before:S,game.meet?game.from:null);game.noted=[];game.phase='play';paused=false;save()}
 // Jump to the next meeting without missing it: time runs fast while you watch the season pass.
 function skipAhead(){const end=(Math.floor((S.t-600*1)/1440/daysPer())+1)*daysPer()*1440+600,left=end-S.t;skip={rate:left/clamp(left/1440/28*4.2,3,13)};if(followed){followed=null}homes.open(null);ui.pick(null);setZoom(Math.max(zoomTo,.5));focusTo=0;paused=false}
 // The same chapter again with other choices for its main program. Everything else stays as the player chose it.
@@ -531,7 +543,7 @@ function tick(dt,run=true){
   // Far out, days pass too quickly to show, so the light settles on a long afternoon.
   const far=rateNow()>260||game.phase==='meeting'&&run,want=far?14+2*Math.sin(time*.12):hour;let diff=want-hv;if(!far&&diff<-12)diff+=24;hv=far||Math.abs(diff)>.6?(hv+clamp(diff,-dt*16,dt*16)+24)%24:want;
   if(!skip)for(const e of S.ev)if(e.t>lastEv&&e.who&&zoom<.35){const q=people.find(p=>p.id===e.who);if(e.kind==='wages'||e.kind==='shop'||e.kind==='council grant'){const pot=pots.find(b=>b.h===e.to);if(pot)bubble(q&&!q.hidden?q:pot.at,'+'+E.money(e.amt),true,'#2e7040');sound.play('coin',.5)}else if(q){bubble(q,'−'+E.money(e.amt),true,'#b03320');if(q===followed)sound.play('spend',.3)}}if(S.ev.length)lastEv=Math.max(lastEv,S.ev.at(-1).t);S.ev.length=0;
-  peek();homes.update(dt,()=>sound.play('flip',.2),night(hv));people.forEach(p=>p.update(dt,time));snores(dt,scene);tokens.update(dt,zoom,yaw,baseOf,clamp(1.15/cam.aspect,1,1.55));animals(dt,hour,time);skyUpdate(dt,hv,time);signals(dt);eventsUpdate(dt);places(dt);delights(dt);seasonUpdate();programsUpdate(dt);dropsUpdate(dt);updateNotes(dt);
+  peek();homes.update(dt,()=>sound.play('flip',.2),night(hv));people.forEach(p=>p.update(dt,time));snores(dt,scene);tokens.update(dt,zoom,yaw,baseOf,clamp(1.15/cam.aspect,1,1.55),inRoom,jumped||settings.still);animals(dt,hour,time);skyUpdate(dt,hv,time);signals(dt);eventsUpdate(dt);places(dt);delights(dt);seasonUpdate();programsUpdate(dt);dropsUpdate(dt);updateNotes(dt);
   for(const p of pops){const q=clamp((time-p.delay)/.7,0,1);p.m.rotation.x=q>=1?0:-Math.PI/2*(1-(1+2.2*Math.pow(q-1,3)+1.2*Math.pow(q-1,2)))} // buildings pop up
   if(signs[0].scale.x<1){const up=smooth(clamp((time-2.2)/.4,.001,1));signs.forEach(m=>m.scale.setScalar(up||.001))}
   const on=k=>!SHOPS[k].shut.includes(E.dow(S))&&hour>=SHOPS[k].open[0]-(k==='diner'?.4:0)&&hour<SHOPS[k].open[1]+.2;
@@ -550,7 +562,7 @@ async function start(){
   input();if(Q.has('ch')){startChapter(Q.get('ch'),+Q.get('seed')||0);for(const x of(Q.get('do')||'').split(',').filter(Boolean)){const[k,w,z]=x.split(':');act(k==='tax'?{tax:+w}:{prog:{k,who:w,size:+z||2}})}
     if(Q.has('day')){if(Q.get('ch')==='years')game.picks=PICK.ids.slice(0,3);go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
   setZoom(zoomTo);if(Q.has('x'))focusTo=focus=+Q.get('x');ui.phase(true);
-  window.town={PANE,HANG,zs,surprise,rare:()=>rareT=0,sees:x=>{focusTo=focus=x},count,people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,rewind,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},get zoom(){return zoom},act,px};
+  window.town={PANE,HANG,zs,surprise,rare:()=>rareT=0,sees:x=>{focusTo=focus=x},count,people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,rewind,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},sync:()=>clockNow=S.t,get zoom(){return zoom},act,px};
   let last=performance.now(),uiT=1,slow=0;renderer.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;camera(dt);tick(dt,!paused);light(hv);
     if((uiT+=dt)>.25){uiT=0;ui.refresh(clockNow);playing();sound.mood({night:night(hv),season:seasonOf(S),zoom:clamp(zoom,0,1),snow:cold,trouble:S.now.some(e=>EVENTS[e.k].bad&&e.to-E.day(S)>0)?1:0})}tag();renderer.render(scene,cam)});
   addEventListener('pagehide',save);document.body.classList.add('ready');

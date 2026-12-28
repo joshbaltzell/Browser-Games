@@ -141,7 +141,7 @@ function quick(id){
   const say=(ok,t)=>{if(!ok&&!seen.has(t)){seen.add(t);bad.push(t)}},do_=a=>{acts.push({t:S.t,a});E.act(S,a)};
   const sound=(X,at)=>{const g=count(X);say(Object.keys(MEASURES).every(k=>k in g),'a measure is missing');for(const k in g){if(!g[k])continue;
       for(const[w,q]of[['now',g[k]],['all',g[k].all]]){say(Number.isInteger(q.n)&&q.n>=0,`${k} ${w} is ${q.n} ${at}`);say(q.of===null||Number.isInteger(q.of)&&q.of>0&&q.n<=q.of,`${k} ${w} is ${q.n} of ${q.of} ${at}`);say(typeof q.unit==='string'&&Math.abs(q.good)===1,`${k} ${w} has no unit or direction`)}}};
-  const pure=at=>{const was=JSON.stringify(S);sound(S,at);for(const k in PROGRAMS){const q=E.reach(S,k);say(q.homes>=0&&q.missed>=0&&(q.homes?q.why===null:typeof q.why==='string'),`reach ${k} is ${JSON.stringify(q)}`)}say(JSON.stringify(S)===was,'counting changed the town '+at)};
+  const pure=at=>{const was=JSON.stringify(S);sound(S,at);for(const k in PROGRAMS){const q=E.reach(S,k);for(const who in PROGRAMS[k].who){const w=E.wouldReach(S,k,who);say(w.of===Object.keys(S.hh).length&&w.homes.every(h=>S.hh[h])&&w.people.every(p=>S.P[p]&&w.homes.includes(S.P[p].hh)),`wouldReach ${k} ${who} is ${JSON.stringify(w)}`)}say(q.homes>=0&&q.missed>=0&&(q.homes?q.why===null:typeof q.why==='string'),`reach ${k} is ${JSON.stringify(q)}`)}say(JSON.stringify(S)===was,'counting changed the town '+at)};
   // What really left people's pay: wages that came off what was owed, less what reached the home (so the two together fall by the tax). Shops' tax is in their own books.
   const wages=()=>S.people.reduce((a,p)=>a+Object.values(p.wage).reduce((x,y)=>x+y,0),0)+Object.values(S.hh).reduce((a,h)=>a+(h.earned.wages||0),0),books=()=>Object.values(S.shops).reduce((a,b)=>a+(b.out.tax||0),0),paid=()=>Object.values(E.records(S).all.tax).reduce((a,b)=>a+b,0);
   const steps=[()=>{if(c.key)do_({prog:{k:c.key,who:'need',size:2}})},()=>do_({tax:15,shape:'step'}),()=>{do_({tax:5});do_({prog:{k:'food',who:'all',size:2}})}];pure('on day one');
@@ -154,6 +154,12 @@ function quick(id){
   say(paid()===tax,'tax over the chapter does not add up');say(E.total(S)===S.total,'money does not balance');
   const a=measure(S),{line,...b}=finish(replay(JSON.parse(JSON.stringify(snap)),acts,end));say(JSON.stringify(a.goals)===JSON.stringify(b.goals),'a replay counts differently from live play');say(line.length===n&&line.every(l=>Object.values(l.goals).every(Number.isFinite)),'the season line is wrong');
   for(let k=0;k<20*288;k++)E.step(O);const late=JSON.parse(JSON.stringify(O));delete late.rec;const Q=E.copy(late);sound(Q,'in an old save');for(let k=0;k<16*288;k++){E.step(Q);if(k%100===0)sound(Q,'after loading an old save')}
+  // The price on the program screen, next to what the program really costs in its first two seasons. Programs in WAITS spend only when trouble comes, or when somebody new wants a class, so nobody can know their price today. Those only have to stay at zero or more.
+  const WAITS=['cash','jobs','rent','train'];
+  for(const k of c.tools==='all'?Object.keys(PROGRAMS):Object.keys(c.tools).filter(k=>PROGRAMS[k]))for(const who of c.only?.who||Object.keys(PROGRAMS[k].who))for(const size of NOSIZE[k]?.includes(who)?[undefined]:c.only?.size||[1,2]){
+    const T=begin(E,c,c.seed||22);while(T.t<NOW)E.step(T);for(const q of Object.keys(T.prog))E.act(T,{prog:{k:q,who:null}});T.led={};T.acct.town+=500000;T.acct.outside-=500000;E.act(T,{prog:{k,who,size}});
+    const says=E.quote(T,k,who,size),at=`${k} ${who} ${size||''}`;say(says>=0,`${at} is quoted below zero: ${says}`);if(k==='build'||WAITS.includes(k))continue;
+    while(T.t<2*E.MONTH*E.DAY-5)E.step(T);const real=(T.led[k]?.cost||0)/2;say(Math.abs(says-real)<=Math.max(real*.25,600),`${at} is quoted at ${says} but costs ${real} a season`)}
   return bad}
 
 if(isMainThread){const[mode,a,b]=process.argv.slice(2);

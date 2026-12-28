@@ -5,6 +5,7 @@ import {count} from './goals.mjs';
 import {GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,SHAPE,JOKES,INTRO,PICK} from './goaltext.mjs';
 import {PROGRAMS,TAXES,NOSIZE} from './programs.mjs';
 import {SEASONS} from './chapters.mjs';
+import {makeSince} from './since.js';
 const m=E.money, about=c=>m(Math.round(c/100)*100), pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`, sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 const shapeOf=S=>S.shape==='step'?'step':'flat', sized=(k,w)=>!NOSIZE[k]?.includes(w);
 const START=p=>p.well>.72?'is flying':p.well>.6?'is off to a strong start':p.well>.48?'is off to a shaky start':'is off to a rough start';
@@ -29,6 +30,7 @@ const COUNTED={
  taxowed:'Pay that council staff have earned and not been given. It happens when the tin is empty. For the whole chapter, we count the most that was ever owed.',
  care:'Older people who had someone there each time they needed a hand this season. For the whole chapter, we count the days with nobody.'
 };
+const YEARS='Make Alderbank a good place for Kit to grow up in.';
 // Short names for the routes, so five of them fit side by side on a phone.
 const ROUTE={care:['Every child','Lower-paid families','Only while at work'],cash:['Every home','Homes short of money','Workers, 8 weeks'],jobs:['Every week','Quiet weeks','Quiet, for 12 weeks'],train:['Any adult','Low paid or no work','Out of work only'],rent:['Cap every rent','Pay part of it','Only when late'],center:['All families','Lower-paid families','Sent by school'],elder:['All over 75','Short of money','Cannot manage']};
 const WITHOUT={care:'No childcare room',cash:'No help with bills',jobs:'No staff money',train:'No classes',rent:'No rent help',center:'No family center',elder:'No help at home'};
@@ -42,8 +44,8 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const goals=()=>game.ch.id==='years'?picked().slice(0,3).map(g=>[g,PICK.measure[g]]):text().goals.map(g=>[g,text().measure[g]]).map(([g,k])=>[g,k==='kidsgap'&&!count(G.S).kidsgap?'kidscare':k]);
   const sentence=g=>text().say[g]||GOALS[g].sentence;
   let from=null,first=null;const atStart=()=>{if(from!==game.snap){from=game.snap;first=count(E.copy(from))}return first};
-  const chip=g=>add(el('span','goal'),el('i','',GOALS[g].icon),' '+GOALS[g].name);
-  const chips=l=>add(el('div','goals'),...l.map(chip));
+  const chip=(g,small)=>{const c=add(el('span','goal'),el('i','',GOALS[g].icon));if(small===true){c.setAttribute('role','img');c.setAttribute('aria-label',GOALS[g].name);c.title=GOALS[g].name}else c.append(' '+GOALS[g].name);return c};
+  const chips=l=>add(el('div','goals'),...l.map(g=>chip(g)));
 
   // ---------- numbers ----------
   const value=g=>g.unit==='$'?about(g.n):g.of===null?String(g.n):`${g.n} of ${g.of}`;
@@ -51,19 +53,21 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const totalText=(k,g)=>g.unit==='$'?m(g.n):k==='worklive'?total(k,g)+'%':k==='kidsstart'?g.n+' of 100':String(g.n);
   // What to compare with today: [number, what it is], or null when there is nothing fair to compare with yet.
   function before(k){const S=G.S,line=game.line,R=E.records(S),start=atStart()[k]?.n,fresh=start===undefined||k==='kidscare'?null:[start,'at the start'];
-    if(!FLOW.includes(k)){const b=line.at(-1)?.a.goals?.[k];return b===undefined?fresh:[b,'last season']}
+    if(!FLOW.includes(k)){const c=game.from?.was?.[k],b=line.at(-1)?.a.goals?.[k];return c!==undefined&&game.phase!=='intro'?[c,'when you last chose']:b===undefined?fresh:[b,'last season']}
     if(!R.now.weeks){const b=R.last&&line.at(-2)?.a.goals?.[k];return typeof b==='number'?[b,'the season before']:fresh}
     const d=Math.max(7,E.dom(S)-(E.mins(S)<1200?1:0)),b=game.trail?.prev?.[k]?.[d];return typeof b==='number'?[b,'this time last season']:line.length?null:fresh}
   function change(k,g){const b=before(k);if(!b)return{d:0,none:1,cls:'flat',say:'Nothing to compare it with yet'};
     const d=g.n-b[0],small=g.unit==='$'?Math.max(50,b[0]*.03):k==='kidscare'?1.5:.5;if(Math.abs(d)<=small)return{d:0,cls:'flat',say:`About the same as ${b[1]}`};
     return{d,cls:PLAIN.includes(k)?'flat':d*g.good>0?'up':'down',say:`${g.unit==='$'?m(Math.abs(d)):Math.abs(d)} ${d>0?'more':g.unit==='$'?'less':'fewer'} than ${b[1]}`}}
   const arrow=c=>{const a=el('em',c.cls,c.none?'':c.d>0?'▲':c.d<0?'▼':'▸');a.setAttribute('aria-hidden','true');return a};
+  // A count with what it was before it: "2 → 3 of 5". The same number twice is written once.
+  const num=(g,n)=>g.unit==='$'?about(n):String(n),moved=(g,b)=>typeof b!=='number'||num(g,b)===num(g,g.n)?value(g):`${num(g,b)} → ${value(g)}`;
   const shown=(S,list=goals())=>{const c=count(S);return list.filter(([,k])=>c[k]).map(([g,k])=>[g,k,c[k]])};
 
   // ---------- the top of the screen, and the card behind each count ----------
   const meterKey=()=>shown(G.S).map(([g,k,c])=>k+value(c)+change(k,c).say).join('|');
-  const meters=open=>shown(G.S).map(([g,k,c])=>{const w=change(k,c),x=add(el('button','meter'),add(el('span','num'),el('i','',GOALS[g].icon),el('b','',value(c)),arrow(w)),el('span','lab',MEASURE[k].short));
-    x.dataset.goal=g;x.title=GOALS[g].name;x.setAttribute('aria-label',`${GOALS[g].name}. ${MEASURE[k].short}: ${value(c)}. ${w.say}.`);x.onclick=()=>open(g);return x});
+  const meters=open=>shown(G.S).map(([g,k,c])=>{const w=change(k,c),b=w.none?null:before(k)[0],x=add(el('button','meter'),add(el('span','num'),el('i','',GOALS[g].icon),add(el('b','',c.of===null?moved(c,b):moved({...c,of:null},b)),c.of===null?null:el('span','of',` of ${c.of}`)),arrow(w)),el('span','lab',MEASURE[k].short));
+    x.dataset.goal=g;if(w.d)x.classList.add('moved');x.title=GOALS[g].name;x.setAttribute('aria-label',`${GOALS[g].name}. ${MEASURE[k].short}: ${value(c)}. ${w.say}.`);x.onclick=()=>open(g);return x});
   function card(g,town){const f=document.createDocumentFragment(),x=shown(G.S).find(l=>l[0]===g);add(f,el('h2','',`${GOALS[g].icon} ${GOALS[g].name}`),el('p','line',sentence(g)));
     if(x){const[,k,c]=x,b=count(G.B)[k],w=change(k,c);f.append(section('Right now',row(MEASURE[k].short,value(c)),add(el('p','trend'),arrow(w),' '+w.say+'.')),section('The chapter so far',row(MEASURE[k].long,totalText(k,c.all)),b?row('In Bellwick, with no programs',totalText(k,b.all)):null),section('What is counted',el('p','',COUNTED[k])))}
     f.append(btn('more','See the whole town',town));return f}
@@ -82,18 +86,25 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
    taxowed:(S,c)=>`An average home pays about ${about(count(S).tax.n)} in tax each season. ${c.n?`Council staff are owed ${m(c.n)}.`:'Council staff are paid on time.'}`,
    care:(S,c)=>`${pl(c.of,'older person needs','older people need')} a hand. ${c.n===c.of?'Friends are managing so far.':`${c.of-c.n} went without this season.`}`};
   const wisher=()=>text().wish.who;
-  function wish(){const S=G.S,years=game.ch.id==='years',list=years?['kids','work','tax'].map(g=>[g,PICK.measure[g]]):goals(),d=el('div','now');
+  // How long the chapter is and when the town meets, worked out from the chapter itself.
+  const meets=()=>game.ch.seasons/game.ch.every,seasonAt=i=>SEASONS[(G.S.first+i)%4].toLowerCase();
+  const span=()=>{const n=game.ch.seasons,y=n/4;return n<5?`${pl(n,'season')}: ${names(Array.from({length:n},(_,i)=>seasonAt(i)))}.`:n%4?`${n} seasons, from ${seasonAt(0)} to ${seasonAt(n-1)}${y<2?' of the next year':` of year ${Math.ceil(y)}`}.`:`${y} years.`};
+  const plan=()=>{const n=meets(),e=game.ch.every;return`You decide now${n===1?'':n===2?`, and once more in ${seasonAt(e)}`:n===3?`, and again in ${seasonAt(e)} and in ${seasonAt(2*e)}`:`, and ${n-1} more times, ${e===1?'once a season':e===2?'twice a year':'once a year'}`}. Then you see how it turned out.`};
+  function mission(){const years=game.ch.id==='years',l=goals().map(g=>g[0]),f=el('section','mission');
+    return add(f,el('h3','','Your mission'),years?el('p','',YEARS):add(el('p',''),el('b','',`${GOALS[l[0]].icon} ${GOALS[l[0]].name}. `),sentence(l[0])),years?chips(PICK.ids):l[1]?add(el('p',''),'And: ',chip(l[1])):null,add(el('p','plan'),el('b','',span()),' '+plan()))}
+  function wish(){const S=G.S,years=game.ch.id==='years',list=(years?['kids']:goals().slice(0,1).map(g=>g[0])).map(g=>[g,years?PICK.measure[g]:goals()[0][1]]),d=el('div','now');
     for(const[g,k,c]of shown(S,list))d.append(add(el('p','fact'),el('i','',GOALS[g].icon),el('span','',NOW[k](S,c))));
     return[add(el('div','who big'),pic(wisher()),add(el('div'),el('h1','',game.ch.title),el('p','lead',name(wisher())))),el('p','story wish',`“${text().wish.text}”`),
-      section('What everyone wants',chips(years?PICK.ids:goals().map(g=>g[0]))),add(section('Right now',d),el('p','quiet',INTRO[game.ch.id]||game.ch.intro.at(-1)))]}
+      mission(),add(section('Right now',d),el('p','quiet',INTRO[game.ch.id]||game.ch.intro.at(-1)))]}
   function pair(){const P=text().pair,g=text().goals[0],d=el('div','pair');for(const v of P)d.append(add(el('div','voice'),pic(v.who),add(el('span'),el('b','',name(v.who)),el('span','',`“${v.text}”`))));
     return section('Two neighbors, one wish',el('p','quiet',g?`Both want this: ${GOALS[g].icon} ${GOALS[g].name}. They disagree about how to get there.`:'Both want a good life for Kit. They disagree about how to get there.'),d)}
 
   // ---------- the meeting ----------
-  let told=false;const meeting=()=>{told=game.meet>0};
+  let told=false,named=new Set();const meeting=()=>{told=game.meet>0;named=new Set()};
+  // A goal is named the first time it comes up on the page. After that its picture is enough, so there is room to say who a choice reaches.
   // The line under a choice. The first one on the first day also says what "meant to" means.
   // Every choice names at most three goals, this chapter's first, so no choice looks better just by having a longer list.
-  function helps(all){const mine=goals().map(x=>x[0]),list=[...mine.filter(g=>all.includes(g)),...all.filter(g=>!mine.includes(g))].slice(0,3);const h=add(el('span','helps'),el('span','','Meant to help'),...list.map(chip));if(!told){told=true;h.append(el('span','hint','This is what people hope it will do. The ending shows what really happened.'))}return h}
+  function helps(all,brief){const mine=goals().map(x=>x[0]),list=[...mine.filter(g=>all.includes(g)),...all.filter(g=>!mine.includes(g))].slice(0,3);const h=add(el('span','helps'),el('span','','Meant to help'),...list.map(g=>{const c=chip(g,!!brief&&named.has(g));if(brief)named.add(g);return c}));if(!told){told=true;h.append(el('span','hint','This is what people hope it will do. The ending shows what really happened.'))}return h}
   const perHome=c=>{const n=c/Object.keys(G.S.hh).length;return n<100?'under $1 a home':`about ${about(n)} a home`};
   // What the tin looks like between now and the next grant.
   const tin=(tax=G.S.tax,shape=shapeOf(G.S))=>{const S=G.S,b=E.budget(S,S.prog,tax,shape);return{...b,rate:tax,shape,low:b.low??Math.min(b.has,b.end),late:(b.late||[]).filter(id=>S.P[id])}};
@@ -104,8 +115,23 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const dryLine=(b,end)=>{const w=dryIn(b);return`The tin runs dry ${w<2?'within a week':`about ${w} weeks from now`}. ${lateLine(b)}${end>0?`${b.late.length?' ':''}Tax and the next grant fill it again.`:''}`};
   // The same news in a few words, for the narrow box on a phone. The tax panel has the whole of it.
   const dryShort=b=>{const w=dryIn(b);return b.late.length?`It runs dry. Paid late: ${b.late.map(id=>G.S.P[id].name).join(', ')}.`:`It runs dry ${w<2?'within a week':`in about ${w} weeks`}.`};
-  const price=(c,free)=>c<50?[free?'$0 a season':'$0 for now','']:[`about ${about(c)} a season`,perHome(c)];
-  function choice(label,sub,on,fn,cost,list){const b=btn('opt',null,fn),c=add(el('em'),el('span','',cost[0]));if(cost[1])c.append(el('span','small',cost[1]));b.setAttribute('aria-pressed',String(on));if(sub)b.append(add(el('span','olabel'),el('b','',label),c),el('span','sub2',sub));else b.append(add(el('span','olabel'),el('b','',label),c));b.append(helps(list));return b}
+  const price=(c,free,reach)=>c<50?[free?'$0 a season':'$0 for now','']:[`about ${about(c)} a season`,reach?'':perHome(c)];
+  // Who a design would reach if it began today, from the town itself. null if the town cannot say.
+  const wouldReach=(k,who,S=G.S)=>{const r=E.wouldReach?.(S,k,who);return r&&Array.isArray(r.homes)?r:null};
+  const faces={},face=id=>{const p=G.S.P[id],key=id+(p?.age??''),i=el('img','face');i.src=faces[key]??=G.face(id).toDataURL();i.alt='';return i};
+  const FEW='Not many homes. Is that fair? People here disagree.';
+  // The same line under every choice: small faces, how many homes, and what that comes to. none: the homes that get by alone without a program.
+  // Who a choice reaches can change with the tax, because the tax changes what homes have left. So the words for every other rate are laid out in the same spot, unseen, and nothing below moves when a rate is tapped.
+  let room=null;
+  function others(k,who,size){if(game.ch.tools!=='all'&&!game.ch.tools.tax)return[];const S=G.S,key=S.t+JSON.stringify(S.prog);if(room?.key!==key)room={key,l:{}};
+    return room.l[k+who+size]??=Object.keys(SHAPE).flatMap(shape=>TAXES.map(tax=>{const T=Object.assign(Object.create(S),{tax,shape});return[wouldReach(k,aim(k,who),T),who?Math.max(0,E.quote(T,k,who,size)):0]}))}
+  const aim=(k,who)=>who||(game.ch.only?.who||Object.keys(PROGRAMS[k].who))[0];
+  function reaches(k,who,cost,few,size){const r=wouldReach(k,aim(k,who));if(!r)return null;const S=G.S,d=el('span','reach'),who2=l=>l.length<4?names(l.map(name)):`${l.slice(0,2).map(name).join(', ')} and ${l.length-2} more`,seen=new Set();
+    const line=(r,cost,i)=>{const n=r.homes.length,real=i==='now',one=r.homes.map(h=>(r.people||[]).find(id=>S.P[id]?.hh===h)||S.people.find(p=>p.hh===h)?.id).filter(Boolean),show=one.slice(0,5),f=el('span','faces'),t=!who?n?`${who2(r.homes)} would not have it.`:'No one would get it.':n?`Helps about ${n} of ${r.of} homes.`:'It would reach nobody today.',each=who&&n&&cost>=50?` About ${m(Math.max(100,Math.round(cost/n/100)*100))} for each home it helps, ${perHome(cost).replace(/ a home$/,'').replace(/^about /,'')} from every home.`:'',told=few?.(who&&n>0&&n<4,i),key=[t,each,!!told,n].join();
+      if(!real&&seen.has(key))return;seen.add(key);for(const id of show)f.append(real?face(id):el('i','gf'));if(n>show.length)f.append(el('span','',`+${n-show.length}`));
+      const x=add(el('span',real?'':'ghost'),n?f:null,add(el('span','says'),el('b','',t),each,told?el('span',real?'few':'gfew',FEW):null));if(!real)x.setAttribute('aria-hidden','true');d.append(x)};
+    line(r,cost,'now');others(k,who,size).forEach(([r,c],i)=>r&&line(r,c,i));d.dataset.k=k;d.dataset.who=who||'none';d.dataset.homes=r.homes.join();return d}
+  function choice(label,sub,on,fn,cost,list,reach){const b=btn('opt',null,fn),c=add(el('em'),el('span','',cost[0]));if(cost[1])c.append(el('span','small',cost[1]));b.setAttribute('aria-pressed',String(on));if(sub)b.append(add(el('span','olabel'),el('b','',label),c),el('span','sub2',sub));else b.append(add(el('span','olabel'),el('b','',label),c));if(reach)b.append(reach);b.append(helps(list,true));return b}
   const helpsOf=(k,who)=>HELPS[k]?.[who||'none']||[];
   // Two ways to share the tax, seven rates side by side, and one panel for the pair that is chosen. Every pair's panel is laid out in the same spot, so its height never changes.
   function taxes(set){const S=G.S,now=+S.tax,shape=shapeOf(S),o=el('div','rates'),d=el('div','ratebox'),two=el('div','shapes');two.setAttribute('role','group');two.setAttribute('aria-label','How the tax is shared');for(const s in SHAPE){const b=btn('shape',SHAPE[s].name,()=>set({tax:now,shape:s}));b.dataset.shape=s;b.setAttribute('aria-pressed',String(s===shape));two.append(b)}o.setAttribute('role','group');o.setAttribute('aria-label','Tax on wages and shop profits');let any=0;
@@ -163,7 +189,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const rank=x=>({all:3,need:2,strict:1,rota:1,allow:1}[x.v]||0)*(x.size||1);
   function tried(){const S=G.S,d=el('div'),tax=steps('tax');
     for(const k of Object.keys(PROGRAMS)){const s=steps(k);if(!s.was?.v&&!s.l.some(x=>x.v))continue;const r=E.reach(S,k),P=PROGRAMS[k],on=s.l.at(-1).v;
-      add(d,row(`${P.icon} ${P.name}`,m(cost(S,k))),el('p','quiet path',s.text+(on&&!S.prog[k]?' It stopped when the tin ran out.':'')),el('p','quiet',r.homes?`It reached ${pl(r.homes,'home')}${r.missed?`, and ${r.missed} missed out because of the form`:''}.${r.small?' '+r.small:''}`:`It reached nobody. ${r.why||''}`));if(k==='build'&&E.loan(S))d.append(row('Still owed on the new homes',m(E.loan(S).left)))}
+      add(d,row(`${P.icon} ${P.name}`,m(cost(S,k))),el('p','quiet path',s.text+(on&&!S.prog[k]?' It stopped when the tin ran out.':'')),el('p','quiet',r.homes?`It reached ${r.homes} of ${Object.keys(S.hh).length} homes${r.missed?`, and ${r.missed} missed out because of the form`:''}.${r.small?' '+r.small:r.homes<4?' '+FEW:''}`:`It reached nobody. ${r.why||''}`));if(k==='build'&&E.loan(S))d.append(row('Still owed on the new homes',m(E.loan(S).left)))}
     const taxed=tax.l.length>1||tax.was;if(taxed||d.children.length||game.acts.some(x=>'tax'in x.a))add(d,row('💰 Tax',+S.tax+'%'+(shapeOf(S)==='step'?`, ${SHAPE.step.short}`:'')),taxed?el('p','quiet path',tax.text):null);
     if(!d.children.length)d.append(el('p','','You left it alone, and let people find their own way.'));return d}
   function paid(){const S=G.S,B=G.B,c=count(S).tax.all.n,b=count(B).tax.all.n,ks=new Set([...Object.keys(S.led),...Object.keys(game.snap.led)]),spent=[...ks].reduce((n,k)=>n+cost(S,k),0),h=Math.round(S.sum.care/60),hb=Math.round(B.sum.care/60),D=(id)=>S.hh[id]&&B.hh[id]?E.net(S,S.hh[id])-E.net(B,B.hh[id]):0,own=[...new Set(S.people.filter(p=>p.owns).map(p=>p.hh))].reduce((n,id)=>n+D(id),0),alma=D('alma'),late=sum(E.records(S).owed),kept=B.acct.town-game.snap.acct.town,extra=Math.min(S.acct.town-B.acct.town,(c-b)*Object.keys(S.hh).length);
@@ -194,7 +220,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
     if(game.ch.id==='rent')l.push(['Alma’s money',r=>r.homes.alma,x=>m(x),1],['Repairs put off',r=>r.wear,x=>x>.4?'Many':x>.1?'Some':'None',-1]);l.push(['It cost the council',r=>r.spend-before,x=>m(x),-1]);return grid(l)}
   function account(){const years=game.ch.id==='years',list=years&&!goals().length?PICK.ids.slice(0,3).map(g=>[g,PICK.measure[g]]):goals(),rest=years?PICK.ids.filter(g=>!list.some(x=>x[0]===g)).map(g=>[g,PICK.measure[g]]):[];
     const bell=el('p','quiet','Bellwick is the town across the river. Same luck, no programs.');
-    return[add(el('div','wanted'),el('span','',years?'The three you picked:':'What we wanted:'),...list.map(x=>chip(x[0]))),section('What you decided',tried()),section('Who paid',paid()),again(),section(years?'Did it work? Your three goals':'Did it work?',el('p','quiet','Here is what changed. You be the judge.'),bell,...list.map(x=>outcome(...x))),rest.length?section('And the rest of what everyone wants',...rest.map(x=>outcome(...x))):null]}
+    return[sinceUI.fromStart(),section('What you decided',tried()),section('Who paid',paid()),again(),section(years?'Did it work? Your three goals':'Did it work?',el('p','quiet','Here is what changed. You be the judge.'),bell,...list.map(x=>outcome(...x))),rest.length?section('And the rest of what everyone wants',...rest.map(x=>outcome(...x))):null]}
   // Does something in a person's diary bear on this chapter's goals? Gives the goal it belongs to.
   const bears=t=>goals().find(([,k])=>BEARS[k]?.test(t))?.[0];
   // Good days leave no line in a diary, so these three are read from the town itself: a supper eaten, a child in the childcare room, a council payday. [who, goal, text, kind]
@@ -231,6 +257,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   // Us and Bellwick at a meeting, one row a goal.
   function versus(){const a=count(G.S),b=count(G.B),t=el('table');t.append(add(el('tr'),el('th','','So far'),el('th','','Us'),el('th','','Bellwick')));const line=(k,l)=>{if(!a[k]||!b[k])return;const x=total(k,a[k].all),y=total(k,b[k].all),v=verdict(k,x-y,a[k].all.good,Math.abs(x-y)<=Math.max(x,y)*.05)[0],r=add(el('tr'),el('th','',l+MEASURE[k].long),el('td',{up:'ok',down:'bad'}[v]||'',totalText(k,a[k].all)),el('td','',totalText(k,b[k].all)));r.dataset.measure=k;t.append(r)};
     for(const[g,k]of goals())line(k,GOALS[g].icon+' ');if(!goals().some(x=>x[1]==='tax'))line('tax','');t.append(add(el('tr'),el('th','','In the council tin'),el('td','',m(G.S.acct.town)),el('td','',m(G.B.acct.town))));return t}
-  return{goals,picked,wisher,wish,pair,meters,meterKey,card,meeting,choice,price,helpsOf,taxes,owed,pick,account,routes,grid,versus,tin,dryLine,dryShort,children,helped,result,back,switched,bears,calm,odd,lastWho}}
+  const sinceUI=makeSince(G,{el,add,row,section,name,low,goals,path,wisher,names,value:moved});
+  return{since:sinceUI.since,rows:sinceUI.rows,firsts:sinceUI.firsts,meets,reaches,goals,picked,wisher,wish,pair,meters,meterKey,card,meeting,choice,price,helpsOf,taxes,owed,pick,account,routes,grid,versus,tin,dryLine,dryShort,children,helped,result,back,switched,bears,calm,odd,lastWho}}
 // Once an evening: how the counts that add up through a season stood that day, so tomorrow's can be compared with last season's.
 export function keepTrail(game,S){const t=game.trail??={prev:null,cur:{}},d=E.dom(S),c=count(S);if(d===0){t.prev=t.cur;t.cur={}}for(const k of FLOW)(t.cur[k]??=[])[d]=c[k]?c[k].n:null}
