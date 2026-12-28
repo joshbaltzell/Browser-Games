@@ -1,0 +1,4785 @@
+/* ===== HUD ===== */
+
+/* HUD — Peachtree-style desktop app chrome */
+.hud-hud {
+  background: var(--bg-primary);
+  border-bottom: 2px groove var(--bg-secondary);
+}
+
+/* ── Menu Bar ── */
+.hud-menuBar {
+  background: var(--bg-primary);
+  padding: 2px 6px;
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border-mid);
+  font-size: var(--font-size-sm);
+}
+
+.hud-menuItem {
+  padding: 2px 10px;
+  cursor: default;
+  user-select: none;
+}
+
+.hud-menuItem:hover,
+.hud-menuItemActive {
+  background: var(--bg-titlebar);
+  color: var(--text-titlebar);
+}
+
+.hud-menuItemWrapper {
+  position: relative;
+}
+
+/* ── Dropdown Menu ── */
+.hud-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 900;
+  background: #ffffff;
+  border: 2px outset var(--bg-secondary);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+  min-width: 220px;
+  padding: 2px 0;
+}
+
+.hud-dropdownItem {
+  display: block;
+  width: 100%;
+  padding: 3px 20px;
+  font-size: var(--font-size-xs);
+  text-align: left;
+  background: none;
+  border: none;
+  box-shadow: none;
+  cursor: default;
+  user-select: none;
+  white-space: nowrap;
+  font-weight: normal;
+  color: var(--text-primary);
+}
+
+.hud-dropdownItem:hover {
+  background: var(--bg-titlebar);
+  color: var(--text-titlebar);
+  box-shadow: none;
+}
+
+.hud-dropdownItem:active {
+  box-shadow: none;
+}
+
+.hud-dropdownItemBold {
+  font-weight: bold;
+}
+
+/* Grayed, non-clickable items (Win 3.1 disabled look) */
+.hud-dropdownItemDisabled {
+  color: var(--border-mid);
+  text-shadow: 1px 1px 0 var(--border-light);
+  cursor: default;
+}
+
+.hud-dropdownItemDisabled:hover {
+  background: transparent;
+  color: var(--border-mid);
+}
+
+.hud-dropdownSeparator {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--border-mid);
+  border: none;
+}
+
+/* ── Joke Error Dialog ── */
+.hud-dialogOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.hud-dialogWindow {
+  background: var(--bg-primary);
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+  padding: 3px;
+  min-width: 340px;
+  max-width: 420px;
+}
+
+.hud-dialogTitlebar {
+  background: var(--bg-titlebar);
+  color: var(--text-titlebar);
+  padding: 2px 6px;
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.hud-dialogBody {
+  padding: 16px 20px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.hud-dialogMessage {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.hud-dialogButtons {
+  padding: 0 20px 12px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hud-dialogOk {
+  min-width: 80px;
+  padding: 4px 16px;
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+}
+
+/* ── About Dialog ── */
+.hud-aboutBody {
+  padding: 16px 24px;
+  text-align: center;
+  font-size: var(--font-size-sm);
+  line-height: 1.8;
+}
+
+.hud-aboutTitle {
+  font-size: var(--font-size-base);
+  font-weight: bold;
+  margin-bottom: 2px;
+}
+
+.hud-aboutSubtitle {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.hud-aboutSerial {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* ── Business Toolbar ── */
+.hud-toolbar {
+  background: var(--bg-primary);
+  padding: 4px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: flex-end;
+  border-bottom: 2px groove var(--bg-secondary);
+}
+
+.hud-toolbarBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  padding: 4px 8px 3px;
+  font-size: var(--font-size-xs);
+  gap: 1px;
+  overflow: hidden;
+}
+
+.hud-toolbarIcon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.hud-toolbarLabel {
+  font-size: 10px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.hud-toolbarBtnActive {
+  background: white !important;
+  box-shadow:
+    inset -1px -1px 0 var(--border-light),
+    inset 1px 1px 0 var(--border-dark) !important;
+  font-weight: bold;
+}
+
+.hud-spacer {
+  flex: 1;
+}
+
+.hud-endTurnBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  padding: 3px 10px 2px;
+  background: #000080 !important;
+  color: white !important;
+  font-weight: bold;
+  font-size: var(--font-size-xs);
+  gap: 1px;
+}
+
+.hud-endTurnBtn:hover {
+  background: #0000aa !important;
+}
+
+/* ── Quick-Launch Bar ── */
+.hud-quickLaunch {
+  background: var(--bg-primary);
+  padding: 2px 6px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  border-bottom: 2px groove var(--bg-secondary);
+}
+
+.hud-quickLaunchBtn {
+  font-size: var(--font-size-xs);
+  padding: 3px 8px;
+  font-weight: bold;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.hud-quickLaunchInfo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: var(--font-size-sm);
+  font-weight: bold;
+  padding-right: 4px;
+}
+
+.hud-quickLaunchYear {
+  color: var(--text-secondary);
+  font-weight: bold;
+}
+
+/* ── Goal Progress Bar ── */
+.hud-goalBar {
+  background: var(--bg-primary);
+  padding: 3px 10px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  border-bottom: 1px solid var(--border-mid);
+  font-size: var(--font-size-xs);
+}
+
+.hud-goalLabel {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.hud-goalTrack {
+  flex: 1;
+  height: 10px;
+  background: #ccc;
+  box-shadow:
+    inset 1px 1px 0 var(--border-mid),
+    inset -1px -1px 0 var(--border-light);
+  overflow: hidden;
+}
+
+.hud-goalFill {
+  height: 100%;
+  transition: width 0.3s;
+}
+
+.hud-goalValue {
+  white-space: nowrap;
+  font-weight: bold;
+}
+
+.hud-surges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.hud-surgeBadge {
+  background: #ffe066;
+  border: 1px solid #cc9900;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #664400;
+}
+
+/* ── Outage Banner (FB-02) ── */
+.hud-outageBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #8b0000; /* dark red */
+  color: #ffffff;
+  font-size: var(--font-size-sm);
+  font-weight: bold;
+  border-top: 2px inset #ff4444;
+  border-bottom: 2px outset #ff4444;
+  animation: outagePulse 1.2s ease-in-out infinite alternate;
+}
+
+.hud-outageIcon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.hud-outageText strong {
+  letter-spacing: 0.5px;
+}
+
+@keyframes outagePulse {
+  from {
+    background: #8b0000;
+  }
+  to {
+    background: #b22222;
+  }
+}
+
+/* ── Stat colors ── */
+.hud-statPositive {
+  color: var(--success);
+  font-weight: bold;
+}
+
+.hud-statNegative {
+  color: var(--danger);
+  font-weight: bold;
+}
+
+/* ── Button state modifiers ── */
+.hud-mailFlash {
+  animation: mailPulse 3s ease-in-out;
+  background: #ffff00 !important;
+  color: #000080 !important;
+}
+
+.hud-newsUnread {
+  background: #e8ffe8 !important;
+  color: #006600 !important;
+  font-weight: bold;
+}
+
+@keyframes mailPulse {
+  0% {
+    background: #ffff00;
+    color: #000080;
+  }
+  20% {
+    background: var(--btn-bg);
+    color: var(--text-primary);
+  }
+  40% {
+    background: #ffff00;
+    color: #000080;
+  }
+  60% {
+    background: var(--btn-bg);
+    color: var(--text-primary);
+  }
+  80% {
+    background: #ffff00;
+    color: #000080;
+  }
+  100% {
+    background: var(--btn-bg);
+    color: var(--text-primary);
+  }
+}
+
+/* ── Toasts ── */
+.hud-savedToast {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  z-index: 500;
+  background: #c0c0c0;
+  border: 2px outset #ffffff;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: bold;
+  pointer-events: none;
+  animation: savedFadeInOut 3s ease forwards;
+}
+
+@keyframes savedFadeInOut {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.hud-emailToast {
+  position: fixed;
+  top: 48px;
+  right: 16px;
+  z-index: 501;
+  background: #ffffe0;
+  border: 2px solid #cc9900;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+  max-width: 280px;
+  animation: toastSlideIn 0.2s ease;
+}
+
+.hud-emailToast:hover {
+  background: #ffffc0;
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ===== GameScreen ===== */
+
+/* GameScreen — Windows 3.1 desktop with Netscape game window */
+/* Exactly one window tall, so only the panel scrolls and the buttons stay put. */
+.screen-desktop {
+  height: 100vh;
+  min-height: 480px;
+  background: var(--bg-desktop);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen-gameWindow {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  /* Leave a gutter on the left for the absolutely-positioned desktop icon
+     column so icons can't overlap window chrome / buttons. Matches the
+     8px left offset + 64px icon width + 8px breathing room. */
+  margin-left: 80px;
+}
+
+.screen-desktop::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(
+    transparent,
+    transparent 1px,
+    rgba(0, 0, 0, 0.03) 1px,
+    rgba(0, 0, 0, 0.03) 2px
+  );
+}
+
+.screen-content {
+  flex: 1;
+  overflow-y: auto;
+  background: white;
+}
+
+.screen-desktopIcons {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  z-index: 1;
+}
+
+.screen-desktopIcon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  width: 64px;
+  box-shadow: none;
+}
+
+.screen-desktopIcon:hover {
+  background: rgba(0, 0, 128, 0.3);
+}
+
+.screen-desktopIcon:focus {
+  background: #000080;
+  outline: 1px dotted #fff;
+}
+
+.screen-desktopIcon:focus .screen-desktopIconLabel {
+  color: #fff;
+  background: #000080;
+}
+
+.screen-desktopIconImg {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.screen-desktopIconLabel {
+  font-size: 10px;
+  color: #fff;
+  text-align: center;
+  line-height: 1.2;
+  margin-top: 2px;
+  text-shadow: 1px 1px 0 #000;
+  word-wrap: break-word;
+  max-width: 60px;
+}
+
+/* V13-FB-03: one-shot hint tooltip beside the Bob icon the first time
+   it appears. Auto-dismissed by GameScreen after 2.5 seconds. */
+.screen-bobIconWrap {
+  position: relative;
+}
+
+.screen-bobHint {
+  position: absolute;
+  left: 70px;
+  top: 8px;
+  background: #ffffe0;
+  color: #000;
+  border: 1px solid #000;
+  padding: 4px 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 #000;
+  z-index: 2;
+  animation: bobHintFade 350ms ease-out;
+}
+
+@keyframes bobHintFade {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* V13-FB-01: pressed-in Start button when menu is open. */
+.screen-startBtnActive {
+  border-color: #000000 #ffffff #ffffff #000000 !important;
+}
+
+/* ===== panels ===== */
+
+/* src/components/panels/panels.module.css */
+.panel-panel {
+  background: var(--bg-content);
+  border: 2px inset var(--border-color);
+  padding: 16px;
+}
+
+.panel-panelTitle {
+  font-size: var(--font-size-lg);
+  font-weight: bold;
+  margin-bottom: 12px;
+  border-bottom: 2px inset #ccc;
+  padding-bottom: 8px;
+}
+
+.panel-section {
+  margin-bottom: 16px;
+}
+
+.panel-sectionTitle {
+  font-size: var(--font-size-base);
+  font-weight: bold;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.panel-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.panel-rowLabel {
+  flex: 1;
+}
+
+.panel-rowValue {
+  font-weight: bold;
+  margin-left: 12px;
+}
+
+.panel-emptyState {
+  color: #888;
+  font-style: italic;
+  padding: 12px 0;
+}
+
+.panel-flavorText {
+  font-size: var(--font-size-sm);
+  color: #888;
+  font-style: italic;
+  margin-top: 4px;
+}
+
+.panel-separator {
+  border: 1px inset #ccc;
+  margin: 12px 0;
+}
+
+.panel-success {
+  color: var(--success);
+}
+.panel-danger {
+  color: var(--danger);
+}
+.panel-warning {
+  color: var(--warning);
+}
+
+.panel-adPreviewWindow {
+  background: #f5f5f5;
+  border: 2px inset #999;
+  padding: 8px 10px;
+  margin-top: 6px;
+  margin-bottom: 4px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: pre;
+  overflow-x: auto;
+  color: #222;
+}
+
+.panel-historicalNote {
+  font-size: var(--font-size-sm);
+  color: #666;
+  font-style: italic;
+  margin-top: 4px;
+  margin-bottom: 0;
+  padding-left: 2px;
+  border-left: 2px solid #ccc;
+  padding-left: 6px;
+}
+
+.panel-guidanceRow {
+  font-size: var(--font-size-sm);
+  color: #000;
+  margin: 4px 0 2px 0;
+  padding: 4px 8px;
+  background: #fffbd6; /* Peachtree help-panel pale yellow */
+  border-left: 3px solid #808000;
+  cursor: help;
+}
+
+.panel-guidanceLabel {
+  font-weight: bold;
+  color: #404040;
+}
+
+.panel-limitExplainer {
+  font-size: var(--font-size-sm);
+  color: #606060;
+  font-style: italic;
+  margin: 0 0 8px 0;
+  padding-left: 2px;
+}
+
+.panel-launchBtnDisabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ===== FundingPanel ===== */
+
+/* src/components/panels/FundingPanel.module.css */
+
+.funding-valuationRow {
+  border-top: 2px solid #aaa;
+  margin-top: 4px;
+  padding-top: 6px;
+}
+
+.funding-bigNumber {
+  font-size: 1.2em;
+  color: var(--success);
+}
+
+/* Equity bar */
+.funding-equityBar {
+  display: flex;
+  height: 24px;
+  border: 2px inset #999;
+  overflow: hidden;
+  margin-bottom: 8px;
+  background: #ccc;
+}
+
+.funding-equitySlice {
+  height: 100%;
+  transition: width 0.4s ease;
+}
+
+.funding-equityLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.funding-legendItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+}
+
+.funding-legendDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid #666;
+}
+
+/* Funding round cards */
+.funding-roundCard {
+  border: 2px outset #ccc;
+  background: #f0f0f0;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.funding-roundCard.funding-roundAccepted {
+  border: 2px inset #999;
+  background: #e0e8e0;
+  opacity: 0.85;
+}
+
+.funding-roundHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 2px;
+}
+
+.funding-roundName {
+  font-weight: bold;
+  font-size: var(--font-size-base);
+}
+
+.funding-roundAmount {
+  font-weight: bold;
+  color: var(--success);
+  font-size: 1.1em;
+}
+
+.funding-roundMeta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.funding-vcName {
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-style: italic;
+}
+
+.funding-equityTag {
+  font-size: var(--font-size-sm);
+  color: var(--danger);
+  font-weight: bold;
+}
+
+.funding-roundDescription {
+  font-size: var(--font-size-sm);
+  color: #444;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+.funding-roundDetails {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.funding-requirement {
+  font-weight: bold;
+}
+
+.funding-reqMet {
+  color: var(--success);
+}
+
+.funding-reqUnmet {
+  color: #888;
+}
+
+.funding-growthExp {
+  color: #555;
+}
+
+.funding-acceptBtn {
+  width: 100%;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.funding-acceptBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.funding-acceptedBadge {
+  text-align: center;
+  color: var(--success);
+  font-weight: bold;
+  padding: 6px;
+  background: #d0e8d0;
+  border: 1px solid #4a4;
+}
+
+/* Historical context box */
+.funding-historyBox {
+  background: #fffbe6;
+  border: 2px inset #c8b400;
+  padding: 12px;
+}
+
+.funding-historyHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.funding-nextFactBtn {
+  font-size: var(--font-size-sm);
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.funding-factQuote {
+  margin: 0 0 8px 0;
+  padding: 8px 12px;
+  border-left: 4px solid #c8b400;
+  font-style: italic;
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  color: #333;
+  background: #fff8d6;
+}
+
+/* ===== StartMenu ===== */
+
+/* V13-FB-01 Start menu popover. Anchors above the Start button at the
+   bottom of the screen. Era-appropriate Win 95 chrome. */
+.start-menu {
+  position: fixed;
+  bottom: 28px;
+  left: 2px;
+  min-width: 200px;
+  background: #c0c0c0;
+  border: 2px solid;
+  border-color: #ffffff #000000 #000000 #ffffff;
+  box-shadow: 2px 2px 0 #404040;
+  display: flex;
+  z-index: 950;
+  font-size: 12px;
+}
+
+.start-spine {
+  width: 24px;
+  background: linear-gradient(180deg, #000080 0%, #1f1f7f 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px 0;
+}
+
+.start-spineText {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  color: #fff;
+  font-weight: bold;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+
+.start-spineText strong {
+  color: #ffffe0;
+}
+
+.start-body {
+  flex: 1;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+}
+
+.start-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.start-sectionLabel {
+  font-size: 10px;
+  color: #404040;
+  padding: 2px 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.start-divider {
+  border-top: 1px solid #808080;
+  border-bottom: 1px solid #ffffff;
+  margin: 2px 4px;
+}
+
+.start-item,
+.start-itemDisabled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-size: 12px;
+  color: #000;
+  font-family: inherit;
+}
+
+.start-item:hover {
+  background: #000080;
+  color: #fff;
+}
+
+.start-itemDisabled {
+  color: #808080;
+  cursor: default;
+}
+
+.start-itemIcon {
+  width: 18px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.start-itemLabel {
+  flex: 1;
+}
+
+.start-shutdownOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.start-shutdownDialog {
+  min-width: 320px;
+  background: #c0c0c0;
+}
+
+.start-shutdownBody {
+  padding: 12px 16px;
+  font-size: 12px;
+}
+
+.start-shutdownButtons {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding: 0 12px 12px;
+}
+
+.start-shutdownButtons button {
+  min-width: 84px;
+  padding: 4px 10px;
+  background: #c0c0c0;
+  border: 2px solid;
+  border-color: #ffffff #000000 #000000 #ffffff;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.start-shutdownButtons button:active {
+  border-color: #000000 #ffffff #ffffff #000000;
+}
+
+/* ===== RoverAmbient ===== */
+
+/* Ambient Rover — V13-FB-05. Bottom-right corner, comic speech bubble
+   above the dog. Fades in/out. Pointer-events: none so it never blocks
+   the desktop UI underneath. */
+.rover-wrap {
+  position: fixed;
+  right: 24px;
+  bottom: 60px;
+  z-index: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  pointer-events: none;
+  animation: roverFade 350ms ease-out;
+}
+
+.rover-bubble {
+  background: #fffacd;
+  color: #000;
+  border: 1px solid #000;
+  border-radius: 10px 10px 10px 2px;
+  padding: 6px 10px;
+  font-size: 12px;
+  max-width: 220px;
+  box-shadow: 2px 2px 0 #000;
+  margin-bottom: 4px;
+  margin-right: 18px;
+  white-space: normal;
+}
+
+.rover-dog {
+  font-size: 40px;
+  line-height: 1;
+  animation: roverHop 600ms ease-in-out infinite alternate;
+}
+
+@keyframes roverFade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes roverHop {
+  from {
+    transform: rotate(-6deg) translateY(0);
+  }
+  to {
+    transform: rotate(6deg) translateY(-3px);
+  }
+}
+
+/* ===== RoverOverlay ===== */
+
+/* Rover overlay — FLAV-01. Mirrors WelcomeOverlay but smaller and centered
+   more tightly. Unskippable for 4s. */
+.bob-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 900;
+}
+
+.bob-dialog {
+  min-width: 280px;
+  max-width: 340px;
+}
+
+.bob-body {
+  padding: 16px 20px;
+  font-size: 13px;
+  text-align: center;
+  background: #c0c0c0;
+}
+
+.bob-rover {
+  font-size: 64px;
+  line-height: 1;
+  margin-bottom: 8px;
+  animation: roverWiggle 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes roverWiggle {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+.bob-speech {
+  margin: 0 0 4px 0;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.bob-subtext {
+  margin: 0 0 10px 0;
+  font-size: 12px;
+}
+
+.bob-footer {
+  margin: 0;
+  font-size: 10px;
+  color: #555;
+  font-style: italic;
+}
+
+/* ===== EmailClient ===== */
+
+/* EmailClient.module.css — Eudora Mail Windows 3.1 style */
+
+.mail-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  /* Semi-transparent backdrop so game is visible behind */
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.mail-window {
+  width: 820px;
+  height: 560px;
+  max-width: 98vw;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  /* Override win31-window padding to control inner layout */
+  padding: 3px;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #000000,
+    inset 2px 2px 0 #dfdfdf,
+    inset -2px -2px 0 #808080,
+    4px 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Menu bar */
+.mail-menuBar {
+  background: var(--bg-primary);
+  display: flex;
+  gap: 0;
+  font-size: var(--font-size-xs);
+  padding: 1px 2px;
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.mail-menuItem {
+  padding: 2px 8px;
+  cursor: default;
+  user-select: none;
+}
+
+.mail-menuItem:hover {
+  background: var(--bg-titlebar);
+  color: var(--text-titlebar);
+}
+
+/* Toolbar */
+.mail-toolbar {
+  background: var(--bg-primary);
+  display: flex;
+  gap: 2px;
+  padding: 2px 4px;
+  align-items: center;
+  border-bottom: 2px groove var(--bg-secondary);
+}
+
+.mail-toolBtn {
+  font-size: var(--font-size-xs);
+  padding: 2px 8px;
+}
+
+.mail-toolSpacer {
+  flex: 1;
+}
+
+/* Split pane */
+.mail-splitPane {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  padding: 3px;
+}
+
+/* Email list (left pane) */
+.mail-emailList {
+  width: 320px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.mail-listHeader {
+  display: flex;
+  background: var(--bg-primary);
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  border-bottom: 1px solid var(--border-mid);
+  padding: 2px 4px;
+  flex-shrink: 0;
+  box-shadow: inset -1px -1px 0 var(--border-dark);
+}
+
+.mail-listBody {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.mail-emptyState {
+  padding: 12px 8px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Email row */
+.mail-emailRow {
+  display: flex;
+  font-size: var(--font-size-xs);
+  padding: 2px 4px;
+  cursor: default;
+  border-bottom: 1px solid #e8e8e8;
+  align-items: center;
+  user-select: none;
+}
+
+.mail-emailRow:hover {
+  background: #d0d8ff;
+}
+
+.mail-emailRow.mail-selected {
+  background: #000080;
+  color: white;
+}
+
+.mail-emailRow.mail-unread {
+  font-weight: bold;
+}
+
+/* Column widths */
+.mail-colStatus {
+  width: 14px;
+  flex-shrink: 0;
+  font-size: 8px;
+  color: #000080;
+  line-height: 1;
+}
+
+.mail-emailRow.mail-selected .mail-colStatus {
+  color: white;
+}
+
+.mail-colFrom {
+  width: 90px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.mail-colSubject {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 4px;
+}
+
+.mail-colDate {
+  width: 80px;
+  flex-shrink: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.mail-emailRow.mail-selected .mail-colDate {
+  color: #ccc;
+}
+
+/* Reading pane (right) */
+.mail-readingPane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.mail-emailHeaders {
+  background: var(--bg-secondary);
+  padding: 6px 8px 4px 8px;
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+}
+
+.mail-headerRow {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.mail-headerLabel {
+  font-weight: bold;
+  color: var(--text-secondary);
+  width: 52px;
+  flex-shrink: 0;
+}
+
+.mail-headerValue {
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-subjectValue {
+  font-weight: bold;
+}
+
+.mail-headerDivider {
+  border: none;
+  border-top: 1px solid var(--border-mid);
+  margin: 4px 0 0 0;
+}
+
+.mail-emailBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  background: white;
+}
+
+.mail-bodyText {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-line;
+  word-wrap: break-word;
+  word-break: break-word;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.mail-noSelection {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-style: italic;
+  background: white;
+  height: 100%;
+}
+
+/* Phase 9: chain-email reply buttons (FLAV-06/07). */
+.mail-chainChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  border-top: 1px solid #808080;
+  background: #d8d8d8;
+}
+
+.mail-chainChoiceBtn {
+  padding: 6px 12px;
+  border: 2px outset #ffffff;
+  background: #c0c0c0;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: left;
+}
+
+.mail-chainChoiceBtn:active {
+  border-style: inset;
+}
+
+.mail-chainChoiceBtn:disabled {
+  color: #808080;
+  cursor: not-allowed;
+}
+
+/* ===== WebsitePreview ===== */
+
+/* WebsitePreview.module.css — Browser chrome: Netscape pre-1995, IE post-1995 */
+
+.web-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.web-browserWindow {
+  width: 780px;
+  height: 620px;
+  max-width: 98vw;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #000000,
+    inset 2px 2px 0 #dfdfdf,
+    inset -2px -2px 0 #808080,
+    4px 4px 8px rgba(0, 0, 0, 0.5);
+  background: var(--bg-primary);
+}
+
+/* --- Netscape browser chrome --- */
+
+.web-titleBar {
+  background: #000080;
+  color: white;
+  padding: 2px 6px;
+  font-size: var(--font-size-sm);
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.web-titleBarButtons {
+  display: flex;
+  gap: 2px;
+}
+
+.web-menuBar {
+  background: var(--bg-primary);
+  padding: 1px 4px;
+  font-size: var(--font-size-xs);
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.web-menuBar span {
+  padding: 2px 8px;
+  cursor: default;
+}
+
+.web-toolbar {
+  background: var(--bg-primary);
+  padding: 2px 4px;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  border-bottom: 2px groove var(--bg-secondary);
+}
+
+.web-toolbarBtn {
+  font-size: 10px !important;
+  padding: 3px 6px 2px !important;
+  min-width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  line-height: 1.1;
+  overflow: hidden;
+}
+
+.web-toolbarIcon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.web-toolbarSpacer {
+  flex: 1;
+}
+
+.web-throbber {
+  width: 32px;
+  height: 32px;
+  border: 2px outset var(--bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: bold;
+  color: #000080;
+  background: var(--bg-primary);
+}
+
+.web-locationBar {
+  background: var(--bg-primary);
+  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 2px groove var(--bg-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.web-locationBar label {
+  font-weight: bold;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.web-locationBar input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  padding: 1px 4px;
+}
+
+/* --- IE browser chrome overrides --- */
+
+.web-ieWindow {
+  /* slightly different bevel for IE feel */
+}
+
+.web-ieTitleBar {
+  background: linear-gradient(to right, #0a246a, #3a6ea5);
+}
+
+.web-ieMenuBar span:hover {
+  background: #316ac5;
+  color: #ffffff;
+}
+
+.web-ieToolbar {
+  background: linear-gradient(to bottom, #ece9d8, #d6d2c2);
+  border-bottom: 1px solid #aca899;
+}
+
+.web-ieToolbar .web-toolbarBtn {
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.web-ieToolbar .web-toolbarBtn:hover {
+  border-color: #c0c0c0;
+  background: #e0e0e0;
+}
+
+.web-ieThrobber {
+  color: #0066cc;
+  font-style: italic;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 22px;
+  border-color: #aca899;
+  background: #ffffff;
+}
+
+.web-ieAddressBar {
+  background: linear-gradient(to bottom, #ece9d8, #d6d2c2);
+  border-bottom: 1px solid #aca899;
+}
+
+.web-ieAddressInput {
+  background: #fffff0 !important;
+  border: 1px solid #7f9db9 !important;
+}
+
+.web-ieStatusBar {
+  background: linear-gradient(to bottom, #ece9d8, #d6d2c2);
+  border-top: 1px solid #aca899;
+}
+
+.web-statusBarSpacer {
+  flex: 1;
+}
+
+/* --- Website viewport --- */
+
+.web-viewport {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #ffffff;
+  box-shadow:
+    inset 1px 1px 0 var(--border-dark),
+    inset -1px -1px 0 var(--border-light);
+}
+
+/* --- The simulated 90s website inside --- */
+
+.web-website {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 16px;
+  color: #000000;
+  background: #ffffff;
+  padding: 0;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.web-website a {
+  color: #0000ee;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.web-website a:visited {
+  color: #551a8b;
+}
+
+/* Tiled subtle background */
+.web-tiledBg {
+  background-color: #ffffff;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 20px,
+      rgba(0, 0, 128, 0.015) 20px,
+      rgba(0, 0, 128, 0.015) 21px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 20px,
+      rgba(0, 0, 128, 0.015) 20px,
+      rgba(0, 0, 128, 0.015) 21px
+    );
+}
+
+.web-siteHeader {
+  text-align: center;
+  padding: 16px 12px 8px;
+}
+
+.web-siteHeader h1 {
+  font-family: "Times New Roman", Times, serif;
+  font-size: 28px;
+  font-weight: bold;
+  color: #000080;
+  margin: 0 0 4px;
+  letter-spacing: 0;
+}
+
+.web-secureNotice {
+  text-align: center;
+  font-size: 12px;
+  color: #006600;
+  font-family: "Arial", sans-serif;
+  padding: 4px 0;
+  background: #eeffee;
+  border: 1px solid #009900;
+  margin: 4px 12px;
+}
+
+.web-searchBar {
+  text-align: center;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-family: "Arial", sans-serif;
+}
+
+.web-searchBar input {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 2px 4px;
+  width: 200px;
+}
+
+.web-searchBar button {
+  font-size: 12px !important;
+  padding: 2px 10px !important;
+  font-family: "Arial", sans-serif;
+}
+
+.web-cartLink {
+  text-align: center;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-family: "Arial", sans-serif;
+}
+
+.web-hr90s {
+  border: none;
+  height: 2px;
+  background: linear-gradient(to bottom, #808080 0%, #808080 50%, #ffffff 50%, #ffffff 100%);
+  margin: 8px 12px;
+}
+
+.web-siteBody {
+  padding: 8px 16px;
+}
+
+.web-welcomeText {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+
+.web-underConstruction {
+  text-align: center;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.web-constructionBanner {
+  background: #ffff00;
+  color: #ff0000;
+  font-weight: bold;
+  padding: 4px 12px;
+  border: 2px solid #ff0000;
+  display: inline-block;
+  font-family: "Arial", sans-serif;
+  font-size: 13px;
+}
+
+/* Product list (basic — no product_pages) */
+.web-productList {
+  padding: 0 16px 8px;
+}
+
+.web-productList ul {
+  list-style-type: disc;
+  padding-left: 30px;
+  font-size: 15px;
+}
+
+.web-productList li {
+  margin-bottom: 4px;
+}
+
+/* Product table (product_pages feature) */
+.web-productTable {
+  border-collapse: collapse;
+  width: 90%;
+  margin: 8px auto;
+  font-size: 14px;
+}
+
+.web-productTable th {
+  background: #000080;
+  color: #ffffff;
+  font-family: "Arial", sans-serif;
+  font-size: 13px;
+  padding: 4px 8px;
+  border: 2px solid #000000;
+  text-align: left;
+}
+
+.web-productTable td {
+  border: 1px solid #808080;
+  padding: 4px 8px;
+  vertical-align: top;
+  background: #ffffff;
+}
+
+.web-productTable tr:nth-child(even) td {
+  background: #f0f0f0;
+}
+
+.web-newBadge {
+  color: #ff0000;
+  font-weight: bold;
+  font-size: 12px;
+  animation: blink90s 1s step-end infinite;
+}
+
+@keyframes blink90s {
+  50% {
+    opacity: 0;
+  }
+}
+
+.web-addToCartBtn {
+  font-size: 11px !important;
+  padding: 2px 8px !important;
+  font-family: "Arial", sans-serif;
+  background: #c0c0c0 !important;
+}
+
+/* Email / contact */
+.web-contactSection {
+  padding: 8px 16px;
+  font-size: 14px;
+}
+
+/* Site footer */
+.web-siteFooter {
+  text-align: center;
+  padding: 8px 12px 16px;
+  font-size: 11px;
+  color: #808080;
+  font-family: "Arial", sans-serif;
+}
+
+.web-hitCounter {
+  display: inline-block;
+  background: #000000;
+  color: #00ff00;
+  font-family: "Courier New", monospace;
+  font-size: 14px;
+  padding: 2px 8px;
+  letter-spacing: 2px;
+  border: 2px inset #808080;
+  margin: 6px 0;
+}
+
+.web-bestViewed {
+  font-size: 10px;
+  color: #999999;
+  margin-top: 4px;
+}
+
+/* Marquee scrolling text */
+.web-marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 4px 0;
+}
+
+.web-marqueeInner {
+  display: inline-block;
+  animation: marqueeScroll 12s linear infinite;
+  color: #ff0000;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* --- Bug mini-game --- */
+
+.web-bugHotspot {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  cursor: help;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  z-index: 10;
+  animation: bugPulse 2s ease-in-out infinite;
+}
+
+.web-bugHotspot:hover {
+  transform: scale(1.3);
+  filter: drop-shadow(0 0 4px rgba(255, 0, 0, 0.5));
+}
+
+.web-bugVisual {
+  font-size: 18px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+@keyframes bugPulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.web-bugReportOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+.web-bugReportDialog {
+  width: 340px;
+  max-width: 90%;
+  background: var(--bg-primary);
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #000000,
+    inset 2px 2px 0 #dfdfdf,
+    inset -2px -2px 0 #808080,
+    4px 4px 8px rgba(0, 0, 0, 0.4);
+  font-family: "Arial", sans-serif;
+  font-size: 13px;
+}
+
+.web-bugReportTitlebar {
+  background: #000080;
+  color: white;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.web-bugReportBody {
+  padding: 12px;
+  line-height: 1.5;
+}
+
+.web-bugReportBody hr {
+  border: none;
+  height: 1px;
+  background: #808080;
+  margin: 8px 0;
+}
+
+.web-bugReportBody button {
+  display: block;
+  margin: 10px auto 0;
+  min-width: 80px;
+  font-size: 12px !important;
+  padding: 3px 16px !important;
+}
+
+.web-trustBoost {
+  color: #006600;
+  font-weight: bold;
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+/* Status bar */
+.web-statusBar {
+  background: var(--bg-primary);
+  border-top: 2px groove var(--bg-secondary);
+  padding: 2px 8px;
+  font-size: 10px;
+  color: #444;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* --- 404 / Server Not Responding page (spec §10) --- */
+.web-errorPage {
+  background: #ffffff;
+  padding: 40px 60px;
+  font-family: "Times New Roman", Times, serif;
+  color: #000000;
+}
+
+.web-errorPage h2 {
+  color: #cc0000;
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+
+.web-errorPage p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.web-errorPage hr {
+  border: none;
+  border-top: 1px solid #808080;
+  margin: 16px 0;
+}
+
+.web-errorPage a {
+  color: #0000ee;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.web-errorPage a:visited {
+  color: #551a8b;
+}
+
+/* ===== WindowsTransition ===== */
+
+.setup-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(to bottom, #000080, #0000aa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+}
+
+.setup-dialog {
+  background: #c0c0c0;
+  width: 600px;
+  border: 3px outset #ffffff;
+  font-family: Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+.setup-header {
+  background: #000080;
+  color: #ffffff;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.setup-content {
+  display: flex;
+  flex: 1;
+}
+
+.setup-leftPanel {
+  width: 180px;
+  background: #000080;
+  color: #ffffff;
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.setup-winLogo {
+  display: grid;
+  grid-template-columns: 20px 20px;
+  grid-template-rows: 20px 20px;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.setup-logoRed {
+  background: #ff0000;
+}
+
+.setup-logoGreen {
+  background: #00aa00;
+}
+
+.setup-logoBlue {
+  background: #0000ff;
+}
+
+.setup-logoYellow {
+  background: #ffff00;
+}
+
+.setup-brandText {
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  line-height: 1.3;
+}
+
+.setup-stepList {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0 0;
+  width: 100%;
+}
+
+.setup-stepItem {
+  font-size: 12px;
+  padding: 4px 8px;
+  color: #8080c0;
+  margin-bottom: 2px;
+}
+
+.setup-stepActive {
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.setup-rightPanel {
+  flex: 1;
+  padding: 24px;
+  background: #c0c0c0;
+}
+
+/* D-05 / spec §13: two-line install flavor. Line 1 shows from t=0; line 2
+   mounts at progress >= 50% and fades up. */
+.setup-installLine1 {
+  font-size: 18px;
+  margin: 0 0 4px;
+  color: #000000;
+}
+
+.setup-installLine2 {
+  font-size: 16px;
+  margin: 0 0 12px;
+  color: #000000;
+  animation: installLine2FadeIn 0.4s ease-out forwards;
+}
+
+@keyframes installLine2FadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.setup-progressBar {
+  width: 100%;
+  height: 20px;
+  background: #ffffff;
+  border: 2px inset #808080;
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.setup-progressFill {
+  height: 100%;
+  background: repeating-linear-gradient(to right, #000080 0px, #000080 10px, #c0c0c0 10px, #c0c0c0 12px);
+  transition: width 0.1s linear;
+}
+
+.setup-fileStatus {
+  font-size: 11px;
+  color: #000000;
+  margin-bottom: 8px;
+  font-family: "Courier New", monospace;
+  min-height: 16px;
+}
+
+.setup-timeRemaining {
+  font-size: 12px;
+  color: #444444;
+  margin-bottom: 16px;
+}
+
+.setup-warning {
+  font-size: 12px;
+  color: #000000;
+  text-align: center;
+  padding: 8px;
+  background: #ffff00;
+  border: 1px solid #808080;
+}
+
+/* ===== TurnSummary ===== */
+
+/* src/components/TurnSummary/TurnSummary.module.css */
+.summary-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.summary-popup {
+  max-width: 500px;
+  width: 90%;
+  border: 2px outset #fff;
+}
+
+.summary-content {
+  background: var(--bg-content);
+  padding: 20px;
+  line-height: 1.6;
+  max-height: 78vh;
+  overflow-y: auto;
+}
+
+.summary-content button {
+  width: 100%;
+  padding: 8px;
+  font-size: var(--font-size-base);
+}
+
+.summary-bottleneck {
+  background: #fffbd6;
+  border: 2px inset #c0c000;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+}
+
+.summary-bottleneckHeader {
+  font-weight: bold;
+  color: #404000;
+}
+
+.summary-bottleneck p {
+  margin: 4px 0 0;
+  font-size: var(--font-size-sm);
+}
+
+.summary-bottleneckAction {
+  font-weight: bold;
+}
+
+.summary-bottleneck_outage,
+.summary-bottleneck_fulfillment_capacity {
+  background: #ffeaea;
+  border-color: #c40000;
+}
+
+.summary-bottleneck_growth {
+  background: #efffee;
+  border-color: #008000;
+}
+
+.summary-panelActionBtn {
+  margin-top: 8px;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-sm) !important;
+}
+
+.summary-eventLog {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.summary-turnEvent {
+  border: 1px solid #b8b8b8;
+  background: #f8f8f8;
+  padding: 6px 8px;
+  font-size: var(--font-size-sm);
+}
+
+.summary-eventTitle {
+  font-weight: bold;
+  line-height: 1.35;
+}
+
+.summary-eventBody {
+  color: #444;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.summary-event_good {
+  border-left: 4px solid var(--success);
+}
+
+.summary-event_info {
+  border-left: 4px solid #000080;
+}
+
+.summary-event_warning {
+  border-left: 4px solid var(--warning);
+}
+
+.summary-event_bad {
+  border-left: 4px solid var(--danger);
+}
+
+/* ===== DevMenu ===== */
+
+.dev-panel {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  width: 260px;
+  background: #c0c0c0;
+  border: 2px outset #ffffff;
+  font-family: "MS Sans Serif", Geneva, sans-serif;
+  font-size: 11px;
+  z-index: 10000;
+  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.dev-titlebar {
+  background: linear-gradient(to right, #800080, #a040a0);
+  color: #ffffff;
+  padding: 3px 6px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.dev-closeBtn {
+  background: #c0c0c0;
+  border: 1px outset #ffffff;
+  color: #000;
+  font-size: 10px;
+  font-weight: bold;
+  width: 18px;
+  height: 16px;
+  padding: 0;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.dev-closeBtn:active {
+  border-style: inset;
+}
+
+.dev-body {
+  padding: 8px 10px;
+}
+
+.dev-status {
+  padding: 4px 6px;
+  margin-bottom: 8px;
+  background: #000080;
+  color: #fff;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  text-align: center;
+  border: 1px inset #808080;
+}
+
+.dev-section {
+  margin-bottom: 8px;
+}
+
+.dev-label {
+  font-weight: bold;
+  margin-bottom: 3px;
+  font-size: 11px;
+  color: #000;
+}
+
+.dev-row {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.dev-btn {
+  background: #c0c0c0;
+  border: 2px outset #ffffff;
+  padding: 3px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  color: #000;
+  font-family: inherit;
+  min-width: 28px;
+}
+
+.dev-btn:active {
+  border-style: inset;
+}
+
+.dev-btnActive {
+  border-style: inset;
+  background: #a0a0a0;
+  font-weight: bold;
+}
+
+.dev-input {
+  background: #ffffff;
+  border: 2px inset #808080;
+  padding: 2px 4px;
+  font-size: 11px;
+  width: 48px;
+  font-family: inherit;
+}
+
+.dev-footer {
+  font-size: 10px;
+  color: #606060;
+  text-align: center;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+/* ===== Minesweeper ===== */
+
+/* src/components/Minesweeper/Minesweeper.module.css — Win 3.1 authentic */
+
+.mines-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+
+/* Win 3.1 4-layer bevel window */
+.mines-window {
+  user-select: none;
+  position: relative;
+  background: #c0c0c0;
+  box-shadow:
+    inset -1px -1px 0 #808080,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #000000,
+    inset 2px 2px 0 #dfdfdf;
+  padding: 2px;
+}
+
+/* Win 3.1 flat navy titlebar */
+.mines-titlebar {
+  background: #000080;
+  color: #ffffff;
+  height: 20px;
+  display: flex;
+  align-items: stretch;
+  padding: 0;
+  margin: 0;
+}
+
+.mines-titlebarTitle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: bold;
+  font-family: "System", "MS Sans Serif", sans-serif;
+  letter-spacing: 0.5px;
+}
+
+/* System button (dash) and minimize button (down arrow) */
+.mines-sysBtn,
+.mines-minBtn {
+  width: 20px;
+  height: 100%;
+  background: #c0c0c0;
+  border: none;
+  box-shadow:
+    inset -1px -1px 0 #808080,
+    inset 1px 1px 0 #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 11px;
+  font-family: "System", "MS Sans Serif", sans-serif;
+  padding: 0;
+  color: #000000;
+}
+
+.mines-sysBtn:active,
+.mines-minBtn:active {
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+/* Menu bar */
+.mines-menubar {
+  display: flex;
+  gap: 0;
+  padding: 2px 4px;
+  font-size: 11px;
+  font-family: "System", "MS Sans Serif", sans-serif;
+  background: #c0c0c0;
+}
+
+.mines-menubar span {
+  padding: 1px 6px;
+  cursor: default;
+}
+
+.mines-menuLabel::first-letter {
+  text-decoration: underline;
+}
+
+/* Header panel — inset shadow area holding LCD + smiley */
+.mines-headerPanel {
+  padding: 4px 6px;
+  background: #c0c0c0;
+}
+
+.mines-headerInner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 4px;
+  box-shadow:
+    inset -1px -1px 0 #ffffff,
+    inset 1px 1px 0 #808080,
+    inset -2px -2px 0 #dfdfdf,
+    inset 2px 2px 0 #000000;
+}
+
+/* LCD panel — black background for seven-segment digits */
+.mines-lcdPanel {
+  background: #000000;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 3px;
+  height: 28px;
+  box-sizing: border-box;
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff;
+}
+
+/* Smiley face button — 4-layer bevel */
+.mines-smileyBtn {
+  width: 28px;
+  height: 28px;
+  background: #c0c0c0;
+  border: none;
+  box-shadow:
+    inset -1px -1px 0 #808080,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #000000,
+    inset 2px 2px 0 #dfdfdf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* The era themes' button padding would squash the face to a dot. */
+.mines-smileyBtn svg {
+  flex: none;
+}
+
+.mines-smileyBtn:active {
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+/* Grid container — inset shadow wrapper */
+.mines-gridContainer {
+  padding: 4px 6px 6px 6px;
+  background: #c0c0c0;
+}
+
+.mines-gridInner {
+  box-shadow:
+    inset -1px -1px 0 #ffffff,
+    inset 1px 1px 0 #808080,
+    inset -2px -2px 0 #dfdfdf,
+    inset 2px 2px 0 #000000;
+  padding: 3px;
+}
+
+/* 8-column grid of 22px cells */
+.mines-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 22px);
+  gap: 0;
+}
+
+/* Unrevealed cell — thick 2px bevel */
+.mines-cell {
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  font-weight: bold;
+  font-family: "Courier New", monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: none;
+  box-shadow:
+    inset -1px -1px 0 #808080,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #000000,
+    inset 2px 2px 0 #dfdfdf;
+  background: #c0c0c0;
+  padding: 0;
+  box-sizing: border-box;
+  line-height: 1;
+}
+
+.mines-cell:disabled {
+  cursor: default;
+}
+
+/* Revealed cell — flat with directional border */
+.mines-cellRevealed {
+  box-shadow: none;
+  border-right: 1px solid #808080;
+  border-bottom: 1px solid #808080;
+  border-left: 1px solid #c0c0c0;
+  border-top: 1px solid #c0c0c0;
+  background: #c0c0c0;
+  cursor: default;
+}
+
+.mines-cellMine {
+  background: #ff0000;
+}
+
+/* Number colors — classic Minesweeper palette */
+.mines-n1 {
+  color: #0000ff;
+}
+.mines-n2 {
+  color: #008000;
+}
+.mines-n3 {
+  color: #ff0000;
+}
+.mines-n4 {
+  color: #000080;
+}
+.mines-n5 {
+  color: #800000;
+}
+.mines-n6 {
+  color: #008080;
+}
+.mines-n7 {
+  color: #000000;
+}
+.mines-n8 {
+  color: #808080;
+}
+
+/* Win/loss result overlay */
+.mines-resultOverlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(192, 192, 192, 0.95);
+  border-top: 2px solid #808080;
+  padding: 8px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: bold;
+  font-family: "System", "MS Sans Serif", sans-serif;
+}
+
+.mines-resultOverlay p {
+  margin: 0 0 6px 0;
+}
+
+.mines-resultOverlay button {
+  font-size: 11px;
+  padding: 2px 8px;
+  border: none;
+  box-shadow:
+    inset -1px -1px 0 #808080,
+    inset 1px 1px 0 #ffffff,
+    inset -2px -2px 0 #000000,
+    inset 2px 2px 0 #dfdfdf;
+  background: #c0c0c0;
+  cursor: pointer;
+  font-family: "System", "MS Sans Serif", sans-serif;
+}
+
+.mines-resultOverlay button:active {
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+/* ===== EventPopup ===== */
+
+/* src/components/EventPopup/EventPopup.module.css */
+.event-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.event-popup {
+  max-width: 550px;
+  width: 90%;
+  border: 2px outset #fff;
+}
+
+.event-content {
+  background: var(--bg-content);
+  padding: 24px;
+}
+
+.event-content h2 {
+  margin-bottom: 12px;
+  font-size: var(--font-size-xl);
+}
+
+.event-description {
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.event-flavor {
+  font-style: italic;
+  color: #666;
+  margin-bottom: 20px;
+  font-size: var(--font-size-sm);
+}
+
+.event-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.event-choices button {
+  text-align: left;
+  padding: 10px 16px;
+  font-size: var(--font-size-base);
+}
+
+/* ===== YearEndOverlay ===== */
+
+.yearend-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 900;
+}
+
+.yearend-dialog {
+  min-width: 460px;
+  max-width: 560px;
+}
+
+.yearend-body {
+  padding: 16px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.yearend-yearHeader {
+  font-size: 18px;
+  font-weight: bold;
+  margin: 0 0 12px 0;
+  text-align: center;
+  color: #000080;
+}
+
+.yearend-summarySection {
+  margin-bottom: 8px;
+}
+
+.yearend-summaryRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px dotted #c0c0c0;
+}
+
+.yearend-summaryRow:last-child {
+  border-bottom: none;
+}
+
+.yearend-positive {
+  color: #006600;
+}
+.yearend-negative {
+  color: #8b0000;
+}
+
+.yearend-separator {
+  border: 1px inset #ccc;
+  margin: 12px 0;
+}
+
+.yearend-flashbackSection {
+  background: #fffbd6;
+  border: 1px solid #808000;
+  padding: 10px 12px;
+}
+
+.yearend-flashbackTitle {
+  font-size: 14px;
+  font-weight: bold;
+  margin: 0 0 8px 0;
+  color: #404040;
+}
+
+.yearend-flashbackHeadline {
+  font-weight: normal;
+  font-style: italic;
+  color: #606060;
+}
+
+.yearend-flashbackList {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.yearend-flashbackList li {
+  margin-bottom: 4px;
+}
+
+.yearend-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.yearend-okBtn {
+  padding: 6px 28px;
+  border: 2px outset #ffffff;
+  background: #c0c0c0;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.yearend-okBtn:active {
+  border-style: inset;
+}
+
+/* ===== GameOverScreen ===== */
+
+.gameover-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #000080;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 950;
+}
+
+.gameover-screen {
+  min-width: 380px;
+  max-width: 460px;
+}
+
+.gameover-body {
+  padding: 20px 24px;
+  font-size: 13px;
+}
+
+.gameover-header {
+  font-size: 28px;
+  font-weight: bold;
+  text-align: center;
+  margin: 0 0 8px 0;
+  letter-spacing: 4px;
+  font-family: var(--font-family, "Arial", sans-serif);
+}
+
+.gameover-subheader {
+  text-align: center;
+  margin: 0 0 16px 0;
+  color: #444;
+}
+
+.gameover-stats {
+  margin: 16px 0;
+}
+
+.gameover-statRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  border-bottom: 1px dotted #ccc;
+}
+
+.gameover-statLabel {
+  color: #333;
+}
+
+.gameover-statValue {
+  font-weight: bold;
+}
+
+.gameover-negative {
+  color: #cc0000;
+}
+
+.gameover-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.gameover-menuBtn {
+  padding: 6px 20px;
+  border: 2px outset #ffffff;
+  background: #c0c0c0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.gameover-menuBtn:active {
+  border-style: inset;
+}
+
+/* ===== NewsReader ===== */
+
+/* NewsReader.module.css — Netscape News / Windows 3.1 style */
+
+.news-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.news-window {
+  width: 880px;
+  height: 600px;
+  max-width: 98vw;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #000000,
+    inset 2px 2px 0 #dfdfdf,
+    inset -2px -2px 0 #808080,
+    4px 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* NEW badge in title bar */
+.news-newBadge {
+  color: #ffff00;
+  font-weight: bold;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0;
+}
+
+/* Menu bar */
+.news-menuBar {
+  background: var(--bg-primary);
+  display: flex;
+  gap: 0;
+  font-size: var(--font-size-xs);
+  padding: 1px 2px;
+  border-bottom: 1px solid var(--border-mid);
+  flex-shrink: 0;
+}
+
+.news-menuItem {
+  padding: 2px 8px;
+  cursor: default;
+  user-select: none;
+}
+
+.news-menuItem:hover {
+  background: var(--bg-titlebar);
+  color: var(--text-titlebar);
+}
+
+/* Toolbar */
+.news-toolbar {
+  background: var(--bg-primary);
+  display: flex;
+  gap: 2px;
+  padding: 2px 4px;
+  align-items: center;
+  border-bottom: 2px groove var(--bg-secondary);
+  flex-shrink: 0;
+}
+
+.news-toolBtn {
+  font-size: var(--font-size-xs);
+  padding: 2px 8px;
+}
+
+.news-toolSpacer {
+  flex: 1;
+}
+
+/* Newsgroup tabs */
+.news-groupTabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px 3px 0 3px;
+  background: var(--bg-secondary);
+  border-bottom: 2px solid var(--border-mid);
+  flex-shrink: 0;
+}
+
+.news-groupTab {
+  font-size: var(--font-size-xs);
+  padding: 3px 12px;
+  background: var(--bg-primary);
+  border-bottom: none;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px 0 0 var(--border-dark);
+}
+
+.news-groupTab.news-activeTab {
+  background: white !important;
+  font-weight: bold;
+  position: relative;
+  top: 2px;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px 0 0 var(--border-mid);
+}
+
+.news-tabBadge {
+  color: var(--danger);
+  font-weight: bold;
+}
+
+/* Split pane — vertical stack (thread list on top, reading pane below) */
+.news-splitPane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  padding: 3px;
+}
+
+/* Thread list (top pane) */
+.news-threadList {
+  height: 170px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.news-listHeader {
+  display: flex;
+  background: var(--bg-secondary);
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  border-bottom: 1px solid var(--border-mid);
+  padding: 2px 4px;
+  flex-shrink: 0;
+  box-shadow: inset -1px -1px 0 var(--border-dark);
+}
+
+.news-listBody {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.news-emptyState {
+  padding: 12px 8px;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  text-align: center;
+  font-style: italic;
+}
+
+/* Post row */
+.news-postRow {
+  display: flex;
+  font-size: var(--font-size-xs);
+  padding: 2px 4px;
+  cursor: default;
+  border-bottom: 1px solid #e8e8e8;
+  align-items: center;
+  user-select: none;
+}
+
+.news-postRow:hover {
+  background: #d0d8ff;
+}
+
+.news-postRow.news-selected {
+  background: #000080;
+  color: white;
+}
+
+.news-postRow.news-unread {
+  font-weight: bold;
+}
+
+/* Column widths */
+.news-colStatus {
+  width: 14px;
+  flex-shrink: 0;
+  font-size: 8px;
+  color: #000080;
+  line-height: 1;
+}
+
+.news-postRow.news-selected .news-colStatus {
+  color: #ffff99;
+}
+
+.news-colSubject {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 8px;
+}
+
+.news-colAuthor {
+  width: 110px;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-right: 4px;
+  font-size: 10px;
+}
+
+.news-colDate {
+  width: 90px;
+  flex-shrink: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.news-postRow.news-selected .news-colDate,
+.news-postRow.news-selected .news-colAuthor {
+  color: #ccc;
+}
+
+.news-colReplies {
+  width: 28px;
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.news-postRow.news-selected .news-colReplies {
+  color: #ccc;
+}
+
+/* Reading pane (bottom) */
+.news-readingPane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  background: white;
+}
+
+.news-articleHeaders {
+  background: var(--bg-secondary);
+  padding: 5px 8px 3px 8px;
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  font-family: var(--font-system);
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.news-headerRow {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 1px;
+}
+
+.news-headerLabel {
+  font-weight: bold;
+  color: var(--text-secondary);
+  width: 80px;
+  flex-shrink: 0;
+  font-size: 10px;
+}
+
+.news-headerValue {
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+}
+
+.news-subjectValue {
+  font-weight: bold;
+}
+
+.news-headerDivider {
+  border: none;
+  border-top: 1px solid var(--border-mid);
+  margin: 3px 0 0 0;
+}
+
+/* Article body */
+.news-articleBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 10px;
+  background: white;
+}
+
+.news-bodyText {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  color: var(--text-primary);
+  margin: 0 0 6px 0;
+}
+
+/* Quote lines ("> ") */
+.news-quoteLine {
+  color: #224488;
+}
+
+/* Signature lines (after "--") */
+.news-sigLine {
+  color: #777777;
+}
+
+/* Reply block */
+.news-replyBlock {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-mid);
+}
+
+.news-replyHeader {
+  background: var(--bg-secondary);
+  padding: 3px 6px;
+  font-size: 10px;
+  margin-bottom: 4px;
+  font-family: var(--font-system);
+  border-left: 3px solid #000080;
+}
+
+.news-replyMeta {
+  color: var(--text-secondary);
+}
+
+/* No selection placeholder */
+.news-noSelection {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  font-size: var(--font-size-xs);
+  color: var(--text-secondary);
+  font-style: italic;
+  background: white;
+  height: 100%;
+}
+
+/* ===== WelcomeOverlay ===== */
+
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 900;
+}
+
+.welcome-dialog {
+  min-width: 420px;
+  max-width: 500px;
+}
+
+.welcome-body {
+  padding: 16px 20px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.welcome-premise {
+  margin: 0 0 12px 0;
+  color: #000;
+}
+
+.welcome-checklistLabel {
+  margin: 0 0 6px 0;
+}
+
+.welcome-checklist {
+  margin: 0 0 16px 0;
+  padding-left: 20px;
+}
+
+.welcome-checklist li {
+  margin-bottom: 6px;
+}
+
+.welcome-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.welcome-goBtn {
+  padding: 6px 20px;
+  border: 2px outset #ffffff;
+  background: #c0c0c0;
+  font-size: 13px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.welcome-goBtn:active {
+  border-style: inset;
+}
+
+/* ===== MainMenu ===== */
+
+/* MainMenu — Windows 3.1 desktop with Netscape window */
+.menu-desktop {
+  min-height: 100vh;
+  background: var(--bg-desktop);
+  padding: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-mainWindow {
+  width: 700px;
+  max-width: 95vw;
+}
+
+.menu-windowBody {
+  background: var(--bg-primary);
+}
+
+.menu-content {
+  min-height: 350px;
+  overflow-y: auto;
+}
+
+.menu-pageInner {
+  padding: 24px 32px;
+  text-align: center;
+  font-family: var(--font-serif);
+  background: white;
+}
+
+.menu-title {
+  font-size: var(--font-size-xl);
+  color: #000080;
+  margin-bottom: 6px;
+  font-family: var(--font-serif);
+}
+
+.menu-star {
+  color: #ff00ff;
+}
+
+.menu-subtitle {
+  color: #666;
+  font-size: var(--font-size-base);
+  margin-bottom: 8px;
+}
+
+.menu-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.menu-menuBtn {
+  min-width: 280px;
+  padding: 8px 20px;
+  font-size: var(--font-size-lg);
+  font-family: var(--font-system);
+}
+
+.menu-newGameForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  max-width: 350px;
+}
+
+.menu-formGroup {
+  width: 100%;
+  text-align: left;
+}
+
+.menu-formGroup label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 4px;
+  font-family: var(--font-system);
+  font-size: var(--font-size-sm);
+}
+
+.menu-nameInput {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: var(--font-size-lg);
+}
+
+.menu-formButtons {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.menu-formButtons button:first-child {
+  flex: 1;
+}
+
+.menu-footer {
+  padding-top: 8px;
+  text-align: center;
+}
+
+.menu-footerText {
+  margin-top: 8px;
+  font-size: var(--font-size-xs);
+  color: #888;
+  font-family: var(--font-system);
+}
+
+.menu-hitCounter {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  color: #999;
+}
+
+.menu-counterDigits {
+  background: black;
+  color: #00ff00;
+  padding: 1px 4px;
+  font-weight: bold;
+}
+
+/* Dev mode overlay — Ctrl+Shift+D */
+.menu-devPanel {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  background: #f0f0f0;
+  border: 1px solid #999;
+  padding: 8px;
+  z-index: 1000;
+  font-size: 12px;
+  font-family: var(--font-system);
+}
+
+.menu-devYears {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+/* ===== CompetitorTicker ===== */
+
+/* src/components/CompetitorTicker/CompetitorTicker.module.css */
+.ticker-ticker {
+  background: var(--bg-primary);
+  border-top: 2px inset var(--border-color);
+  padding: 4px 12px;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * The Windows and browser themes come after the screens on purpose: where both
+ * style the same thing, the theme for the current year wins.
+ */
+
+/* ===== base ===== */
+
+/* src/themes/base.css — Windows 3.1 foundation */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-primary: #c0c0c0;
+  --bg-secondary: #dfdfdf;
+  --bg-content: #ffffff;
+  --bg-titlebar: #000080;
+  --bg-titlebar-inactive: #808080;
+  --bg-desktop: #008080;
+  --text-primary: #000000;
+  --text-secondary: #333333;
+  --text-link: #0000ee;
+  --text-titlebar: #ffffff;
+  --border-color: #808080;
+  --border-light: #ffffff;
+  --border-dark: #000000;
+  --border-mid: #808080;
+  --btn-bg: #c0c0c0;
+  --btn-hover: #d4d4d4;
+  --btn-active: #a0a0a0;
+  --success: #006600;
+  --danger: #cc0000;
+  --warning: #cc6600;
+  --font-system: "MS Sans Serif", "Arial", "Helvetica", sans-serif;
+  --font-serif: "Times New Roman", Times, serif;
+  --font-mono: "Courier New", Courier, monospace;
+  --font-size-xs: 11px;
+  --font-size-sm: 13px;
+  --font-size-base: 16px;
+  --font-size-lg: 20px;
+  --font-size-xl: 26px;
+  --radius: 0px;
+}
+
+body {
+  font-family: var(--font-system);
+  font-size: var(--font-size-base);
+  background: var(--bg-desktop);
+  color: var(--text-primary);
+  min-height: 100vh;
+}
+
+/* Windows 3.1 authentic button style — white/light top-left, dark bottom-right */
+button {
+  font-family: var(--font-system);
+  font-size: var(--font-size-base);
+  background: var(--btn-bg);
+  color: var(--text-primary);
+  padding: 4px 14px;
+  cursor: pointer;
+  border-radius: 0;
+  border: none;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+button:hover {
+  background: var(--btn-hover);
+}
+
+button:active {
+  background: var(--btn-active);
+  box-shadow:
+    inset -1px -1px 0 var(--border-light),
+    inset 1px 1px 0 var(--border-dark),
+    inset -2px -2px 0 var(--bg-secondary),
+    inset 2px 2px 0 var(--border-mid);
+}
+
+button:disabled {
+  color: var(--border-mid);
+  text-shadow: 1px 1px 0 var(--border-light);
+  cursor: default;
+}
+
+input,
+select {
+  font-family: var(--font-system);
+  font-size: var(--font-size-base);
+  padding: 3px 6px;
+  border: none;
+  background: white;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 var(--border-dark),
+    inset -1px -1px 0 var(--border-light),
+    inset 2px 2px 0 var(--border-mid),
+    inset -2px -2px 0 var(--bg-secondary);
+}
+
+/* Windows 3.1 window frame */
+.win31-window {
+  background: var(--bg-primary);
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+  padding: 3px;
+}
+
+.win31-titlebar {
+  background: var(--bg-titlebar);
+  color: var(--text-titlebar);
+  padding: 0;
+  font-weight: bold;
+  font-size: var(--font-size-sm);
+  display: flex;
+  align-items: stretch;
+  height: 20px;
+  margin-bottom: 2px;
+}
+
+.win31-titlebar-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.win31-titlebar-buttons {
+  display: flex;
+  gap: 0;
+}
+
+.win31-titlebar-btn {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 10px;
+  width: 20px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+.win31-titlebar-btn-system {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12px;
+  width: 20px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+.win31-titlebar-btn-minimize {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 10px;
+  width: 20px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+/* Sunken panel (like Windows 3.1 group boxes) */
+.win31-sunken {
+  background: var(--bg-content);
+  box-shadow:
+    inset 1px 1px 0 var(--border-dark),
+    inset -1px -1px 0 var(--border-light),
+    inset 2px 2px 0 var(--border-mid),
+    inset -2px -2px 0 var(--bg-secondary);
+  padding: 8px;
+}
+
+/* Raised panel */
+
+/* Status bar */
+.win31-statusbar {
+  background: var(--bg-primary);
+  padding: 2px 6px;
+  font-size: var(--font-size-xs);
+  display: flex;
+  gap: 4px;
+}
+
+/* Hourglass cursor when processing */
+.cursor-wait,
+.cursor-wait * {
+  cursor: wait !important;
+}
+
+.win31-statusbar-cell {
+  box-shadow:
+    inset 1px 1px 0 var(--border-mid),
+    inset -1px -1px 0 var(--border-light);
+  padding: 1px 6px;
+  flex: 1;
+}
+
+/* ===== era1-netscape ===== */
+
+/* src/themes/era1-netscape.css — Netscape Navigator 3.0 chrome */
+
+/* --- Peachtree chrome --- */
+
+/*
+  Win 3.1 close button (✕) on the main Peachtree titlebar. Matches the
+  existing .win31-titlebar-btn-minimize treatment in base.css: 20px square,
+  chunky 4-layer raised bevel, system grey. Only rendered in Win 3.1 mode;
+  Win 95 override lives in win95.css alongside the other titlebar-btn
+  flattening.
+*/
+.win31-titlebar-btn-close {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 10px;
+  width: 20px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+/* Netscape window title bar — flat solid blue, Win 3.1 authentic */
+
+.era1 .netscape-titlebar-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Win 3.1 system menu button (dash, left side) */
+.era1 .win31-sys-btn {
+  background: #c0c0c0;
+  color: var(--text-primary);
+  font-size: 12px;
+  width: 20px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  cursor: pointer;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+/* Win 3.1 minimize button (down-arrow, right side) */
+.era1 .win31-min-btn {
+  background: #c0c0c0;
+  color: var(--text-primary);
+  font-size: 10px;
+  width: 20px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  cursor: pointer;
+  box-shadow:
+    inset 1px 1px 0 var(--border-light),
+    inset -1px -1px 0 var(--border-dark),
+    inset 2px 2px 0 var(--bg-secondary),
+    inset -2px -2px 0 var(--border-mid);
+}
+
+/* Generic titlebar for popup windows (TurnSummary, EventPopup) */
+
+/* Netscape menu bar */
+.era1 .netscape-menubar {
+  background: var(--bg-primary);
+  padding: 1px 4px;
+  font-size: var(--font-size-sm);
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.era1 .netscape-menubar span {
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.era1 .netscape-menubar span:hover {
+  background: var(--bg-titlebar);
+  color: white;
+}
+
+/* Netscape toolbar with icon-style buttons */
+.era1 .netscape-toolbar {
+  background: var(--bg-primary);
+  padding: 3px 4px;
+  display: flex;
+  gap: 2px;
+  border-bottom: 2px groove var(--bg-secondary);
+}
+
+.era1 .netscape-toolbar button {
+  font-size: var(--font-size-xs);
+  padding: 3px 10px;
+  min-width: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1.1;
+}
+
+.era1 .netscape-toolbar .toolbar-icon {
+  font-size: 16px;
+}
+
+/* Netscape location bar */
+.era1 .netscape-location {
+  background: var(--bg-primary);
+  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 2px groove var(--bg-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.era1 .netscape-location label {
+  font-weight: bold;
+  font-size: var(--font-size-xs);
+}
+
+.era1 .netscape-location .location-input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  padding: 2px 6px;
+}
+
+/* Netscape throbber / N logo with meteor shower animation */
+.era1 .netscape-throbber {
+  width: 36px;
+  height: 36px;
+  background: #000;
+  border: 2px inset #c0c0c0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  font-weight: bold;
+  color: #c0c0c0;
+  font-size: 18px;
+  z-index: 1;
+}
+
+.era1 .netscape-throbber::before {
+  content: "";
+  position: absolute;
+  top: -36px;
+  left: -36px;
+  width: 72px;
+  height: 72px;
+  background:
+    radial-gradient(1px 1px at 8px 4px, #fff, transparent),
+    radial-gradient(1px 1px at 20px 12px, #fff, transparent),
+    radial-gradient(1px 1px at 14px 28px, #fff, transparent),
+    radial-gradient(1px 1px at 30px 8px, #fff, transparent),
+    radial-gradient(1px 1px at 4px 20px, #fff, transparent),
+    radial-gradient(1px 1px at 24px 32px, #fff, transparent),
+    radial-gradient(1px 1px at 16px 16px, #fff, transparent);
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.era1 .netscape-throbber.active::before {
+  opacity: 1;
+  animation: meteor-shower 0.8s linear infinite;
+}
+
+@keyframes meteor-shower {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(36px, 36px);
+  }
+}
+
+/* Content area inside Netscape window */
+.era1 .netscape-content {
+  background: white;
+  font-family: var(--font-serif);
+  font-size: var(--font-size-base);
+}
+
+/* Hyperlink styling */
+.era1 .link {
+  color: var(--text-link);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.era1 .link:visited,
+.era1 .link.visited {
+  color: #551a8b;
+}
+
+/* Separator */
+.era1 .separator {
+  border: none;
+  border-top: 1px solid var(--border-mid);
+  border-bottom: 1px solid var(--border-light);
+  margin: 8px 0;
+}
+
+/* Status bar (Netscape style) */
+.era1 .netscape-statusbar {
+  background: var(--bg-primary);
+  border-top: 2px groove var(--bg-secondary);
+  padding: 2px 8px;
+  font-size: var(--font-size-xs);
+  color: #444;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.era1 .netscape-statusbar .security-icon {
+  color: #808080;
+}
+
+/* Blink tag - the hallmark of 90s web */
+.era1 .blink {
+  animation: blink90s 1s step-end infinite;
+}
+
+@keyframes blink90s {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Under construction banner */
+.era1 .under-construction {
+  background: #ffff00;
+  color: #ff0000;
+  font-weight: bold;
+  padding: 2px 8px;
+  border: 1px solid #ff0000;
+  display: inline-block;
+  font-size: var(--font-size-sm);
+  font-family: var(--font-system);
+}
+
+/* Marquee-style scrolling text */
+.era1 .marquee {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.era1 .marquee span {
+  display: inline-block;
+  animation: marquee-scroll 15s linear infinite;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+/* Tiled background patterns */
+
+/* Dial-up modem dialog */
+.dialup-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-desktop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+
+.era1 .dialup-window {
+  width: 420px;
+}
+
+.era1 .dialup-body {
+  padding: 16px;
+  font-size: var(--font-size-sm);
+}
+
+.era1 .dialup-status {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  background: black;
+  color: #00ff00;
+  padding: 8px;
+  margin: 8px 0;
+  min-height: 120px;
+  box-shadow:
+    inset 1px 1px 0 var(--border-dark),
+    inset -1px -1px 0 var(--border-light);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.era1 .dialup-progress {
+  height: 16px;
+  background: var(--bg-primary);
+  box-shadow:
+    inset 1px 1px 0 var(--border-dark),
+    inset -1px -1px 0 var(--border-light);
+  margin: 8px 0;
+  overflow: hidden;
+}
+
+.era1 .dialup-progress-bar {
+  height: 100%;
+  background: var(--bg-titlebar);
+  transition: width 0.3s ease;
+}
+
+/* Underlined menu accelerator keys (Win 3.1 style) */
+
+/* Netscape menu item wrapper — first-letter underline for accelerator keys */
+.era1 .netscape-menu-item {
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.era1 .netscape-menu-item::first-letter {
+  text-decoration: underline;
+}
+
+/* Netscape toolbar button — icon above label, Win 3.1 beveled */
+
+/* "Best Viewed In Netscape" badge */
+
+/* Netsite bar (updated location bar) */
+.era1 .netscape-location-label {
+  font-weight: bold;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+/* Quick links row */
+
+/* ===== era1-ie ===== */
+
+/* src/themes/era1-ie.css — Internet Explorer 3/4 chrome (post-1995) */
+
+/* IE title bar — gradient blue */
+
+/* IE menu bar */
+
+/* IE toolbar — flat buttons with icon above label */
+
+/* IE address bar */
+
+/* "Best Viewed In IE" badge */
+
+/* IE throbber — blue "e" logo */
+
+@keyframes ie-throbber-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== win95 ===== */
+
+/* src/themes/win95.css — Windows 95 visual upgrade (year >= 1995) */
+
+/*
+  Applied as .win95 on the root GameScreen element once currentYear >= 1995.
+  Overrides base.css variables and component styles to feel noticeably more
+  polished than the flat Win3.1 look: gradient titlebars, slightly rounded
+  corners, denser layout, softer 3D chrome, and a taskbar-style HUD footer.
+*/
+
+.win95 {
+  /* Denser font scale — more content visible on screen */
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-base: 14px;
+  --font-size-lg: 18px;
+  --font-size-xl: 22px;
+
+  /* Subtle rounding — Win95 had 2px on most controls */
+  --radius: 2px;
+
+  /* Slightly lighter chrome vs pure Win3.1 grey */
+  --bg-primary: #c0c0c0;
+  --bg-secondary: #e8e8e8;
+
+  /* Win95 classic blue gradient for titlebars */
+  --bg-titlebar: #000080;
+  --bg-titlebar-gradient: linear-gradient(to right, #000080, #1084d0);
+}
+
+/* ------------------------------------------------------------------ */
+/* Window chrome                                                        */
+/* ------------------------------------------------------------------ */
+
+/* Win95 titlebar — gradient instead of flat navy */
+
+.win95 .win31-titlebar {
+  background: linear-gradient(to right, #000080, #1084d0);
+  height: 22px;
+  padding: 3px 6px;
+  font-size: var(--font-size-sm);
+  border-radius: 0;
+}
+
+/* Win95 title text — left-aligned (Win3.1 centers it) */
+.win95 .win31-titlebar-title,
+.win95 .netscape-titlebar-title {
+  justify-content: flex-start;
+}
+
+/* Minesweeper window — CSS Module titlebar gets Win95 gradient */
+
+/* Fallback: any bare .titlebar class also gets Win95 gradient */
+
+/* Window body — slightly reduced padding for density */
+
+/* Sunken input panel — same inset but tighter */
+.win95 .win31-sunken {
+  padding: 6px;
+}
+
+/* Win95 window outer frame — slightly more defined edge */
+.win95 .win31-window {
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #000000,
+    inset 2px 2px 0 #e8e8e8,
+    inset -2px -2px 0 #808080;
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons — flatter 3D, slightly rounded                              */
+/* ------------------------------------------------------------------ */
+
+.win95 button {
+  border-radius: 0;
+  font-size: var(--font-size-sm);
+  padding: 3px 12px;
+  /* Win95 buttons use a 2-layer flat bevel (not 4-layer like Win3.1) */
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 #808080;
+}
+
+.win95 button:active {
+  box-shadow:
+    inset -1px -1px 0 #ffffff,
+    inset 1px 1px 0 #808080;
+}
+
+/* ------------------------------------------------------------------ */
+/* Menu bar                                                             */
+/* ------------------------------------------------------------------ */
+
+.win95 .netscape-menubar {
+  font-size: var(--font-size-sm);
+  background: var(--bg-primary);
+  border-bottom: 1px solid #808080;
+}
+
+.win95 .netscape-menubar span:hover {
+  background: #000080;
+  color: #ffffff;
+}
+
+/* ------------------------------------------------------------------ */
+/* Location / address bar                                               */
+/* ------------------------------------------------------------------ */
+
+.win95 .netscape-location {
+  font-size: var(--font-size-sm);
+  padding: 2px 6px;
+  background: var(--bg-primary);
+  /* Win95 Internet Explorer-style address bar feel */
+  border-bottom: 1px solid #808080;
+}
+
+.win95 .netscape-location label {
+  font-weight: bold;
+  font-size: var(--font-size-xs);
+  color: #333;
+}
+
+.win95 .netscape-location input {
+  font-size: var(--font-size-sm);
+  border-radius: var(--radius);
+}
+
+/* ------------------------------------------------------------------ */
+/* Titlebar control buttons — Win95 style (min/max/close look)         */
+/* ------------------------------------------------------------------ */
+
+.win95 .win31-titlebar-btn,
+.win95 .win31-titlebar-btn-system,
+.win95 .win31-titlebar-btn-minimize,
+.win95 .win31-titlebar-btn-close {
+  border-radius: var(--radius);
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #808080;
+}
+
+/* ------------------------------------------------------------------ */
+/* Status bar — Win95 sunken cells                                      */
+/* ------------------------------------------------------------------ */
+
+.win95 .netscape-statusbar {
+  font-size: var(--font-size-xs);
+  border-top: 1px solid #808080;
+}
+
+.win95 .win31-statusbar-cell {
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff;
+  border-radius: var(--radius);
+}
+
+/* ------------------------------------------------------------------ */
+/* Taskbar strip at the bottom of the game window                       */
+/* ------------------------------------------------------------------ */
+
+/*
+  .win95-taskbar is applied to a new div we add inside GameScreen
+  when year >= 1995. Mimics the Win95 taskbar — flat grey bar with
+  a Start button on the left and a clock on the right.
+*/
+.win95-taskbar {
+  display: flex;
+  align-items: center;
+  background: var(--bg-primary);
+  border-top: 2px solid #ffffff;
+  box-shadow: 0 -1px 0 #808080;
+  height: 28px;
+  padding: 2px 4px;
+  gap: 4px;
+  font-size: var(--font-size-xs);
+}
+
+.win95-taskbar .start-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg-primary);
+  font-weight: bold;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  box-shadow:
+    inset 1px 1px 0 #ffffff,
+    inset -1px -1px 0 #808080;
+  cursor: default;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+.win95-taskbar .start-btn-logo {
+  /* Four-colour Windows flag icon using a 2x2 CSS grid */
+  display: inline-grid;
+  grid-template-columns: 6px 6px;
+  grid-template-rows: 6px 6px;
+  gap: 1px;
+  margin-right: 2px;
+}
+
+.win95-taskbar .start-btn-logo span:nth-child(1) {
+  background: #ff0000;
+}
+.win95-taskbar .start-btn-logo span:nth-child(2) {
+  background: #00aa00;
+}
+.win95-taskbar .start-btn-logo span:nth-child(3) {
+  background: #0000ff;
+}
+.win95-taskbar .start-btn-logo span:nth-child(4) {
+  background: #ffaa00;
+}
+
+.win95-taskbar .taskbar-spacer {
+  flex: 1;
+}
+
+.win95-taskbar .taskbar-clock {
+  border: none;
+  box-shadow:
+    inset 1px 1px 0 #808080,
+    inset -1px -1px 0 #ffffff;
+  padding: 1px 6px;
+  font-size: 11px;
+  background: var(--bg-primary);
+  min-width: 60px;
+  text-align: center;
+}
+
+.win95-taskbar .taskbar-year-badge {
+  background: #000080;
+  color: #ffffff;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: bold;
+  border-radius: 2px;
+  letter-spacing: 0.5px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Inputs — Win95 feel (slightly rounded, same inset shadow)           */
+/* ------------------------------------------------------------------ */
+
+.win95 input,
+.win95 select {
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+}
+
+/* ------------------------------------------------------------------ */
+/* Store content refresh — panels look more designed after 1995        */
+/* ------------------------------------------------------------------ */
+
+.win95 .netscape-content {
+  font-family: "Tahoma", "MS Sans Serif", sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.win95 table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.win95 th {
+  background: #e8e8e8;
+  border: 1px solid #c0c0c0;
+  padding: 4px 8px;
+  text-align: left;
+  font-weight: bold;
+  font-size: 11px;
+}
+
+.win95 td {
+  border: 1px solid #e0e0e0;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+.win95 h3 {
+  font-size: 14px;
+  margin-top: 12px;
+  margin-bottom: 6px;
+  color: #000080;
+}
+
+.win95 .win31-sunken {
+  background: #ffffff;
+  border: 1px solid #c0c0c0;
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+/* Win95 uses animated hourglass cursor */
+.win95.cursor-wait,
+.win95.cursor-wait * {
+  cursor: progress !important;
+}
+
+.win95 .mines-titlebar,
+.win95 .dev-titlebar {
+  background: linear-gradient(to right, #000080, #1084d0);
+}
+
+/* ===== Fixes that must follow the Windows 95 theme ===== */
+
+.win95 .web-productTable th {
+  background: #000080;
+  color: #fff;
+}
+
+.win95 .win31-titlebar-btn,
+.win95 .win31-titlebar-btn-system,
+.win95 .win31-titlebar-btn-minimize,
+.win95 .win31-titlebar-btn-close {
+  flex: none;
+  padding: 0;
+}
+
+.win95 .win31-titlebar-title {
+  padding-left: 4px;
+}
+
+.win95 .screen-desktopIcon {
+  padding: 4px;
+  box-shadow: none;
+}
+
+.summary-popup,
+.event-popup {
+  background: var(--bg-primary);
+}
+
+.event-choiceNote {
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+}
+
+/* ===== Tutorial and screen hints ===== */
+
+.tutorial-guide {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 72px;
+  padding: 8px 12px;
+  background: #ffffe0;
+  border: 2px solid var(--bg-titlebar);
+}
+
+.tutorial-count {
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.tutorial-text {
+  flex: 1;
+}
+
+.tutorial-text p {
+  font-size: var(--font-size-sm);
+  line-height: 1.4;
+}
+
+.tutorial-guide button {
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+
+.tutorial-hint {
+  padding: 5px 12px;
+  background: #ffffe0;
+  border-bottom: 1px solid var(--border-mid);
+  font-size: var(--font-size-sm);
+}
+
+.tutorial-point {
+  outline: 3px solid #ff6600;
+  outline-offset: 1px;
+  scroll-margin: 48px;
+  animation: tutorialPoint 1s ease-in-out infinite alternate;
+}
+
+@keyframes tutorialPoint {
+  from { outline-color: #ff6600; }
+  to { outline-color: #ffcc00; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-point { animation: none; }
+}
+
+/* Until the first sale, only the current step's control works (see
+   blockDuringTutorial). The rest fade back. */
+.tutorial-locked .screen-desktopIcon,
+.tutorial-locked .hud-menuItem,
+.tutorial-locked .screen-gameWindow :is(button, input, select, a):not(
+  .tutorial-point, .tutorial-point *, .tutorial-guide *, .hud-dialogOverlay *,
+  .win31-titlebar-btn-close, .hud-outageBanner *
+) {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.tutorial-help {
+  max-width: 420px;
+  padding: 14px 18px;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.tutorial-list {
+  margin: 4px 0 12px;
+  padding-left: 22px;
+}
+
+.welcome-footer {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ===== The week playing out ===== */
+
+.week-window {
+  width: 460px;
+  max-width: 94%;
+  background: var(--bg-primary);
+  border: 2px outset #fff;
+}
+
+.week-content {
+  padding: 14px 18px;
+  background: var(--bg-content);
+}
+
+.week-day {
+  font-size: 20px;
+}
+
+.week-news {
+  height: 24px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.week-chart {
+  margin: 10px 0;
+}
+
+.week-chartHeader {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.week-total {
+  font-variant-numeric: tabular-nums;
+}
+
+.week-bars {
+  display: flex;
+  gap: 6px;
+  height: 84px;
+  padding: 4px 6px 0;
+  background: #fff;
+  border: 2px inset #fff;
+}
+
+.week-slot {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.week-bar {
+  width: 100%;
+  transition: height 0.35s steps(8);
+}
+
+.week-bar-visitors {
+  background: #000080;
+}
+
+.week-bar-sales {
+  background: #008000;
+}
+
+.week-days {
+  display: flex;
+  gap: 6px;
+  padding: 2px 8px 0;
+  font-size: var(--font-size-sm);
+}
+
+.week-days span {
+  flex: 1;
+  text-align: center;
+}
+
+.week-days .week-today {
+  background: #000080;
+  color: #fff;
+}
+
+.week-skip {
+  display: block;
+  margin: 12px 0 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .week-bar { transition: none; }
+}
+
+/* ===== Saved businesses on the main menu ===== */
+
+.menu-save {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  width: 100%;
+  max-width: 420px;
+  height: 56px;
+}
+
+.menu-saveOpen {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.menu-saveOpen strong,
+.menu-saveOpen span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.menu-saveOpen span {
+  font-size: var(--font-size-sm);
+}
+
+.menu-saveBtn {
+  font-size: var(--font-size-sm);
+}
+
+.menu-saveAsk {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-backup {
+  color: var(--text-link);
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Out of sight but still reachable with the Tab key. */
+.menu-backup input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.menu-backup:focus-within {
+  outline: 1px dotted var(--border-dark);
+}
+
+.menu-saveNote {
+  min-height: 1.4em;
+  font-size: var(--font-size-sm);
+}
+
+/* ===== Link to the other games: main menu only ===== */
+
+.back {
+  position: fixed;
+  left: 10px;
+  bottom: 8px;
+  color: #ffffff;
+  font-size: var(--font-size-sm);
+}
+
+body:has(.screen-desktop) .back {
+  display: none;
+}

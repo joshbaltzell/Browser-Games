@@ -325,6 +325,16 @@ const GAMES = [
     accent: "#D9A436",
     art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
   },
+  {
+    title: "EcomSimulator",
+    description:
+      "It's 1994 and you just opened a store on the World Wide Web. Pick what to sell, set your prices, buy some ads and try to outlast dial-up.",
+    path: "games/ecom-simulator/index.html",
+    play: "desktop",
+    tags: ["Simulation", "Business", "Retro"],
+    accent: "#2fb5b5",
+    art: `<img class="scene" src="games/ecom-simulator/assets/hub-card.png" alt="" loading="lazy" />`,
+  },
 ];
 
 const PLAY_MARKS = {
