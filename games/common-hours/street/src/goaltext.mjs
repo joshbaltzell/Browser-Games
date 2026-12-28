@@ -84,15 +84,15 @@ export const CHAPTER={
 // This is what its supporters hope for, not what happens. People who would leave a thing alone want the same goal, so it comes first and tax second.
 const LOW=['tax','kids','work','learn']; // more pay kept: supper, customers for the shops, money to learn with. Not care: nothing in the town links low tax to help for older people
 export const HELPS={
- care:{all:['kids','work'],need:['kids','work'],strict:['work','kids'],none:['kids','tax']},
+ care:{all:['kids','work'],need:['kids','work'],strict:['work','kids'],rota:['kids','work','tax'],none:['kids','tax']},
  cash:{all:['kids','home'],need:['kids','home'],strict:['work','kids'],none:['kids','tax']},
  jobs:{all:['work'],need:['work'],strict:['work'],none:['work','tax']},
  train:{all:['learn','work'],need:['learn','work'],strict:['learn','work'],none:['learn','tax']},
  rent:{all:['home'],need:['home'],strict:['home'],none:['home','tax']}, // left alone, rent is meant to pay for repairs and new homes
- build:{all:['home'],need:['home'],strict:['home','work'],none:['home','tax']},
+ build:{all:['home'],need:['home'],strict:['home','work'],allow:['home','tax'],none:['home','tax']},
  clinic:{all:['care','kids'],need:['care','kids'],strict:['care','kids'],none:['care','tax']},
  center:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','tax']},
- elder:{all:['care'],need:['care'],strict:['care'],none:['care','tax']}, // left alone, friends really do take turns, and come on most days
+ elder:{all:['care'],need:['care'],strict:['care'],rota:['care','tax'],none:['care','tax']}, // left alone, friends really do take turns, and come on most days
  food:{all:['kids'],need:['kids'],strict:['kids'],none:['kids','work','tax']}, // left alone, shops can keep their shelves full and their staff on
  fare:{all:['work','care'],need:['work','care'],strict:['work'],none:['work','tax']},
  fair:{all:['care','work'],none:['work','tax']},
@@ -101,6 +101,12 @@ export const HELPS={
 // TAXWHY[rate] = one short reason somebody would choose it. Every rate gets one, and both ways of thinking get the same kind of sentence.
 const KEEP='Families keep more of their pay for food and bills.', SHARE='The town has more money to spend on help.';
 export const TAXWHY={0:KEEP,5:KEEP,7:KEEP,8:KEEP,10:'Families keep most of their pay, and the town has some to spend.',15:SHARE,20:SHARE,50:SHARE};
+// SHAPE[flat or step] = {name, why, short}. Two ways to share the same tax. Both get a reason of the same kind, and both are meant to help the same goals.
+export const SHAPE={
+ flat:{name:'Same rate for all',short:'same rate for all',why:'Everyone gives the same share, and extra work is never taxed at a higher rate.'},
+ step:{name:'More from higher pay',short:'more from higher pay',why:'Homes with less keep more of their pay, and homes with more to spare put in more.'}};
+// JOKES: the rainbow door chapter tells one at each meeting, in this order, so none is told twice.
+export const JOKES=['Kit measured the school door with a ruler. The door has not grown. Kit has.','Pip has asked the council for a bigger puddle.','Sol says the sky is the same height as last year. Sol checked.','Theo has so many bus tickets now that they have their own chair.','Tess has a new age, and will tell you what it is.','Inez drew the honest graph again, on a longer piece of paper.'];
 // GUESS[chapter id]: the opening question, worded so that it makes sense whatever is chosen. The others use the one in chapters.mjs.
 export const GUESS={
  nora:'Say the room opens. Who would end up with the most extra money?',

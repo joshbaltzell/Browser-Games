@@ -1,6 +1,6 @@
 // Common Hours: the Street economy. No drawing here. State is plain data, so a month can be copied and replayed.
 import {PLACES,PRICE,SHOPS,JOBS,PEOPLE,HOUSES,BUS,CROSS} from './world.mjs';
-import {PROGRAMS,EVENTS,NEED,SMALL} from './programs.mjs';
+import {PROGRAMS,EVENTS,NEED,SMALL,LOAN} from './programs.mjs';
 export const DAY=1440, MONTH=28, YEAR=112, TICK=5;
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), info=Object.fromEntries(PEOPLE.map(p=>[p.id,p]));
 export const money=c=>{const n=Math.abs(c)/100;return(c<0?'-$':'$')+(n>=20||n%1===0?Math.round(n):n.toFixed(2))};
@@ -55,7 +55,25 @@ const DEAR=.85; // snow or high prices keep some guests at home
 const heating=S=>on(S,'winter')?1800:700;
 const landlord=h=>h.own?'bank':'alma';
 // What an extra hour is worth after tax, next to what it is worth at 10%. Families do this sum before they say yes to more work.
-const worth=S=>(1-S.tax/100)/.9;
+const worth=(S,p)=>(1-lastRate(S,p)/100)/.9;
+// ---------- two shapes of tax ----------
+// flat: the same rate on all pay. step: the first $15 a week is free, pay up to $50 is taxed at the chosen rate, and pay above that and rent income at a higher one.
+const FREE=1500, HIGH=5000, OFFICE=1500; // step also takes more counting, so the council pays for an extra day in the tax office each season
+export const topRate=r=>Math.min(2*r,50+r/2);
+const weekTax=(g,shape,r)=>shape==='step'?(Math.max(0,Math.min(g,HIGH)-FREE)*r+Math.max(0,g-HIGH)*topRate(r))/100:g*r/100;
+// What somebody usually earns in a week, before tax.
+const weekly=(S,p)=>{const j=S.jobs[p.job];return j?earns(p,j)*daysIn(p,j):p.owns?S.shops[p.owns].draw/.9:info[p.id].gigs?gig(p)*3:0};
+const lastRate=(S,p)=>{if(S.shape!=='step')return S.tax;const w=weekly(S,p);return w>HIGH?topRate(S.tax):w>FREE?S.tax:0};
+const kept=(S,p)=>{if(S.shape!=='step')return 1-S.tax/100;const w=weekly(S,p);return w?1-weekTax(w,'step',S.tax)/w:1}; // the share of their pay they keep
+// Tax on one payment. Late wages are taxed as if they had come week by week.
+function taxDue(S,p,g,by){if(S.shape!=='step')return Math.round(g*S.tax/100);const w=by==='town'?weekly(S,p)||(JOBS[p.quit]?.pay||0)*5:0,n=w?Math.max(1,Math.round(g/w)):1,was=p.week||0;p.week=was+g/n;return Math.round(n*(weekTax(was+g/n,'step',S.tax)-weekTax(was,'step',S.tax)))}
+const rentTax=(S,shape=S.shape,r=S.tax)=>shape==='step'?Math.round(Math.max(0,S.rentNet||0)*topRate(r)/100):0;
+// What each home would pay in a season.
+const EXTRA=8000; // Saturday shifts and odd days in a season, on top of the usual week
+const townTax=(S,shape,r)=>homeTax(S,shape,r).reduce((n,x)=>n+x[1],0)+EXTRA*r/100;
+const homeTax=(S,shape,r)=>Object.values(S.hh).map(h=>[h,family(S,h).reduce((n,p)=>n+weekTax(weekly(S,p),shape,r)*4,0)+(h.id==='alma'?rentTax(S,shape,r):0)]);
+// What a home with low, middle and top pay would pay in a season, and what the town would get. rent: what Alma would pay on her rent income. Whole cents.
+export function taxOn(S,shape='flat',rate=S.tax){const L=homeTax(S,shape,rate),W=L.map(([h,t])=>[family(S,h).reduce((n,p)=>n+weekly(S,p),0),t]).filter(x=>x[0]>0).sort((a,b)=>a[0]-b[0]),at=q=>Math.round(W[Math.floor((W.length-1)*q)]?.[1]||0);return{low:at(.1),middle:at(.5),top:at(1),total:Math.round(townTax(S,shape,rate)),rent:rentTax(S,shape,rate)}}
 const gig=p=>p.trained?1425:1250;
 const earns=(p,j)=>Math.round(j.pay*(away(j)||j.by==='clinicCo'?1+(p.skill||0):1)), away=j=>j?.by==='hotel'||j?.by==='works';
 const live18=S=>S.people.filter(p=>!p.child);
@@ -67,9 +85,9 @@ const fills=(S,h)=>{for(let y=Math.floor(day(S)/YEAR);y>0;y--)if(rnd(S,'form',h.
 export const LOW=12000; // "lower-paid" means less than $120 a season for each person at home
 const perHead=(S,h)=>income(S,h)/Math.max(1,family(S,h).length);
 function asks(S,k,h){if(fills(S,h)){const g=gone(S,'omarJ');return!g&&!lean(S,'omarJ')||rnd(S,'desk',k,h.id,Math.floor(day(S)/7))<(g?.3:.6)}const L=book(S,k);if(!L.missed[h.id]){const p=family(S,h).find(q=>!q.child);log(S,p,`Could get ${PROGRAMS[k].name.toLowerCase()}, but has not filled in the form.`)}L.missed[h.id]=(L.missed[h.id]||0)+1;return false}
-export const rentOf=(S,h)=>{if(!h.rent||h.own)return h.rent;const c=S.prog.rent;return Math.round(h.rent*(h.offer?Math.min(S.rentIdx,.8):1)*(h.offer&&c?.who!=='all'?1:c?.who==='all'?Math.min(S.rentIdx,1)*(c.size===2?.88:.96)*(h.late0?1.2:1):S.rentIdx))};
+export const rentOf=(S,h)=>{if(!h.rent||h.own)return h.rent;const c=S.prog.rent;return Math.round(h.rent*(h.offer?Math.min(S.rentIdx,.8):1)*(h.offer&&c?.who!=='all'?1:c?.who==='all'?Math.min(S.rentIdx,1)*(c.size===2?.88:.96)*(h.late0?S.shut?1.35:1.2:1):S.rentIdx))};
 export function covers(S,kid,working){const c=S.prog.care;if(!c)return false;const h=S.hh[kid.hh];return c.who==='all'||c.who==='need'&&perHead(S,h)<LOW&&asks(S,'care',h)||c.who==='strict'&&!!working}
-export function income(S,h){let n=h.support+family(S,h).reduce((s,p)=>s+(info[p.id].pension||0)+(p.benefit||0),0);for(const p of family(S,h)){const j=S.jobs[p.job];if(j)n+=earns(p,j)*daysIn(p,j)*4*.9;if(info[p.id].gigs)n+=gig(p)*13*.9;if(p.owns)n+=S.shops[p.owns].draw*4;if(p.id==='alma')n+=S.rentNet}return n}
+export function income(S,h){let n=h.support+family(S,h).reduce((s,p)=>s+(info[p.id].pension||0)+(p.benefit||0),0);for(const p of family(S,h)){const j=S.jobs[p.job];const k=kept(S,p);if(j)n+=earns(p,j)*daysIn(p,j)*4*k;if(info[p.id].gigs)n+=gig(p)*13*k;if(p.owns)n+=S.shops[p.owns].draw/.9*k*4;if(p.id==='alma')n+=S.rentNet-rentTax(S)}return n}
 // What would be left just after next rent day if life carries on as expected.
 export function outlook(S,h){
   const left=MONTH-dom(S),n=family(S,h).length;let due=rentOf(S,h)+PRICE.food*n*left+family(S,h).filter(p=>away(S.jobs[p.job])).length*(S.prog.fare?.who==='all'?0:34)*left*.7;
@@ -89,7 +107,7 @@ const up=(o,k,n)=>{o[k]=(o[k]||0)+n}, total_=o=>Object.values(o).reduce((a,b)=>a
 function tally(S,k,id,n){const R=rec(S);up(R.now[k]??={},id,n);up(R.all[k]??={},id,n)}
 const got=(S,k,h)=>up(rec(S).all[k],h.id,1);
 function suppers(S,kids,missed){const R=rec(S);R.now.due+=kids.length;R.all.due+=kids.length;if(missed)for(const p of kids)tally(S,'miss',p.id,1)}
-const earned=(S,p,gross)=>up(rec(S).now.pay,p.id,Math.round(gross*(1-S.tax/100)));
+const earned=(S,p,gross)=>up(rec(S).now.pay,p.id,Math.round(gross*kept(S,p)));
 // Wages still owed once payday is over. A shift worked since then is not late yet.
 function unpaid(S){const R=rec(S);R.owed={};for(const p of S.people)if(p.wage.town>0)R.owed[p.id]=p.wage.town;R.all.owed=Math.max(R.all.owed,total_(R.owed))}
 export const inWork=(S,p)=>!p.child&&!!(S.jobs[p.job]||p.owns||info[p.id].gigs);
@@ -97,6 +115,16 @@ function weekDone(S){const R=rec(S).now;R.weeks++;R.taxed=total_(R.tax);for(cons
 function seasonDone(S){const R=rec(S);for(const id in R.now.wk){R.all.work+=R.now.wk[id];if(livesOn(S,S.P[id],R.now))R.all.live+=R.now.wk[id]}R.last=R.now;R.now=season0()}
 // Everyone who gets asked to mind a child or sit with an older neighbor, busy this week or not.
 // A family new in town only knows a couple of people. After a season the older neighbors know the children too.
+// ---------- the neighbors' rota ----------
+// A sheet on the hall door that asks the whole street, not only friends. fresh: how willing people are, 1 to start with. Every turn wears it down a little, and quiet days bring it back.
+// One person runs it, and it goes badly when that person is worn out. Newcomers and people with few friends sign up less, and ask less.
+const SHEET=400, FULL=.75, TURN=.02, BACK=.018, RUN=.05;
+export const organizer=S=>S.people.find(p=>p.id===(S.runs||''))||['ruth','abe','mina','gus'].map(id=>S.P[id]).find(p=>p&&frail(p)<.2);
+const known=(S,p)=>(p.company<.35?.55:1)*(S.hh[p.hh].late0&&day(S)-(S.hh[p.hh].from||0)<4*MONTH?.6:1);
+const signs=(S,c,who)=>FULL*(c.fresh??1)*known(S,who)*((organizer(S)?.rest??0)<WORN?.5:1);
+const circle=(S,k,name)=>S.people.filter(q=>!q.child&&q.age<=79&&frail(q)<.2).sort((a,b)=>rnd(S,'turn',name,a.id,day(S))-rnd(S,'turn',name,b.id,day(S)));
+const took=(S,k,h)=>{const c=S.prog[k],L=book(S,k);c.fresh=Math.max(.15,(c.fresh??1)-TURN);L.homes[h.id]=(L.homes[h.id]||0)+1;L.used++};
+function runRota(S,D){for(const k of['care','elder']){const c=S.prog[k];if(c?.who!=='rota')continue;const o=organizer(S);if(o){S.runs=o.id;if(D%7<5)tire(o,RUN)}if(D%28===3&&o)log(S,o,k==='care'?'Phoned round to fill the sheet for minding children.':'Phoned round to fill the sheet for helping older neighbors.');const f=c.fresh??1;c.fresh=Math.min(1,f+BACK);if(f<.5&&!c.told){c.told=1;S.news.unshift({t:S.t,text:'There are gaps on the neighbors’ rota. People are getting tired of it.'})}if(f>.8)c.told=0}}
 const sitters=(S,kid)=>{const l=info[kid.id].help,h=S.hh[kid.hh];return h.late0&&day(S)-(h.from||0)>=MONTH?l.concat('len','abe','lena'):l};
 export function helpers(S){const ids=new Set();for(const p of S.people){if(p.small)for(const id of sitters(S,p))if(S.P[id].age<=79)ids.add(id);if(frail(p))for(const id of info[p.id].pals.concat('jo','gus','omar')){const q=S.P[id];if(q&&q!==p&&!q.child&&frail(q)<.2)ids.add(id)}}return[...ids].map(id=>S.P[id])}
 export const WORN=.36; // the line below which a card says "Worn out"
@@ -104,7 +132,7 @@ function evening(S){const R=rec(S).all;R.late+=Object.values(S.hh).filter(h=>h.r
 // What a home needs for a season: rent, food at today's prices, bills, health and clothes, before any help and without surprises.
 export const basics=(S,h)=>(h.own?h.rent:rentOf(S,h))+utilNow(S)+healthNow(S)+PRICE.clothes+PRICE.food*S.shops.grocery.price*MONTH*family(S,h).length;
 // Pay after tax for a season, from what was really earned if R is a full season (a shopkeeper's good week is often the one after rent day). Otherwise from the job itself.
-export function seasonPay(S,p,R){if(R?.wk[p.id]>=4)return Math.round(R.got[p.id]/R.wk[p.id]*4);const j=S.jobs[p.job],g=j?earns(p,j)*daysIn(p,j)*4:p.owns?S.shops[p.owns].draw/.9*4:info[p.id].gigs?gig(p)*13:0;return Math.round(g*(1-S.tax/100))}
+export function seasonPay(S,p,R){if(R?.wk[p.id]>=4)return Math.round(R.got[p.id]/R.wk[p.id]*4);const j=S.jobs[p.job],g=j?earns(p,j)*daysIn(p,j)*4:p.owns?S.shops[p.owns].draw/.9*4:info[p.id].gigs?gig(p)*13:0;return Math.round(g*kept(S,p))}
 // A parent who has to pay someone to mind a child needs that much more.
 const minding=(S,h,R)=>(R&&R===S.rec?.last?h.last?.spent.childcare:h.spent.childcare)||0;
 export const livesOn=(S,p,R)=>seasonPay(S,p,R)>=(basics(S,S.hh[p.hh])+minding(S,S.hh[p.hh],R))/Math.max(1,family(S,S.hh[p.hh]).filter(q=>inWork(S,q)).length);
@@ -124,15 +152,21 @@ const WHY={
  rent:{who:'Every home that rents had enough for the rent.','strict who':'Nobody was behind with the rent.'},
  clinic:{who:'Every home had a good income, so nobody qualified.'},
  center:{none:'There are no children under twelve in town.','need shy':'The families it was for felt judged, and stayed away.','need use':'The families it was for felt judged, and stayed away.',who:'Every family with young children earns more than the limit.','strict who':'The school did not see any family in trouble.'},
+ build:{who:'Rents are not high, so owners had no reason to build.',use:'Owners have not finished a home yet.'},
  elder:{none:'Nobody in town is old enough to need it yet.',who:'Everyone old enough had a good income, so nobody qualified.','strict who':'Everyone old enough could still manage at home.',use:'No older person has needed a hand so far.'},
  food:{none:'There are no children old enough for school lunches.',who:'Every home had enough for food, so nobody qualified.'},
  fare:{none:'Nobody in town takes the bus to work.',who:'Everyone who takes the bus had money to spare, so nobody qualified.','strict use':'Nobody who takes the bus was new to the job.'}
 };
+// Only for help that is money: the worth of a childcare room or a visit is not its price.
+const LITTLE=1500;
+function little(S,k,L){if(!L||!['cash','rent','clinic','food','fare'].includes(k))return null;const n=L.rows.filter((r,i)=>r.cost>(L.rows[i-1]?.cost||0)).length,H=Object.values(L.homes);if(!n||!H.length)return null;const each=total_(H)/H.length/n;
+  return each<LITTLE?`It came to about $${Math.max(1,Math.round(each/100))} a season for each home it reached, so any change can be hard to see.`:null}
 // How many homes a program reached, how many could have had it but sent no form, and a plain sentence if it reached nobody.
+// small: a plain sentence if it did reach homes, but what each one got in a season was so little that a change is hard to see. Otherwise null.
 export function reach(S,k){const R=records(S),L=S.led[k],easier=k==='build'&&S.homes?Object.fromEntries(Object.values(S.hh).filter(h=>h.rent&&!h.own).map(h=>[h.id,1])):{},H={...L?.homes,...k==='rent'?R.all.cap:k==='food'?R.all.freeze:k==='fair'?R.all.fair:easier};
-  const homes=Object.keys(H).length,missed=Object.keys(L?.missed||{}).filter(h=>!H[h]).length;if(homes)return{homes,missed,why:null};
-  const seen=R.no[k]||{},top=Object.keys(seen).sort((a,b)=>seen[b]-seen[a])[0]?.split(' '),why=!L&&!S.prog[k]?'The council has not tried this.':k==='build'?'The new homes are not finished yet.':Object.keys(seen).some(x=>x.endsWith(' tin'))?'The council did not have enough money left to pay for it.':missed?'The homes that could have had it did not send in the form.':top?.[1]==='form'?'The homes that could have had it did not send in the form.':top&&(WHY[k]?.[top.join(' ')]||WHY[k]?.[top[1]])||'Nobody has used it so far.';
-  return{homes,missed,why}}
+  const homes=Object.keys(H).length,missed=Object.keys(L?.missed||{}).filter(h=>!H[h]).length;if(homes)return{homes,missed,why:null,small:little(S,k,L)};
+  const seen=R.no[k]||{},top=Object.keys(seen).sort((a,b)=>seen[b]-seen[a])[0]?.split(' '),why=!L&&!S.prog[k]?'The council has not tried this.':k==='build'&&(S.site||S.prog.build?.who!=='allow')?'The new homes are not finished yet.':Object.keys(seen).some(x=>x.endsWith(' tin'))?'The council did not have enough money left to pay for it.':missed?'The homes that could have had it did not send in the form.':top?.[1]==='form'?'The homes that could have had it did not send in the form.':top&&(WHY[k]?.[top.join(' ')]||WHY[k]?.[top[1]])||'Nobody has used it so far.';
+  return{homes,missed,why,small:null}}
 
 // ---------- setting up ----------
 function person(p,S){return{id:p.id,name:p.name,age:p.age,hh:p.hh,child:p.age<18,small:p.age<8,job:p.job||null,owns:p.owns||null,seek:!!p.seek,energy:.85,company:.6,fun:.6,rest:.7,mode:'at',at:S.hh[p.hh].home,spot:null,act:null,plan:[],wage:{},log:[],guard:p.age<8?p.parent:null,rel:.8,benefit:0,skill:0,well:.55,shifts:0}}
@@ -153,20 +187,22 @@ export const total=S=>Object.values(S.acct).reduce((a,b)=>a+b,0);
 export function copy(S){const C=JSON.parse(JSON.stringify(S));index(C);return C}
 
 // ---------- the day's commitments ----------
-const isOpen=(S,k,m=mins(S))=>!SHOPS[k].shut.includes(dow(S))&&m>=SHOPS[k].open[0]*60&&m<SHOPS[k].open[1]*60;
+const closed=(S,k)=>SHOPS[k].shut.includes(dow(S))||!!S.shops[k].rest?.includes(dow(S)); // rest: days an owner who has enough no longer opens
+const isOpen=(S,k,m=mins(S))=>!closed(S,k)&&m>=SHOPS[k].open[0]*60&&m<SHOPS[k].open[1]*60;
 export const on=(S,k)=>S.now.some(e=>e.k===k)||k==='slow'&&S.now.some(e=>e.k==='slump')||k==='cold'&&S.now.some(e=>e.k==='winter')||k==='prices'&&S.now.some(e=>e.k==='surge');
 // In a hard winter the bus cannot get out some mornings.
 const SNOW=.25, stuck=S=>on(S,'bridge')||on(S,'winter')&&rnd(S,'snow',day(S))<SNOW;
 export const buses=S=>stuck(S)||gone(S,'waltJ')?[]:dow(S)<5?BUS[0]:dow(S)===5&&!lean(S,'waltJ')?BUS[1]:[];
 function hotelTrip(S,s,e,job,pay){const B=buses(S),dep=[...B].reverse().find(b=>b+30<=s),back=B.find(b=>b-30>=e);return dep===undefined||back===undefined?null:{k:'hotel',place:'stop',t0:dep-5,dep,arr:dep+30,end:e,back,job,pay}}
-function workdays(S){const d=dow(S),out={};for(const p of S.people){const j=S.jobs[p.job];if(j&&j.days.includes(d)&&!(j.cut===d)&&!p.out&&!(p.lean&&d===4&&!j.drive)){out[p.id]=away(j)?hotelTrip(S,j.s*60,j.e*60,p.job,j.pay):{k:'work',place:j.at,t0:j.s*60,t1:j.e*60,job:p.job,pay:j.pay}}
-  if(p.owns&&!SHOPS[p.owns].shut.includes(d)){const[o,c]=SHOPS[p.owns].open;out[p.id]={k:'own',place:p.owns,t0:o*60-(p.owns==='bakery'?90:20),t1:c*60+15}}
+function workdays(S){const d=dow(S),out={};for(const p of S.people){const j=S.jobs[p.job];if(j&&j.days.includes(d)&&!(j.cut===d)&&!p.out&&!(p.lean&&d===4&&!j.drive)&&!(S.shops[j.by]&&closed(S,j.by))){out[p.id]=away(j)?hotelTrip(S,j.s*60,j.e*60,p.job,j.pay):{k:'work',place:j.at,t0:j.s*60,t1:j.e*60,job:p.job,pay:j.pay}}
+  if(p.owns&&!closed(S,p.owns)){const[o,c]=SHOPS[p.owns].open;out[p.id]={k:'own',place:p.owns,t0:o*60-(p.owns==='bakery'?90:20),t1:c*60+15}}
   if(info[p.id].gigs&&d<5&&rnd(S,'gig',day(S))<.7*S.econ){const where=['grocery','bakery','hall','flats','books','school'][rnd(S,'gigat',day(S))*6|0];out[p.id]={k:'work',place:where,t0:540,t1:930,pay:gig(p),gig:1,job:'gig'}}}
   return out}
 function place(S,kid){if(S.prog.care){spend(S,'care','outside',S.prog.care.size===2?70:35,'care',S.hh[kid.hh]);kid.room=day(S)}}
 function findCare(S,kid,from,to,work){ // who can look after this child, and at what price
   const K=info[kid.id],par=S.P[K.parent],h=S.hh[kid.hh],tried=[];
   if(covers(S,kid,1))return{by:'school',cost:S.prog.care.size===1?100:0,pub:1};
+  const c=S.prog.care;if(c?.who==='rota'&&rnd(S,'sheet',kid.id,day(S))<signs(S,c,par)){const a=circle(S,'care',kid.id).find(q=>q!==par&&q.rest>.45&&(q.minded||0)<2&&!S.people.some(k=>k.small&&info[k.id].parent===q.id)&&(!work[q.id]||(work[q.id].t1||work[q.id].back)+30<=from||work[q.id].t0-60>=to));if(a){took(S,'care',h);return{by:a.id,cost:0}}}
   for(const id of sitters(S,kid)){const a=S.P[id],w=work[id],free=!w||(w.t1||w.back)+30<=from||w.t0-60>=to;
     if(!free){tried.push(a.name+' is working');continue} if(a.rest<.42){tried.push(a.name+' is worn out');continue}
     const nearby=S.hh[a.hh].home===h.home;if(a.age>79){tried.push(a.name+' cannot manage it now');continue}if(rnd(S,'mind',id,day(S))<(nearby?.82:.45)*(dow(S)===5?.4:1)*(1-(a.minded||0)*.2))return{by:id,cost:0};tried.push(a.name+' has plans')}
@@ -178,13 +214,13 @@ function planDay(S){
   const d=dow(S),work=workdays(S),school=schoolDay(S);S.duty=work;
   if(d===5){ // Saturday hotel shifts are offered by phone the night before
     const promised={},slots=[[8*60+60,14*60,S.econ<.9?1:3]];
-    const want=S.people.filter(p=>!p.child&&!work[p.id]&&!p.owns&&!info[p.id].pension&&!p.study&&(p.seek||outlook(S,S.hh[p.hh])<12500*worth(S))&&(worth(S)>=.88||rnd(S,'bother',p.id,day(S))<worth(S))),first=p=>p.rel+(S.jobs[p.job]?.by==='hotel'?.6:p.seek?.15:0)+rnd(S,'sat',p.id,day(S))*.5;want.sort((a,b)=>first(b)-first(a)); // its own staff hear about it first
+    const want=S.people.filter(p=>!p.child&&!work[p.id]&&!p.owns&&!info[p.id].pension&&!p.study&&(p.seek||outlook(S,S.hh[p.hh])<12500*worth(S,p))&&(worth(S,p)>=.88||rnd(S,'bother',p.id,day(S))<worth(S,p))),first=p=>p.rel+(S.jobs[p.job]?.by==='hotel'?.6:p.seek?.15:0)+rnd(S,'sat',p.id,day(S))*.5;want.sort((a,b)=>first(b)-first(a)); // its own staff hear about it first
     for(const[s,e,n]of slots){let k=n;for(const p of want){if(!k)break;if(work[p.id]||promised[p.id])continue;const trip=hotelTrip(S,s,e,'sat',Math.round(135*(e-s)/60));if(!trip||p.rest<.3)continue;const kid=S.people.find(c=>c.small&&info[c.id].parent===p.id);
       if(kid){const c=findCare(S,kid,s-90,e+60,work);if(!c.by){log(S,p,`Turned down a Saturday shift: nobody to watch ${kid.name} (${c.tried.join(', ')}).`);S.stats.missed++;S.sum.missed++;continue}trip.care=c;if(c.cost)bill(S,S.hh[p.hh],c.pub?'town':'outside',c.cost,'childcare','Saturday childcare');if(c.pub)place(S,kid);else promised[c.by]=1}
       work[p.id]=trip;k--;log(S,p,`Took a Saturday hotel shift for ${money(trip.pay)}.`)}}
   }
   // Out of work: ask around across the river for a day's pay. Every trip costs a fare and may come to nothing, so people who ride free go more often.
-  if(school)for(const p of live18(S)){if(!(p.seek&&!p.job||p.out)||p.owns||info[p.id].pension||p.rest<.3||rnd(S,'day',p.id,day(S))>=(p.out||freeBus(S,p)?.5:.1)*Math.min(1,worth(S)*1.1)*clamp((S.econ-.6)*2.5))continue;const trip=hotelTrip(S,540,840,'sat',675);if(trip&&!work[p.id]){trip.day=1;work[p.id]=trip;log(S,p,`Found a day's work across the river for ${money(trip.pay)}.`)}}
+  if(school)for(const p of live18(S)){if(!(p.seek&&!p.job||p.out)||p.owns||info[p.id].pension||p.rest<.3||rnd(S,'day',p.id,day(S))>=(p.out||freeBus(S,p)?.5:.1)*Math.min(1,worth(S,p)*1.1)*clamp((S.econ-.6)*2.5))continue;const trip=hotelTrip(S,540,840,'sat',675);if(trip&&!work[p.id]){trip.day=1;work[p.id]=trip;log(S,p,`Found a day's work across the river for ${money(trip.pay)}.`)}}
   for(const p of S.people){p.plan=[];if(p.child&&!p.small&&school)p.plan.push({k:'school',place:'school',t0:510,t1:900})}
   for(const kid of S.people.filter(p=>p.small)){const open=schoolDay(S),school=open&&(kid.age>=5||!!work[S.P[info[kid.id].parent].id]);
     const par=S.P[info[kid.id].parent];let w=work[par.id];const hand=(by,t)=>{const place=by==='school'?'school':S.hh[S.P[by].hh].home;par.plan.push({k:'drop',kid:kid.id,to:by,place,t0:t});if(by!=='school'){S.P[by].plan.push({k:'be',place,t0:t-10,t1:t+20,label:`Waiting for ${kid.name}`});S.P[by].minded=(S.P[by].minded||0)+1;log(S,S.P[by],`Said yes to looking after ${kid.name}.`)}};
@@ -212,8 +248,9 @@ function newDay(S){
   const d=dow(S),D=day(S),m=dom(S);
   if(m===0&&D>0)closeMonth(S);
   if(m===0&&S.grant>0)pay(S,'outside','town',S.grant,'grant');
+  if(m===0)repay(S);if(m===0&&S.shape==='step')pay(S,'town','outside',Math.min(OFFICE,bal(S,'town')),'tax office');
   if(D%YEAR===0&&D>0)birthdays(S);
-  happen(S,D,m);programs(S,d,m,D);elders(S,D);if(d===0)stretch(S,D);
+  happen(S,D,m);programs(S,d,m,D);runRota(S,D);elders(S,D);if(d===0)stretch(S,D);
   if(D%YEAR===0)for(const h of Object.values(S.hh))h.weeks=0;
   if(d===0&&on(S,'cold'))for(const h of Object.values(S.hh))bill(S,h,'outside',heating(S),'bills','extra heating');
   if(d===0){S.econ=clamp(1+(S.econ-1)*.86+(rnd(S,'econ',D)-.5)*.2,.74,1.22);if(on(S,'slow'))S.econ=Math.min(S.econ,.8);if(on(S,'winter')||on(S,'surge'))S.econ=Math.min(S.econ,DEAR);if(on(S,'busy'))S.econ=Math.max(S.econ,1.16);for(const p of S.people)p.minded=0;hotelWeek(S)}
@@ -229,7 +266,8 @@ function newDay(S){
     if(D>3&&rnd(S,'oops',h.id,D)<.013*(1.6-1.2*h.health)*(h.home==='flats'||h.home==='row'?1+S.wear:1)){S.sum.oops++;const a=1500+rnd(S,'oops$',h.id,D)*3500,[why,kind]=[['a dentist visit','health'],['a broken boiler','repairs'],['a new pair of glasses','health'],['a leaking roof','repairs'],['a family emergency','emergency']][rnd(S,'oops?',h.id,D)*5|0],q=family(S,h).find(z=>!z.child);log(S,q,`Unexpected bill: ${money(a)} for ${why}.`);bill(S,h,'outside',Math.round(a),kind,why)}
     if(m===20){const c=PRICE.clothes;if(pressure(S,h)<.6&&fund(S,h,c))pay(S,h.id,'outside',c,'clothes')}
   }
-  if(m===0){const T=Object.values(S.hh).filter(h=>h.rent&&!h.own),rent=T.reduce((s,h)=>s+rentOf(S,h),0),need=Math.round(T.reduce((s,h)=>s+h.rent,0)*.85),thin=rent<need*1.1,up=Math.min(thin?Math.round(need*.88):need,bal(S,'alma')+bal(S,'alma$'));S.rentNet=rent-up;S.wear=clamp(S.wear+(thin?.09:-.06),0,1.2);if(thin&&S.wear>.3&&S.wear<.42){log(S,S.P.alma,'Put off repairs at the flats. The rents do not cover them.');S.news.unshift({t:S.t,text:'The flats need repairs. Alma says the rents do not cover them.'})}fund(S,S.hh.alma,up);pay(S,'alma','bank',up,'upkeep')
+  if(m===0){if(S.built)pay(S,'outside','alma',S.built*Math.round(NEWRENT*S.rentIdx),'rent');const T=Object.values(S.hh).filter(h=>h.rent&&!h.own),rent=T.reduce((s,h)=>s+rentOf(S,h),0)+(S.built||0)*Math.round(NEWRENT*S.rentIdx),need=Math.round(T.reduce((s,h)=>s+h.rent,0)*.85),thin=rent<need*1.1;let up=Math.min(thin?Math.round(need*.88):need,bal(S,'alma')+bal(S,'alma$'));const due=Math.max(0,Math.min(rentTax({...S,rentNet:rent-up}),bal(S,'alma')+bal(S,'alma$')-up)),skimp=Math.min(up,Math.round(due*.6));up-=skimp;S.rentNet=rent-up;S.wear=clamp(S.wear+(thin?.09:-.06)+(need?skimp/need*.5:0),0,1.2);if(due>0){fund(S,S.hh.alma,due);pay(S,'alma','town',due,'tax');tally(S,'tax','alma',due)}const cap=S.prog.rent;if(!S.shut&&cap?.who==='all'&&cap.size===2&&D-cap.since>YEAR&&S.wear>.3){S.shut=1;S.news.unshift({t:S.t,text:'One of the flats is shut until it is repaired. New families will pay more, or wait.'});log(S,S.P.alma,'Shut one flat. Fixing it would cost more than the rent brings in.')}else if(S.shut&&S.wear<.2){S.shut=0;S.news.unshift({t:S.t,text:'The empty flat has been repaired, and is to let again.'})}
+    if(thin&&S.wear>.3&&S.wear<.42){log(S,S.P.alma,'Put off repairs at the flats. The rents do not cover them.');S.news.unshift({t:S.t,text:'The flats need repairs. Alma says the rents do not cover them.'})}fund(S,S.hh.alma,up);pay(S,'alma','bank',up,'upkeep')
     for(const k in S.shops){const b=S.shops[k];for(const[a,n]of[[SHOPS[k].rent,'rent'],[SHOPS[k].util,'bills']]){topUp(S,k,a);const paid=pay(S,k,'outside',Math.min(a,bal(S,k)),n);if(paid<a){b.owed=(b.owed||0)+a-paid;S.news.unshift({t:S.t,text:`${SHOPS[k].name} is ${money(a-paid)} behind on ${n}.`})}}}}
   if(d<5&&stuck(S))for(const p of S.people){const j=S.jobs[p.job];if(away(j)&&j.days.includes(d)){S.stats.missed++;S.sum.missed++;log(S,p,on(S,'bridge')?'No bus, so no shift and no pay.':'Snowed in. No bus, so no shift and no pay.')}}
   for(const h of Object.values(S.hh))h.shopper=null;for(const p of S.people)p.did={};for(const k in S.shops)order(S,k);
@@ -239,7 +277,9 @@ function newDay(S){
 function topUp(S,k,need){const h=S.hh[S.P[SHOPS[k].owner].hh],gap=need-bal(S,k);if(gap>0&&has(S,h)>gap+3000){fund(S,h,gap);S.acct[h.id]-=gap;S.acct[k]+=gap;S.shops[k].draw=Math.max(0,S.shops[k].draw-gap/4);log(S,S.P[SHOPS[k].owner],`Put ${money(gap)} of their own money into the shop.`)}}
 // Pressures are announced up to two weeks ahead, then start.
 const FOODS=['grocery','diner','bakery'], frozen=S=>S.prog.food?.who==='all';
-export function strike(S,k,D=day(S)){const e={k,to:D+EVENTS[k].days,at:D};S.now.push(e);S.month1=k;S.news.unshift({t:S.t,text:`${EVENTS[k].name}. ${EVENTS[k].what}`});
+export function strike(S,k,D=day(S)){
+  if(k==='family'&&S.shut&&!S.hh.rosa&&!S.waited){S.waited=1;S.queue.push({k,at:D+2*MONTH});S.news.unshift({t:S.t,text:'A family wanted to move here, but the only empty flat is shut for repairs. They are waiting.'});return}
+  const e={k,to:D+EVENTS[k].days,at:D};S.now.push(e);S.month1=k;S.news.unshift({t:S.t,text:`${EVENTS[k].name}. ${EVENTS[k].what}`});
   if(k==='prices'||k==='surge')dearer(S,k==='surge'?1.34:1.25);
   if(k==='pipe')for(const h of Object.values(S.hh))if(h.home==='flats'&&h.id!=='alma')bill(S,h,'outside',1400,'repairs','the burst pipe');
   if(k==='rents')S.rentIdx=Math.round(S.rentIdx*133)/100;if(k==='family')join(S,'rosa');if(k==='squeeze')S.grant-=9000;
@@ -253,25 +293,40 @@ function happen(S,D,m){
   for(const q of[...S.queue])if(D>=q.at){S.queue.splice(S.queue.indexOf(q),1);if((q.k==='prices'||q.k==='surge')&&S.dear)continue;strike(S,q.k,D)}}
 // ---------- what the council's programs do each day ----------
 // Aimed programs run a smaller room with fewer staff.
-const fixed=(k,c)=>Math.round(PROGRAMS[k].fix[c.size-1]*(k==='build'||k==='elder'?1:{need:.8,strict:.65}[c.who]||1));
+const fixed=(k,c)=>c.who==='rota'?SHEET:Math.round(PROGRAMS[k].fix[(c.size||1)-1]*(k==='build'||k==='elder'?1:{need:.8,strict:.65}[c.who]||1));
+// ---------- the council's loan, and homes ----------
+// The council borrows the whole cost of its homes on the first day, then pays it back with interest in equal parts at the start of each season. It has to, whatever happens to the program.
+const payment=n=>Math.ceil(n*LOAN.rate/(1-Math.pow(1+LOAN.rate,-LOAN.seasons)));
+export const loan=S=>S.loan?{left:S.loan.left,each:S.loan.each,seasons:Math.ceil(-Math.log(1-Math.min(.99,S.loan.left*LOAN.rate/S.loan.each))/Math.log(1+LOAN.rate)-.02)}:null;
+function borrowToBuild(S,c){const n=LOAN.home*c.size*3;pay(S,'bank','town',n,'loan');pay(S,'town','outside',n,'build');S.loan={left:(S.loan?.left||0)+n,each:(S.loan?.each||0)+payment(n)};S.site={who:c.who,size:c.size,at:day(S)};S.news.unshift({t:S.t,text:`The council borrowed ${money(n)} to build ${c.size*3} homes.`})}
+function repay(S){const l=S.loan;if(!l)return;const i=Math.round(l.left*LOAN.rate);l.left+=i;const a=Math.min(l.each,l.left,bal(S,'town'));if(a>0){const part=Math.min(a,i);pay(S,'town','bank',part,'interest');if(a>part)pay(S,'town','bank',a-part,'loan');l.left-=a;book(S,'build').cost+=a}if(l.left<=0){S.loan=null;S.news.unshift({t:S.t,text:'The council has paid off what it borrowed to build.'})}}
+const EASE=.05, NEWRENT=2000; // how much each new home eases every rent, and what one brings its owner each season after costs
+function homesDone(S,s){S.site=null;S.homes=(S.homes||0)+s.size*3;S.rentIdx=Math.max(.8,Math.round((S.rentIdx-(s.who==='all'?EASE:EASE*.8)*s.size*3)*100)/100);S.news.unshift({t:S.t,text:'The new homes are finished. Rents ease across town.'});
+  // Homes set aside go to a few families. Nobody has to move: with an offer in hand, their own landlord charges less to keep them.
+  if(s.who!=='all'){const ok=Object.values(S.hh).filter(h=>h.rent&&!h.own&&(s.who==='need'?perHead(S,h)<LOW*1.3:family(S,h).some(p=>p.job&&!away(S.jobs[p.job])))).sort((x,y)=>perHead(S,x)-perHead(S,y)).slice(0,s.size*3);for(const h of ok){h.offer=1;log(S,family(S,h).find(q=>!q.child),'Was offered one of the new homes. The landlord lowered the rent to keep them.')}}}
+// Owners build while rents are high enough to be worth it, and stop when they are not. Alma pays for a home herself if she can. If not, an owner from over the river does.
+function owners(S,c,D){if(S.rentIdx<1.05){no(S,'build','who');return}c.high=(c.high||0)+1;no(S,'build','use');if(c.high<4||c.high>4&&rnd(S,'owner',D)>.6)return;
+  const own=bal(S,'alma')+bal(S,'alma$')>LOAN.home+20000;if(own){fund(S,S.hh.alma,LOAN.home);pay(S,'alma','outside',LOAN.home,'building');S.built=(S.built||0)+1;log(S,S.P.alma,'Paid for a new home above the row, and let it out.')}
+  S.homes=(S.homes||0)+1;S.rentIdx=Math.max(1,Math.round((S.rentIdx-EASE)*100)/100);S.news.unshift({t:S.t,text:`${own?'Alma':'An owner from over the river'} has finished a new home. Rents ease a little.`})}
 const canTrain=(S,p)=>!p.trained&&!p.study&&!p.owns&&!info[p.id].pension&&!S.people.some(k=>k.small&&k.age<5&&info[k.id].parent===p.id);
-const fitsClass=(S,t,p)=>(p.seek&&!p.job||info[p.id].gigs||t.who!=='strict'&&earns(p,S.jobs[p.job]||{pay:0})<1000)&&(t.who!=='need'||p.seek||info[p.id].gigs||stageOf(S,S.hh[p.hh])<2);
+const fitsClass=(S,t,p)=>(p.seek&&!p.job||info[p.id].gigs||S.jobs[p.job]?.pay<500||t.who!=='strict'&&earns(p,S.jobs[p.job]||{pay:0})<1000)&&(t.who!=='need'||p.seek||info[p.id].gigs||stageOf(S,S.hh[p.hh])<2);
 function programs(S,d,m,D){
   for(const k in S.prog)if(ASKED[k]?.(d,m)&&!Object.keys(S.led[k]?.homes||{}).length)no(S,k,barred(S,k));
   for(const k in S.prog){const c=S.prog[k],P=PROGRAMS[k],L=book(S,k);c.days=(c.days||0)+1;
-    if(m===0||c.days===1){const f=fixed(k,c);if(k==='build'&&c.done)continue;if(f){if(bal(S,'town')<f){delete S.prog[k];S.news.unshift({t:S.t,text:`The council ran out of money. ${P.name} has stopped.`});S.broke=k;continue}pay(S,'town','outside',f,k);L.cost+=f}}}
+    if(m===0||c.days===1){const f=fixed(k,c);if(f){if(bal(S,'town')<f){delete S.prog[k];S.news.unshift({t:S.t,text:`The council ran out of money. ${P.name} has stopped.`});S.broke=k;continue}pay(S,'town','outside',f,k);L.cost+=f}}}
   const c=S.prog.cash;if(c&&d===0)for(const h of Object.values(S.hh)){const F=family(S,h),work=F.some(p=>p.job||p.owns||p.seek&&!info[p.id].pension),yes=c.who==='all'||c.who==='need'&&short(S,h)&&asks(S,'cash',h)||c.who==='strict'&&short(S,h)&&work&&(h.weeks||0)<8;if(yes&&spend(S,'cash',h.id,c.size*300,'council grant',h))h.weeks=(h.weeks||0)+1}
   // Rent that has been late for a week is paid off to the landlord, up to the limit, once a season for each home.
   const r=S.prog.rent;if(r?.who==='strict'&&d===0){let n=0;for(const h of Object.values(S.hh)){if(h.own||!h.rent||!(h.late.rent>0)||h.rentHelp===season(S))continue;n++;if(h.lateSince>S.t-7*DAY)continue;const a=spend(S,'rent',landlord(h),Math.min(h.late.rent,r.size*1200),'rent help',h);if(a){h.late.rent-=a;h.rentHelp=season(S);log(S,family(S,h).find(q=>!q.child),`The council paid ${money(a)} of the late rent.`)}}if(!n)no(S,'rent','who')}
   const f=S.prog.food;if(f?.who==='need'&&d===0)for(const h of Object.values(S.hh))if(short(S,h)&&asks(S,'food',h)&&spend(S,'food',h.id,family(S,h).length*f.size*140,'food voucher',h))for(const p of family(S,h))if(p.child)p.well=clamp(p.well+.0015*f.size);
   if(f?.who==='strict'&&schoolDay(S))for(const p of S.people)if(p.child&&p.age>4){if(spend(S,'food','outside',f.size*16,'food',S.hh[p.hh])){S.hh[p.hh].food+=.22*f.size;p.well=clamp(p.well+.00025*f.size)}} // a child who has eaten can listen
   const t=S.prog.train;if(t&&m===1){let n=t.size===2?3:1;const want=live18(S).filter(p=>canTrain(S,p)&&fitsClass(S,t,p)).sort((a,b)=>(b.seek&&!b.job)-(a.seek&&!a.job)||rnd(S,'class',a.id,D)-rnd(S,'class',b.id,D));for(const p of want){if(!n--)break;if(spend(S,'train','outside',1500,'train',S.hh[p.hh])){p.study=1;log(S,p,'Started evening classes.')}}}
-  if(m===27)for(const p of S.people)if(p.study){p.study=0;p.trained=1;p.how='class';p.skill+=.14;log(S,p,'Passed evening classes. Better pay from now on.')}
+  // About one in four drops out or does not pass, more if they are worn out or have a child to look after. They can sign up again. The better pay comes over the next two seasons.
+  if(m===27)for(const p of S.people)if(p.study){p.study=0;if(rnd(S,'pass',p.id,D)<.18+.3*clamp((.55-p.rest)/.25)+(S.people.some(k=>k.small&&info[k.id].parent===p.id)?.12:0)){p.flunk=(p.flunk||0)+1;log(S,p,p.rest<.42?'Too tired to finish the evening classes. Can try again.':'Did not pass the evening classes this time. Can try again.');continue}p.trained=1;p.how='class';p.grow=2;log(S,p,'Passed evening classes. Better pay will come bit by bit.')}
   // Families the school sends get a worker to themselves, so it helps sooner than a playgroup does.
-  const g=S.prog.center;if(g)for(const h of Object.values(S.hh)){const kids=family(S,h).filter(p=>p.age<12);if(!kids.length)continue;if(g.who==='need'&&d===2&&!h.came&&perHead(S,h)<LOW){if(rnd(S,'door',h.id,D)<.08){h.came=1;log(S,family(S,h).find(q=>!q.child),'Went to the family center at last. Nobody judged.')}else no(S,'center','shy')}if(g.who==='strict'&&(h.late.rent+h.late.bills>2000||kids.some(q=>q.well<.45)))h.sent=D+MONTH*3;const yes=g.who==='all'||g.who==='need'&&h.came&&perHead(S,h)<LOW*1.2||g.who==='strict'&&h.sent>D;if(!yes)continue;if(d===2)book(S,'center').homes[h.id]=(book(S,'center').homes[h.id]||0)+1;for(const p of family(S,h)){if(p.child){p.door=(p.door||0)+1;const got=Math.min(1,p.door/(g.who==='strict'?112:448));p.firm=Math.max(p.firm||0,got);p.well=clamp(p.well+.0018*got*g.size*(g.who==='need'?.8:1))}else{p.company=clamp(p.company+.012*g.size);p.energy=clamp(p.energy+.006*g.size)}}}
-  const b=S.prog.build;if(b&&!b.done&&b.days>=YEAR){b.done=1;S.homes=(S.homes||0)+b.size;S.rentIdx=Math.max(.8,Math.round((S.rentIdx-(b.who==='all'?.09:.07)*b.size)*100)/100);S.news.unshift({t:S.t,text:'The new homes are finished. Rents ease across town.'});
-    // Homes set aside go to a few families. Nobody has to move: with an offer in hand, their own landlord charges less to keep them.
-    if(b.who!=='all'){const ok=Object.values(S.hh).filter(h=>h.rent&&!h.own&&(b.who==='need'?perHead(S,h)<LOW*1.3:family(S,h).some(p=>p.job&&!away(S.jobs[p.job])))).sort((x,y)=>perHead(S,x)-perHead(S,y)).slice(0,b.size*3);for(const h of ok){h.offer=1;log(S,family(S,h).find(q=>!q.child),'Was offered one of the new homes. The landlord lowered the rent to keep them.')}}}
+  // Two days a week is thin: too few staff to get to know a child well, so nothing lasts, and some seasons the groups hardly run.
+  const g=S.prog.center,quiet=g?.size===1&&rnd(S,'thin',season(S))<.35;if(g&&quiet&&m===2)S.news.unshift({t:S.t,text:'The family center was short of staff. Most groups did not run this season.'});if(g)for(const h of Object.values(S.hh)){const kids=family(S,h).filter(p=>p.age<12);if(!kids.length)continue;if(g.who==='need'&&d===2&&!h.came&&perHead(S,h)<LOW){if(rnd(S,'door',h.id,D)<.08){h.came=1;log(S,family(S,h).find(q=>!q.child),'Went to the family center at last. Nobody judged.')}else no(S,'center','shy')}if(g.who==='strict'&&(h.late.rent+h.late.bills>2000||kids.some(q=>q.well<.45)))h.sent=D+MONTH*3;const yes=g.who==='all'||g.who==='need'&&h.came&&perHead(S,h)<LOW*1.2||g.who==='strict'&&h.sent>D;if(!yes)continue;if(d===2)book(S,'center').homes[h.id]=(book(S,'center').homes[h.id]||0)+1;for(const p of family(S,h)){if(p.child){p.door=(p.door||0)+1;const got=Math.min(1,p.door/(g.who==='strict'?112:448));if(g.size===2)p.firm=Math.max(p.firm||0,got);if(!quiet)p.well=clamp(p.well+.0018*got*g.size*(g.who==='need'?.8:1))}else{p.company=clamp(p.company+.012*g.size);p.energy=clamp(p.energy+.006*g.size)}}}
+  const b=S.prog.build;if(b?.who==='allow'){b.was=1;b.begun=0;b.done=S.rentIdx<1.05?1:0;if(m===0)owners(S,b,D)}else if(b&&!b.begun&&!(b.done&&!b.was)){b.begun=1;b.done=0;if(S.site);else if(b.days>1&&!b.was)S.site={who:b.who,size:b.size,at:D-b.days};else borrowToBuild(S,b)}
+  if(S.site&&D-S.site.at>=YEAR){homesDone(S,S.site);if(b&&b.who!=='allow')b.done=1}
   if(d===6)for(const k in S.prog)if(book(S,k).homes)S.sum.days+=0}
 export const stageOf=(S,h)=>{const w=moneyWord(S,h)[0];return w==='Comfortable'?3:w==='Steady'?2:w==='Tight'?1:0};
 function rentDay(S,h){const r=rentOf(S,h),c=S.prog.rent;let help=0;if(c&&!h.own&&c.who==='need'&&outlook(S,h)-r<NEED&&asks(S,'rent',h))help=spend(S,'rent',h.id,Math.min(r,c.size*1200),'rent help',h);else if(c&&!h.own&&c.who==='need')no(S,'rent',outlook(S,h)-r<NEED?'form':'who');if(c?.who==='all'&&!h.own&&r<h.rent*S.rentIdx)got(S,'cap',h);bill(S,h,landlord(h),r,'rent','the rent')}
@@ -281,15 +336,27 @@ export const frail=p=>clamp((p.age-74)/9);
 function elders(S,D){const c=S.prog.elder;for(const p of S.people){const f=frail(p);if(!f)continue;if(rnd(S,'help',p.id,D)>.25+f*.6){ // a good day. When help is free for everyone, people also ask on days they could have managed
       if(c?.who==='all'&&rnd(S,'extra',p.id,D)<ASKMORE/(.75-f*.6)&&spend(S,'elder','outside',c.size*70,'elder',S.hh[p.hh])){p.company=clamp(p.company+.05*c.size);p.helped=D}continue}tally(S,'need',p.id,1);const h=S.hh[p.hh],yes=c&&(c.who==='all'||c.who==='need'&&perHead(S,h)<WELLOFF&&asks(S,'elder',h)||c.who==='strict'&&(f>.6||D-p.alone<GAP));
     if(yes&&spend(S,'elder','outside',c.size*70,'elder',h)){p.company=clamp(p.company+.05*c.size);p.energy=clamp(p.energy+.05*c.size);p.helped=D;continue}
+    if(c?.who==='rota'&&rnd(S,'sheet',p.id,D)<signs(S,c,p)){const q=circle(S,'elder',p.id).find(q=>q!==p&&q.rest>.45);if(q){took(S,'elder',h);tire(q,LEND);q.energy=clamp(q.energy-.13);q.company=clamp(q.company+.04);p.company=clamp(p.company+.05);S.sum.care+=90;S.stats.care+=90;if(D%5===0)log(S,q,`Took a turn on the rota to help ${p.name}.`);continue}}
     const q=info[p.id].pals.concat('jo','gus','omar').map(id=>S.P[id]).find(q=>q&&q!==p&&!q.child&&frail(q)<.2&&q.rest>.45&&rnd(S,'lend',q.id,p.id,D)<.4);
     if(q){tire(q,LEND);q.energy=clamp(q.energy-.13);q.company=clamp(q.company+.04);p.company=clamp(p.company+.05);S.sum.care+=90;S.stats.care+=90;if(D%5===0)log(S,q,`Gave up an evening to help ${p.name}.`)}
     else{p.alone=D;p.energy=clamp(p.energy-.22);p.company=clamp(p.company-.05);S.sum.unmet++;tally(S,'unmet',p.id,1);h.health=clamp(h.health-.012);if(D%6===0)log(S,p,'Nobody could come today. Managed on toast.')}}}
 // Is a longer job worth it once childcare is paid for? Parents do this sum every week.
 // A comfortable home that keeps little of the last day's pay may ask for a four-day week, and goes back to five when the day is worth it again.
-function week(S,D){const k=worth(S);for(const p of S.people){const j=S.jobs[p.job];if(!j||!(away(j)||j.by==='clinicCo'))continue;
-    if(k<.8&&j.days.length===5&&stageOf(S,h_(S,p))>1&&rnd(S,'four',p.id,D)<(.8-k)*.3){j.off=j.days.at(-1);j.days=j.days.slice(0,-1);log(S,p,'Asked for a four-day week. After tax, the fifth day was not worth it.')}
-    else if(j.off!==undefined&&(k>=.88||stageOf(S,h_(S,p))<1)&&rnd(S,'five',p.id,D)<.3){j.days=[...j.days,j.off];delete j.off;log(S,p,'Back to a five-day week.')}}}
-function stretch(S,D){week(S,D);const k=worth(S),more=450*k;for(const p of live18(S)){const I=info[p.id],kids=S.people.filter(k=>k.small&&info[k.id].parent===p.id),baby=kids.some(k=>k.age<5),j=S.jobs[p.job];if(!I.kids)continue;
+// What a home has to lean on: its own money, and what the council gives it in a season, whatever the program.
+const owing=h=>h.late.rent+h.late.bills, backing=(S,h)=>owing(h)>0?-1:outlook(S,h)+(h.aid||0);
+// Steady help comes whether or not anybody works the extra day. So when tax takes a big part of that day's pay, homes that get a lot of help let it go, even some that are short, and those can fall behind.
+// How many days a week a home will let go for that.
+const LEAN_ON=2500, letGo=(h,k)=>k<.8?clamp((.8-k)/.24)*Math.min(2.5,(h.aid||0)/LEAN_ON):0;
+// An owner who has enough does the same sum, and opens one or two fewer days. The grocery always stays open: the town has to eat.
+function hours(S,D){for(const n of['diner','bakery','books']){const p=S.P[SHOPS[n].owner],b=S.shops[n],r=b.rest||[],k=worth(S,p),have=backing(S,h_(S,p));
+    if(k<.8&&r.length<2&&have>6000+6000*r.length&&rnd(S,'hours',n,D)<(.8-k)*.4){const d=[1,2,0].find(x=>!SHOPS[n].shut.includes(x)&&!r.includes(x));b.rest=[...r,d];log(S,p,'Opens one day less now. After tax, it was not worth the hours.');S.news.unshift({t:S.t,text:`${SHOPS[n].name} opens one day less each week.`})}
+    else if(r.length&&(k>=.88||have<2000)&&rnd(S,'hours',n,D)<.3){b.rest=r.slice(0,-1);S.news.unshift({t:S.t,text:`${SHOPS[n].name} opens one more day each week.`})}}}
+function week(S,D){hours(S,D);for(const p of S.people){const j=S.jobs[p.job],k=worth(S,p);
+    if(p.easy&&(k>=.88||backing(S,h_(S,p))<0)){p.easy=0;if(!p.job)p.seek=true}else if(k<.8&&!p.child&&p.seek&&!p.job&&!p.owns&&backing(S,h_(S,p))>5000&&rnd(S,'easy',p.id,D)<(.8-k)){p.seek=false;p.easy=1;log(S,p,'Stopped looking for work. The home manages, and tax would take a big part of any pay.')}if(!j||j.by==='town')continue;
+    const off=j.off===undefined?[]:[].concat(j.off);
+    if(k<.8&&off.length<3&&j.days.length>2&&(backing(S,h_(S,p))>2500+2500*off.length||off.length+.3<letGo(h_(S,p),k))&&rnd(S,'four',p.id,D)<(.8-k)*.6){j.off=[...off,j.days.at(-1)];j.days=j.days.slice(0,-1);log(S,p,off.length?'Cut down to a short week. Extra pay mostly goes in tax.':'Asked for a shorter week. After tax, the last day was not worth it.')}
+    else if(off.length&&(k>=.88||backing(S,h_(S,p))<0&&off.length>=letGo(h_(S,p),k)+.8)&&rnd(S,'five',p.id,D)<(k>=.88?.3:.15)){j.days=[...j.days,off.at(-1)].sort((a,b)=>a-b);if(off.length>1)j.off=off.slice(0,-1);else delete j.off;log(S,p,off.length>1?'Took a day of work back on.':'Back to a full week.')}}}
+function stretch(S,D){week(S,D);for(const p of live18(S)){const k=worth(S,p),more=450*k,I=info[p.id],kids=S.people.filter(k=>k.small&&info[k.id].parent===p.id),baby=kids.some(k=>k.age<5),j=S.jobs[p.job];if(!I.kids)continue;
     const fee=kids.reduce((n,k)=>n+(covers(S,k,S.prog.care?.who!=='strict'||p.job&&!p.half||rnd(S,'wait',p.id,D)<.12)?(S.prog.care.size===1?100:0):PRICE.aftercare),0);
     if(baby){const broke=stageOf(S,S.hh[p.hh])<2,ok=fee<=(broke||p.job?640:250)*k;if(!ok&&!p.job&&p.seek){p.seek=false;p.stuck=1;log(S,p,`Cannot look for work: childcare would cost ${money(fee)} a day.`)}else if(ok&&!p.job&&!p.seek){p.seek=true;p.stuck=0;log(S,p,fee<=250*k?'Someone to watch the little ones. Looking for work.':`Looking for work. Childcare would cost ${money(fee)} a day, but money is short.`)}else if(!ok&&p.job){leave(S,p,fee<=640?'Gave up work: after tax and childcare there was too little left.':'Gave up work: nobody to look after the little ones.');p.seek=false;p.stuck=1}continue}
     if(p.stuck&&!p.job){p.seek=true;p.stuck=0}
@@ -300,7 +367,7 @@ function stretch(S,D){week(S,D);const k=worth(S),more=450*k;for(const p of live1
 function birthdays(S){for(const p of S.people){p.age++;const h=S.hh[p.hh];
     if(p.small&&p.age>=8){p.small=false;p.guard=null;p.mode='at';p.at=h.home;p.spot=p.walk=p.act=null;log(S,p,'Old enough to walk home alone.');S.news.unshift({t:S.t,text:`${p.name} is ${p.age}, and walks home from school alone now.`})}
     if(p.child&&p.age>=18){p.child=false;p.seek=true;p.skill=Math.round((p.well-.5)*60)/100;p.act=null;log(S,p,'Finished school. Looking for a first job.');S.news.unshift({t:S.t,text:`${p.name} has finished school.`})}}}
-function order(S,k){const c=SHOPS[k],b=S.shops[k];if(c.shut.includes(dow(S)))return;const avg=b.hist.length?b.hist.reduce((a,q)=>a+q,0)/b.hist.length:c.hill*1.25,want=Math.max(0,Math.max(avg,c.hill*.85)*c.day[dow(S)]*1.75-b.stock)*(frozen(S)&&FOODS.includes(k)?S.dear?(S.prog.food.size===2?.42:.6):S.prog.food.size===2?.77:.88:1),each=c.cost*(S.dear&&k!=='books'?S.dear:1),need=want*each;
+function order(S,k){const c=SHOPS[k],b=S.shops[k];if(closed(S,k))return;const avg=b.hist.length?b.hist.reduce((a,q)=>a+q,0)/b.hist.length:c.hill*1.25,want=Math.max(0,Math.max(avg,c.hill*.85)*c.day[dow(S)]*1.75-b.stock)*(frozen(S)&&FOODS.includes(k)?S.dear?(S.prog.food.size===2?.42:.6):S.prog.food.size===2?.77:.88:1),each=c.cost*(S.dear&&k!=='books'?S.dear:1),need=want*each;
   // A till too thin to fill the shelves is a trap: nothing to sell, so nothing to buy with. The owner puts in savings, and failing that the supplier lets them have a few days' stock and waits for the money.
   if(bal(S,k)-500<need*.5)topUp(S,k,Math.round(need*.5)+500);const cost=Math.min(need,Math.max(0,bal(S,k)-500));if(cost>0){pay(S,k,'outside',cost,'supplies');b.stock+=cost/each}
   const slip=Math.round(Math.min(need*.5-cost,20000-(b.owed||0)));if(slip>0){b.owed=(b.owed||0)+slip;b.stock+=slip/each}}
@@ -319,7 +386,7 @@ function laidOff(S,p,why){leave(S,p,why);p.benefit=6000;p.weeks=2}
 function leave(S,p,why){p.held=0;delete S.jobs[p.job];p.job=null;p.seek=true;log(S,p,why)}
 // Someone in a short job that does not cover the bills keeps an eye on the board too.
 // After a high tax a better job is worth less, so fewer people go after one.
-const keen=(S,p)=>worth(S)>=.88||rnd(S,'keen',p.id,season(S))<worth(S);
+const keen=(S,p)=>worth(S,p)>=.88||rnd(S,'keen',p.id,season(S))<worth(S,p);
 const wants=(S,p)=>keen(S,p)&&(info[p.id].more||S.jobs[p.job]?.pay<700&&stageOf(S,S.hh[p.hh])<2);
 function hire(S){const D=day(S);
   for(const o of[...S.openings]){if(!o.apps?.length||D<o.pick)continue;const best=o.apps.map(id=>S.P[id]).filter(p=>!p.job||wants(S,p)).sort((a,b)=>b.rel+rnd(S,'pick',o.id,b.id)*.3-a.rel-rnd(S,'pick',o.id,a.id)*.3)[0];S.openings.splice(S.openings.indexOf(o),1);if(!best)continue;
@@ -331,13 +398,13 @@ const h_=(S,p)=>S.hh[p.hh];
 const spare=(S,h)=>h.support+family(S,h).reduce((n,p)=>n+(info[p.id].pension||0)+(p.child?0:seasonPay(S,p)),0)-basics(S,h);
 // Learning at work, with no class: somebody shows them, or a manual comes home in the bag. It takes a steady job, a clear head and a little money for books and tools, and most seasons nothing comes of it.
 const ONJOB=.035;
-function pickUp(S,p){if(p.trained||p.study||p.owns||info[p.id].pension||!inWork(S,p)||p.shifts<10)return;const odds=ONJOB*Math.min(1,worth(S)*1.1)*(p.shifts<15?.5:1)*(.3+.7*clamp((p.rest-WORN)/.2))*(.15+.85*clamp(spare(S,h_(S,p))/12000));
+function pickUp(S,p){if(p.trained||p.study||p.owns||info[p.id].pension||!inWork(S,p)||p.shifts<10)return;const odds=ONJOB*Math.min(1,worth(S,p)*1.1)*(p.shifts<15?.5:1)*(.3+.7*clamp((p.rest-WORN)/.2))*(.15+.85*clamp(spare(S,h_(S,p))/12000));
   if(rnd(S,'onjob',p.id,day(S))<odds){p.trained=1;p.how='job';p.skill+=.07;log(S,p,'Learned a new trade at work, bit by bit. Better pay from now on.');S.news.unshift({t:S.t,text:`${p.name} has learned a new trade at work.`})}}
-const KEPT=.1; // most of what a child gains at the family center fades once they are too old for it, and some of it stays
+const KEPT=.1; // up to 10 points of a child's wellbeing stay for good once they are too old for the family center, about three-tenths of a usual gain. The rest fades
 function closeMonth(S){
-  seasonDone(S);
+  seasonDone(S);for(const h of Object.values(S.hh)){const all=Object.values(S.led).reduce((n,l)=>n+(l.homes[h.id]||0),0);h.aid=Math.max(0,all-(h.aided||0));h.aided=all}
   const row={prog:JSON.parse(JSON.stringify(S.prog)),tax:S.tax,event:S.month1,hh:{},stats:S.stats,flow:S.flow,town:S.acct.town};for(const h of Object.values(S.hh)){row.hh[h.id]=h.last={earned:h.earned,spent:h.spent,has:has(S,h)+(h.pot||0),owes:owes(h),late:h.late.rent+h.late.bills};h.earned={};h.spent={}}
-  S.months.push(row);if(S.months.length>8)S.months.shift();for(const k in S.led)S.led[k].rows.push({s:season(S),cost:S.led[k].cost});for(const p of S.people){if(p.child){const par=S.P[info[p.id].parent]||S.people.find(q=>info[q.id].kids?.includes(p.id))||p,used=p.room>day(S)-28,target=.24+.12*stageOf(S,h_(S,p))+.26*par.rest+(used?S.prog.care?.size===2?.08:-.07:0)+(p.age>=12?KEPT*(p.firm||0):0);p.well=clamp(p.well+(target-p.well)*.07)}else{pickUp(S,p);if(p.shifts>=15)p.skill=Math.min(.35,p.skill+.018);else if(!p.shifts&&!info[p.id].pension&&!p.owns)p.skill=Math.max(-.15,p.skill-.012);p.shifts=0}}S.stats={care:0,shifts:0,missed:0,skipped:0};S.flow={in:0,out:0};S.met=false;for(const b of Object.values(S.shops)){b.last={inn:b.inn,out:b.out};b.inn={};b.out={}}
+  S.months.push(row);if(S.months.length>8)S.months.shift();for(const k in S.led)S.led[k].rows.push({s:season(S),cost:S.led[k].cost});for(const p of S.people){if(p.child){const par=S.P[info[p.id].parent]||S.people.find(q=>info[q.id].kids?.includes(p.id))||p,used=p.room>day(S)-28,target=.24+.12*stageOf(S,h_(S,p))+.26*par.rest+(used?S.prog.care?.size===2?.08:-.07:0)+(p.age>=12?KEPT*(p.firm||0):0);p.well=clamp(p.well+(target-p.well)*.07)}else{pickUp(S,p);if(p.grow){p.grow--;p.skill+=.07}if(p.shifts>=15)p.skill=Math.min(.35,p.skill+.018);else if(!p.shifts&&!info[p.id].pension&&!p.owns)p.skill=Math.max(-.15,p.skill-.012);p.shifts=0}}S.stats={care:0,shifts:0,missed:0,skipped:0};S.flow={in:0,out:0};S.met=false;for(const b of Object.values(S.shops)){b.last={inn:b.inn,out:b.out};b.inn={};b.out={}}
 }
 // When the council cannot pay its own staff in full, they do less for it until it can. The money stays owed.
 const UNPAID=25, LEAN={inezJ:['The school will shut on Fridays for now.','The school is open on Fridays again.','Neighbors keep the school open three days a week.'],omarJ:['The town hall will shut on Fridays, so forms take longer.','The town hall is open on Fridays again.','The town hall is shut, and forms pile up.'],waltJ:['There will be no Saturday bus for now.','The Saturday bus is running again.','There is no bus at all.']};
@@ -355,7 +422,7 @@ const gone=(S,job)=>!S.people.some(p=>p.job===job&&!p.out);
 const lean=(S,job)=>S.people.some(p=>p.job===job&&p.lean), schoolDay=S=>dow(S)<5&&!(dow(S)===4&&lean(S,'inezJ'))&&(dow(S)<3||!gone(S,'inezJ')); // with no teacher, neighbors keep the school open three days a week
 const daysIn=(p,j)=>p.out?0:j.days.length-(p.lean&&!j.drive?1:0);
 function payday(S){
-  for(const p of S.people)for(const by in p.wage){let g=p.wage[by];if(S.shops[by]){topUp(S,by,g);g=Math.min(g,bal(S,by))}else if(by==='town')g=Math.min(g,bal(S,'town'));if(g<=0)continue;const tax=Math.round(g*S.tax/100);pay(S,by,p.hh,g-tax,'wages',p.id);pay(S,by,'town',tax,'tax');tally(S,'tax',p.hh,tax);p.wage[by]-=g;if(!p.wage[by])delete p.wage[by]}
+  for(const p of S.people)p.week=0;for(const p of S.people)for(const by in p.wage){let g=p.wage[by];if(S.shops[by]){topUp(S,by,g);g=Math.min(g,bal(S,by))}else if(by==='town')g=Math.min(g,bal(S,'town'));if(g<=0)continue;const tax=taxDue(S,p,g,by);pay(S,by,p.hh,g-tax,'wages',p.id);pay(S,by,'town',tax,'tax');tally(S,'tax',p.hh,tax);p.wage[by]-=g;if(!p.wage[by])delete p.wage[by]}
   unpaid(S);services(S);
   for(const h of Object.values(S.hh)){const keep=PRICE.food*family(S,h).length*7+500;
     for(const slot of['rent','bills']){const a=Math.min(h.late[slot],Math.max(0,has(S,h)-keep));if(a>0){fund(S,h,a);pay(S,h.id,slot==='rent'?landlord(h):'outside',a,slot);h.late[slot]-=a}}if(!h.late.rent&&!h.late.bills)delete h.lateSince;
@@ -365,7 +432,7 @@ function payday(S){
 }
 function shopWeek(S){for(const k in S.shops){const b=S.shops[k],c=SHOPS[k],o=S.P[c.owner],staff=S.people.filter(p=>S.jobs[p.job]?.by===k),payroll=staff.reduce((s,p)=>s+S.jobs[p.job].pay*S.jobs[p.job].days.length,0);
   if(b.owed){const a=pay(S,k,'outside',Math.min(b.owed,Math.max(0,bal(S,k)-2000)),'rent');b.owed-=a}
-  const float=(c.rent+c.util)*(dom(S)%28+1)/28+payroll+c.hill*c.cost*1.6,take=Math.round(Math.max(0,Math.min(bal(S,k)-float,9000)));if(take){const tax=Math.round(take*S.tax/100);pay(S,k,o.hh,take-tax,'shop',o.id);pay(S,k,'town',tax,'tax');tally(S,'tax',o.hh,tax);earned(S,o,take)}b.draw=Math.round(b.draw*.6+take*.9*.4);
+  const float=(c.rent+c.util)*(dom(S)%28+1)/28+payroll+c.hill*c.cost*1.6,take=Math.round(Math.max(0,Math.min(bal(S,k)-float,9000)));if(take){o.week=0;const tax=taxDue(S,o,take,k);pay(S,k,o.hh,take-tax,'shop',o.id);pay(S,k,'town',tax,'tax');tally(S,'tax',o.hh,tax);earned(S,o,take)}b.draw=Math.round(b.draw*.6+take*.9*.4);
   const tight=b.lost/Math.max(1,b.sold),move=tight>.08?1.03:b.stock>b.sold/6*1.6?.975:1;b.price=clamp(b.price*(frozen(S)&&FOODS.includes(k)?Math.min(1,move):move),.88,S.dear&&FOODS.includes(k)&&!frozen(S)?1.18*S.dear:1.18);
   b.bad=take<1500?b.bad+1:0;const post=S.openings.some(q=>q.job.by===k);
   if(b.bad>=3&&staff.length){const p=staff.at(-1),j=S.jobs[p.job];if(j.days.length>3){j.days=j.days.slice(0,-1);log(S,p,`${o.name} cut a day: the shop is short of money.`);S.news.unshift({t:S.t,text:`${c.name} cut ${p.name}'s hours.`})}else{leave(S,p,`${o.name} could not afford to keep them on.`);p.benefit=5000;p.weeks=3;S.news.unshift({t:S.t,text:`${c.name} let ${p.name} go.`})}b.bad=1}
@@ -506,7 +573,8 @@ function follow(S,c){const g=c.guard;if(g==='school'){c.mode='at';c.at='school';
 // One favor is nothing. Favors every week add up, and a night's sleep does not clear them. Older helpers feel it more.
 const tire=(p,n)=>{p.strain=Math.min(1,(p.strain||0)+n*(p.age>60?1.5:1))}, MIND=.04, LEND=.14;
 function needs(S,p,m){const h=TICK/60,k=p.act?.k,awake=k!=='sleep';if(!awake){p.energy=clamp(p.energy+.115*h);return}
-  const mind=S.people.some(c=>c.guard===p.id&&info[c.id].parent!==p.id);p.energy=clamp(p.energy-(p.study?.008*h:0)-(on(S,'flu')?.03*h:0)-(k==='work'||k==='school'?.047:.024)*h-(mind?.03:0)*h);if(mind)tire(p,MIND*h);p.company=clamp(p.company-(k==='work'||k==='school'?.003:.016)*h);p.fun=clamp(p.fun-.014*h)}
+  const mind=S.people.some(c=>c.guard===p.id&&info[c.id].parent!==p.id);p.energy=clamp(p.energy-(p.study?.008*h:0)-(on(S,'flu')?.03*h:0)-(k==='work'||k==='school'?.047:.024)*h-(mind?.03:0)*h);if(mind){tire(p,MIND*h);if((p.strain||0)<.35)p.company=clamp(p.company+.04*h)}else if(p.child&&p.guard&&p.guard!=='school'&&info[p.id].parent!==p.guard)p.company=clamp(p.company+.03*h); // a little minding is company for both. A lot of it is just tiring
+  p.company=clamp(p.company-(k==='work'||k==='school'?.003:.016)*h);p.fun=clamp(p.fun-.014*h)}
 
 // ---------- what the cards say ----------
 export function moneyWord(S,h){const o=outlook(S,h);return h.late.rent+h.late.bills>0?['Behind','bad']:o<0?['Worried','bad']:o<2500?['Tight','mid']:o<12000?['Steady','ok']:['Comfortable','ok']}
@@ -522,7 +590,7 @@ export function card(S,id){
 export function shopCard(S,k){const b=S.shops[k],c=SHOPS[k],z=o=>Object.entries(o).sort((a,q)=>q[1]-a[1]);return{name:c.name,owner:S.P[c.owner].name,cash:S.acct[k],price:b.price,today:b.today,inn:z(b.inn),out:z(b.out),stock:b.stock,open:isOpen(S,k),staff:S.people.filter(p=>S.jobs[p.job]?.by===k).map(p=>p.name),draw:b.draw,owed:b.owed||0}}
 export function townCard(S){const H=Object.values(S.hh),A=S.people.filter(p=>!p.child&&!info[p.id].pension),inc=H.map(h=>income(S,h)).sort((a,b)=>a-b),r=H.filter(h=>h.rent).map(h=>h.rent/Math.max(1,income(S,h))).sort((a,b)=>a-b);return{workers:A.length,seeking:A.filter(p=>p.seek&&!p.job).map(p=>p.name),median:inc[inc.length>>1],rent:r[r.length>>1],behind:H.filter(h=>h.late.rent+h.late.bills>0).length,debt:H.filter(h=>owes(h)>0).length,homes:H.length,town:S.acct.town,openings:S.openings.filter(o=>o.at<=day(S)).map(o=>o.job.title),econ:S.econ,stats:S.stats,flow:S.flow,news:S.news}}
 export function act(S,a){
-  if(a.tax!=null&&a.tax!=='')S.tax=+a.tax;if(a.ask)S.queue.push({k:a.ask,at:day(S)+1});
+  if(a.tax!=null&&a.tax!=='')S.tax=+a.tax;if(a.shape)S.shape=a.shape;if(a.ask)S.queue.push({k:a.ask,at:day(S)+1});
   if(a.prog){const{k,who,size}=a.prog,old=S.prog[k],was=frozen(S);if(!who)delete S.prog[k];else S.prog[k]={...old,who,size,since:old?.since??day(S)};
     if(S.dear&&was!==frozen(S))for(const s of FOODS)S.shops[s].price=was?S.shops[s].price*S.dear:S.shops[s].price/S.dear;if(k==='cash'&&!who)for(const h of Object.values(S.hh))h.weeks=0}}
 // A fair guess at what one program would cost for a season, given who lives here now.
@@ -530,30 +598,30 @@ export function quote(S,k,who='all',size=1){
   const H=Object.values(S.hh),n=H.length,sh=H.filter(h=>short(S,h)).length,over={need:1.12,strict:1.2}[who]||1,kids=S.people.filter(p=>p.small),q=who==='need'?kids.filter(p=>perHead(S,S.hh[p.hh])<LOW).length:kids.length,hot=S.people.filter(p=>S.jobs[p.job]?.by==='hotel').reduce((a,p)=>a+S.jobs[p.job].pay*S.jobs[p.job].days.length*4,0),quiet=S.econ<.93||on(S,'slow')||S.queue.some(e=>/slow|slump/.test(e.k)),old=S.people.filter(p=>p.age>74),ft=fixed(k,{who,size});
   // Jobs the hotel means to end are paid for every week, busy or quiet.
   const crew=S.people.filter(p=>S.jobs[p.job]?.by==='hotel'),kept=coming(S).some(e=>e.k==='closing')?crew.sort((a,b)=>b.rel-a.rel).slice(2):crew.filter(p=>p.held),keep=kept.reduce((a,p)=>a+S.jobs[p.job].pay*S.jobs[p.job].days.length*4,0);
-  const v={care:q*(size===2?70:35)*22-(size===1?q*100*22:0),cash:(who==='all'?n:sh*.75)*size*1200,jobs:(who==='all'||quiet?hot:keep)*size*.25,train:1500*(size===2?3:1),rent:who==='all'?0:who==='need'?sh*.75*size*1200:H.filter(h=>h.late.rent).length*size*1200,build:0,clinic:(who==='all'?n:who==='need'?H.filter(h=>perHead(S,h)<PENSION).length*.7:H.filter(h=>family(S,h).some(p=>p.child||p.age>65)).length)*size*1000,center:0,elder:old.reduce((a,p)=>a+(who==='strict'&&frail(p)<=.6&&!(S.t/DAY-p.alone<GAP)?0:(.25+frail(p)*.6+(who==='all'?ASKMORE:0))*28*70*size),0)*(who==='need'?.7:1),food:who==='all'?0:who==='need'?sh*2*size*140*4*.7:S.people.filter(p=>p.child).length*20*16*size,fare:S.people.filter(p=>away(S.jobs[p.job])).length*20*(size===2?14:9)*(who==='all'?1:.35),fair:0}[k];
-  return Math.round(v*(who==='all'?1:over)+(k==='build'&&S.prog.build?.done?0:ft))}
+  const v={care:q*(size===2?70:35)*22-(size===1?q*100*22:0),cash:(who==='all'?n:sh*.75)*size*1200,jobs:(who==='all'||quiet?hot:keep)*size*.25,train:1500*(size===2?3:1),rent:who==='all'?0:who==='need'?sh*.75*size*1200:H.filter(h=>h.late.rent).length*size*1200,build:who==='allow'?S.loan?.each||0:(S.loan?.each||0)+(S.site||S.prog.build&&S.prog.build.who!=='allow'&&(S.prog.build.begun||S.prog.build.done)?0:payment(LOAN.home*size*3)),clinic:(who==='all'?n:who==='need'?H.filter(h=>perHead(S,h)<PENSION).length*.7:H.filter(h=>family(S,h).some(p=>p.child||p.age>65)).length)*size*1000,center:0,elder:old.reduce((a,p)=>a+(who==='strict'&&frail(p)<=.6&&!(S.t/DAY-p.alone<GAP)?0:(.25+frail(p)*.6+(who==='all'?ASKMORE:0))*28*70*size),0)*(who==='need'?.7:1),food:who==='all'?0:who==='need'?sh*2*size*140*4*.7:S.people.filter(p=>p.child).length*20*16*size,fare:S.people.filter(p=>away(S.jobs[p.job])).length*20*(size===2?14:9)*(who==='all'?1:.35),fair:0}[k];
+  if(who==='rota')return ft;return Math.round(v*(who==='all'||k==='build'?1:over)+ft)}
 // The tin, day by day, until the town meets again: grants and tax come in, programs go out, and the staff are paid on Fridays if the money is there.
 // low is the least there will be once every wage and bill that has come due is counted, below zero when the council is short. late is who would be waiting for pay.
-function tin(S,prog,tax,cost,hotel){
-  const every=(S.every||1)*MONTH,D0=day(S),end=D0-D0%every+every,run={...prog},owed={},off={},late=new Set(),adult=S.people.filter(p=>!p.child),town=p=>S.jobs[p.job]?.by==='town',extra=(S.econ<.9?700:2000)+S.openings.reduce((n,o)=>n+(o.job.trained?0:o.job.pay*o.job.days.length*.6),0);let has=S.acct.town,low=has; // extra: Saturday shifts across the river, and jobs on the board that will soon be filled
+function tin(S,prog,tax,cost,hotel,shape){
+  const every=(S.every||1)*MONTH,D0=day(S),end=D0-D0%every+every,run={...prog},owed={},off={},late=new Set(),adult=S.people.filter(p=>!p.child),town=p=>S.jobs[p.job]?.by==='town',part=p=>{const w=weekly(S,p);return w?weekTax(w,shape,tax)/w:tax/100},owe=cost.build||0,extra=(S.econ<.9?700:2000)+S.openings.reduce((n,o)=>n+(o.job.trained?0:o.job.pay*o.job.days.length*.6),0);let has=S.acct.town,low=has; // extra: Saturday shifts across the river, and jobs on the board that will soon be filled
   for(const p of S.people)if(p.wage.town||town(p)){owed[p.id]=p.wage.town||0;off[p.id]=p.lean}
   const use=(k,n,some)=>{if(n<=0||!run[k])return true;if(has<n){low=Math.min(low,has-n);if(some)has=Math.max(0,has%2000);return false}has-=n;return true};
   for(let D=D0;D<end;D++){const d=D%7,m=D%MONTH,now=D===D0?mins(S):-1;
-    if(now<0){if(m===0)has+=S.grant;
-      for(const k in run){const c=run[k],f=k==='build'&&c.done?0:fixed(k,c),v=cost[k]-f;if((m===0||!(prog[k]===S.prog[k]&&c.days)&&D===D0+1)&&!use(k,f)){delete run[k];continue}
+    if(now<0){if(m===0)has+=S.grant+rentTax(S,shape,tax)-(shape==='step'?OFFICE:0);if(owe&&m===0){low=Math.min(low,has-owe);has=Math.max(0,has-owe)}
+      for(const k in run){if(k==='build')continue;const c=run[k],f=fixed(k,c),v=cost[k]-f;if((m===0||!(prog[k]===S.prog[k]&&c.days)&&D===D0+1)&&!use(k,f)){delete run[k];continue}
         use(k,k==='cash'||k==='jobs'||k==='food'&&c.who==='need'||k==='rent'&&c.who==='strict'?d===0?v/4:0:k==='rent'?m===0?v:0:k==='train'?m===1?v:0:k==='clinic'?m===15?v:0:k==='elder'?v/28:d<5?v/20:0,1)}}
     if(d<5&&now<900)has+=run.fare?.who==='all'?0:hotel*34;
     for(const p of adult)if(town(p)){const j=S.jobs[p.job];if(d===4&&off[p.id]&&!j.drive||owed[p.id]>j.pay*UNPAID)continue;if(j.days.includes(d)&&!j.drive&&now<j.e*60)owed[p.id]+=j.pay}
     if(d===4&&now<1125){
-      for(const p of S.people){if(owed[p.id]!==undefined){const g=Math.min(owed[p.id],Math.max(0,has));has-=g*(1-tax/100);owed[p.id]-=g}else{const j=S.jobs[p.job];has+=((j?earns(p,j)*daysIn(p,j):0)+(info[p.id].gigs?gig(p)*3.4:0))*tax/100}}has+=extra*tax/100;
+      for(const p of S.people){if(owed[p.id]!==undefined){const g=Math.min(owed[p.id],Math.max(0,has));has-=g*(1-part(p));owed[p.id]-=g}else if(!p.owns)has+=weekTax(weekly(S,p),shape,tax)*(info[p.id].gigs?1.13:1)}has+=extra*tax/100;
       let due=0;for(const id in owed)if(owed[id]>=1){due+=owed[id];late.add(id);if(owed[id]>S.jobs[S.P[id].job]?.pay*2.5)off[id]=1}else off[id]=0;low=Math.min(low,has-due)}
     for(const p of adult)if(town(p)){const j=S.jobs[p.job];if(j.drive&&owed[p.id]<=j.pay*UNPAID&&j.days.includes(d)&&now<j.e*60)owed[p.id]+=j.pay}
-    if(d===6&&now<1300)has+=Object.values(S.shops).reduce((n,b)=>n+b.draw/.9,0)*tax/100;
+    if(d===6&&now<1300)has+=S.people.reduce((n,p)=>n+(p.owns?weekTax(weekly(S,p),shape,tax):0),0);
     low=Math.min(low,has)}
   return{low:Math.round(low),late:[...late]}}
 // What the council can expect to take in and spend over a season, at today's settings.
-export function budget(S,prog=S.prog,tax=S.tax){
-  const wages=S.people.reduce((n,p)=>{const j=S.jobs[p.job];return n+(j?earns(p,j)*daysIn(p,j)*4:0)},0)+Object.values(S.shops).reduce((n,b)=>n+b.draw/.9*4,0)+12500*1.2,hotel=S.people.filter(p=>away(S.jobs[p.job])).length;
-  const staff=['waltJ','inezJ','omarJ'].reduce((n,k)=>n+(S.jobs[k]?S.jobs[k].pay*(lean(S,k)&&!S.jobs[k].drive?16:20):0),0),cost={};for(const k in prog)cost[k]=quote(S,k,prog[k].who,prog[k].size);
-  const taxes=wages*tax/100,inn=S.grant+taxes+(prog.fare?.who==='all'?0:hotel*34*20),out=staff+Object.values(cost).reduce((a,b)=>a+b,0);return{inn,out,taxes,staff,cost,has:S.acct.town,end:S.acct.town+inn-out,perHome:taxes/Object.keys(S.hh).length,...tin(S,prog,tax,cost,hotel)}}
+export function budget(S,prog=S.prog,tax=S.tax,shape=S.shape||'flat'){
+  const hotel=S.people.filter(p=>away(S.jobs[p.job])).length;
+  const staff=['waltJ','inezJ','omarJ'].reduce((n,k)=>n+(S.jobs[k]?S.jobs[k].pay*(lean(S,k)&&!S.jobs[k].drive?16:20):0),0),cost={};for(const k in prog)cost[k]=quote(S,k,prog[k].who,prog[k].size);if(S.loan&&!prog.build)cost.build=S.loan.each;
+  const taxes=townTax(S,shape,tax),run=shape==='step'?OFFICE:0,inn=S.grant+taxes+(prog.fare?.who==='all'?0:hotel*34*20),out=staff+run+Object.values(cost).reduce((a,b)=>a+b,0);return{inn,out,taxes,staff,run,cost,has:S.acct.town,end:S.acct.town+inn-out,perHome:taxes/Object.keys(S.hh).length,perLeft:(taxes-rentTax(S,shape,tax))/Object.keys(S.hh).length,...tin(S,prog,tax,cost,hotel,shape)}}
 export const net=(S,h)=>has(S,h)+(h.pot||0)-owes(h);

@@ -3,16 +3,17 @@
 // node dev/goals.mjs --quick                       are the counts sound? A few seconds
 // node dev/goals.mjs --check [chapter,chapter] [towns]   the four "Stage 1 is done when" rules, over the player's own town and 20 others.
 //                                                  All of it takes about ten minutes. For a quick look while tuning: --check rent,slump 5
+// WORKERS=3 (the default) is how many towns run at once. Run it under nice -n 19: more than a few froze a laptop.
 // Every option is the only thing the council does, with everything already running switched off first. So any difference from "none" is that option.
 import {Worker,isMainThread,parentPort} from 'node:worker_threads';
-import {availableParallelism} from 'node:os';
 import * as E from '../src/economy.mjs';
 import {CHAPTERS,begin} from '../src/chapters.mjs';
 import * as Programs from '../src/programs.mjs';
 import {SHOPS} from '../src/world.mjs';
 import {count,MEASURES} from '../src/goals.mjs';
 import {measure,replay,finish} from '../src/compare.mjs';
-const {PROGRAMS,LOWTAX}=Programs; // LOWTAX: the lowest rate at which a council with no programs still pays its staff on time
+const WORKERS=Math.max(1,+process.env.WORKERS||3);
+const {PROGRAMS,LOWTAX,NOSIZE}=Programs; // c.low: the lowest rate at which a council with no programs still pays its staff on time in that chapter
 const NOW=600, END=n=>n*E.MONTH*E.DAY+NOW; // the town meets, and the chapter ends, at ten in the morning
 const chapter=id=>CHAPTERS.find(c=>c.id===id), own=c=>c.seed||22, seeds=(c,n)=>[own(c),...Array.from({length:n},(_,i)=>own(c)+(i+1)*13)];
 const start=(c,seed)=>{const S=begin(E,c,seed);while(S.t<NOW)E.step(S);return S};
@@ -20,8 +21,9 @@ const start=(c,seed)=>{const S=begin(E,c,seed);while(S.t<NOW)E.step(S);return S}
 // ---------- the options ----------
 function options(c){
   const tools=c.tools==='all'?[...Object.keys(PROGRAMS),'tax']:Object.keys(c.tools),o={none:[]};
-  for(const k of tools)if(k!=='tax')for(const who of c.only?.who||Object.keys(PROGRAMS[k].who))for(const size of c.only?.size||[2])o[k+':'+who]=[{prog:{k,who,size}}];
-  if(tools.includes('tax'))for(const t of new Set([5,LOWTAX||5,15]))o['tax'+t]=[{tax:t}];
+  for(const k of tools)if(k!=='tax')for(const who of c.only?.who||Object.keys(PROGRAMS[k].who))for(const size of c.only?.size||[2])o[k+':'+who]=[{prog:NOSIZE[k]?.includes(who)?{k,who}:{k,who,size}}];
+  if(tools.includes('tax'))for(const t of new Set([5,c.low||LOWTAX,15]))if(t!==10)o['tax'+t]=[{tax:t}]; // every chapter opens at 10
+  if(tools.includes('tax'))o.step=[{tax:10,shape:'step'}];
   return o}
 const owners=Object.entries(SHOPS).map(([k,s])=>[k,s.owner]); // each owner's home has the owner's name
 function run({id,seed,opt,seasons,calm}){
@@ -32,14 +34,16 @@ function run({id,seed,opt,seasons,calm}){
   while(S.t<end){E.step(S);
     if(E.mins(S)===1200){eaten+=S.people.filter(p=>p.hh!=='dot').length;small||=S.people.some(p=>p.small)}
     if(E.dom(S)===E.MONTH-1&&E.mins(S)===1200){line.push({small,due:eaten,miss:S.sum.hungry-hungry});hungry=S.sum.hungry;eaten=0;small=false}}
-  return{goals:count(S),cost:spent()-before,alma:E.net(S,S.hh.alma),shops:owners.reduce((a,[k,h])=>a+E.net(S,S.hh[h])+S.acct[k]-(S.shops[k].owed||0),0),reach:k?E.reach(S,k):null,company:S.sum.company/S.sum.days*100,sales:S.sum.sales,behind:S.sum.behind/7,line}}
+  return{goals:count(S),cost:spent()-before,alma:E.net(S,S.hh.alma),shops:owners.reduce((a,[k,h])=>a+E.net(S,S.hh[h])+S.acct[k]-(S.shops[k].owed||0),0),reach:k?E.reach(S,k):null,company:S.sum.company/S.sum.days*100,sales:S.sum.sales,behind:S.sum.behind/7,rents:S.rentIdx*100,...ends(S),line}}
+// The working homes: one a quarter of the way up, and the one that paid most.
+function ends(S){const T=Object.entries(E.records(S).all.tax).filter(([h])=>h!=='alma'&&S.hh[h]&&S.people.some(p=>p.hh===h&&E.inWork(S,p))).map(x=>x[1]).sort((a,b)=>a-b);return{taxlow:T[Math.floor(T.length*.25)]||0,taxtop:T.at(-1)||0}}
 // Troubles that hit every home. The small surprises (a cold snap, a quiet fortnight) are part of normal times.
 const HARD=['winter','slump','surge','rents','closing'];
 
 // ---------- many towns at once ----------
 if(!isMainThread)parentPort.on('message',m=>{try{parentPort.postMessage({r:m.quick?quick(m.quick):run(m)})}catch(e){parentPort.postMessage({err:e.stack})}});
 const pool=[],waiting=[]; // workers stay for the whole run, so they only warm up once
-function all(jobs){return Promise.all(jobs.map(job=>new Promise((done,fail)=>{waiting.push({job,done,fail});if(pool.length<availableParallelism()){const w=new Worker(new URL(import.meta.url));pool.push(w);
+function all(jobs){return Promise.all(jobs.map(job=>new Promise((done,fail)=>{waiting.push({job,done,fail});if(pool.length<WORKERS){const w=new Worker(new URL(import.meta.url));pool.push(w);
   const next=()=>{const x=w.x=waiting.shift();if(x){w.ref();w.postMessage(x.job)}else w.unref()};w.next=next;
   w.on('message',m=>{const x=w.x;if(m.err)x.fail(Error(JSON.stringify(x.job)+'\n'+m.err));else x.done(m.r);next()});w.on('error',e=>w.x?.fail(e));next()}else pool.find(w=>!w.x)?.next()})))}
 // rows[option] = one result a town, the player's own town first
@@ -68,8 +72,10 @@ const CLEAR={
  alma:n=>2000*n,               // the same $20 a season, whoever's money it is
  shops:n=>2000*n               // all four owners together, homes and tills
 };
+// taxlow, taxtop: tax from a home near the bottom, and from the one that pays most. Two shapes of tax can raise the same and still ask different people.
+// rents: how high rents stand at the end, 100 at the start.
 // Things the town report shows that are not goals. An option that moves one of these has done something.
-const ALSO={company:()=>3,sales:(n,_,base)=>base*.03,behind:n=>n};
+const ALSO={rents:()=>5,taxlow:n=>300*n,taxtop:n=>300*n,company:()=>3,sales:(n,_,base)=>base*.03,behind:n=>n};
 const LESS=m=>m==='cost'||['kids','kidscare','kidsgap','homerent','tax','taxowed','care','caretired'].includes(m); // for these the chapter figure is better when it is lower
 const MONEY=['cost','alma','shops','sales'];
 const get=(r,m)=>MONEY.includes(m)||m in ALSO?r[m]:value(r,m);
@@ -119,7 +125,7 @@ async function check(only,towns=20){
     // 3. Compared with doing nothing, on anything the game counts except what it cost.
     const any=[...Object.keys(MEASURES),...Object.keys(ALSO)],idle=[];let does=0;
     for(const o of O){if(o==='none')continue;const lazy=[];for(const v in VIEW){const hit=any.some(m=>{const a=VIEW[v](o,m),b=VIEW[v]('none',m);return a!==null&&b!==null&&Math.abs(a-b)>=need(m)});
-        const q=(v==='own'?R[o].slice(0,1):R[o].slice(1)).map(r=>r.reach),told=q.filter(x=>x&&!x.homes&&x.why).length>q.length/2;if(!hit&&!told)lazy.push(v)}
+        const q=(v==='own'?R[o].slice(0,1):R[o].slice(1)).map(r=>r.reach),told=q.filter(x=>x&&(!x.homes&&x.why||x.small)).length>q.length/2;if(!hit&&!told)lazy.push(v)}
       if(lazy.length){const q=R[o][0].reach;idle.push(`${o} (${lazy.join(' and ')}${q?`, reached ${q.homes} homes in own town, cost ${show('cost',R[o][0].cost)}`:''})`)}else does++}
     say(!idle.length,c.id,'3 every option does something',idle.length?`nothing clear from ${idle.join('; ')}`:`${does} options change something clearly, or the game says why they reached nobody`);
     // 4. Everybody's suppers, no programs, all towns together. Rare: at most 1 in 50. Rise: at least 1 more in 100.
@@ -138,12 +144,12 @@ function quick(id){
   const pure=at=>{const was=JSON.stringify(S);sound(S,at);for(const k in PROGRAMS){const q=E.reach(S,k);say(q.homes>=0&&q.missed>=0&&(q.homes?q.why===null:typeof q.why==='string'),`reach ${k} is ${JSON.stringify(q)}`)}say(JSON.stringify(S)===was,'counting changed the town '+at)};
   // What really left people's pay: wages that came off what was owed, less what reached the home (so the two together fall by the tax). Shops' tax is in their own books.
   const wages=()=>S.people.reduce((a,p)=>a+Object.values(p.wage).reduce((x,y)=>x+y,0),0)+Object.values(S.hh).reduce((a,h)=>a+(h.earned.wages||0),0),books=()=>Object.values(S.shops).reduce((a,b)=>a+(b.out.tax||0),0),paid=()=>Object.values(E.records(S).all.tax).reduce((a,b)=>a+b,0);
-  const steps=[()=>{if(c.key)do_({prog:{k:c.key,who:'need',size:2}})},()=>do_({tax:15}),()=>{do_({tax:5});do_({prog:{k:'food',who:'all',size:2}})}];pure('on day one');
+  const steps=[()=>{if(c.key)do_({prog:{k:c.key,who:'need',size:2}})},()=>do_({tax:15,shape:'step'}),()=>{do_({tax:5});do_({prog:{k:'food',who:'all',size:2}})}];pure('on day one');
   // A game saved before the records existed: it has to load, play on and still count.
   const old=JSON.parse(JSON.stringify(S));delete old.rec;const O=E.copy(old);count(O);say(!O.rec,'counting added records to an old save');let i=0;
   while(S.t<end){if((S.t-NOW)%(E.MONTH*E.DAY)===0)steps[i++]?.();
-    const pay=E.mins(S)===1120&&E.dow(S)===4,shop=E.mins(S)===1295&&E.dow(S)===6,w=pay?wages():shop?books():0,r=paid();E.step(S);
-    if(pay||shop){const real=pay?w-wages():books()-w;tax+=real;say(paid()-r===real,`tax recorded ${paid()-r}, really paid ${real}`)}else say(paid()===r,'tax recorded when nobody was paid');
+    const pay=E.mins(S)===1120&&E.dow(S)===4,shop=E.mins(S)===1295&&E.dow(S)===6,rent=E.mins(S)===1435&&E.dom(S)===E.MONTH-1&&S.shape==='step',w=pay?wages():shop?books():0,r=paid();E.step(S);
+    if(pay||shop){const real=pay?w-wages():books()-w;tax+=real;say(paid()-r===real,`tax recorded ${paid()-r}, really paid ${real}`)}else if(rent)tax+=paid()-r;else say(paid()===r,'tax recorded when nobody was paid');
     if(E.mins(S)===NOW)(E.day(S)%7===0?pure:x=>sound(S,x))('on day '+E.day(S))}
   say(paid()===tax,'tax over the chapter does not add up');say(E.total(S)===S.total,'money does not balance');
   const a=measure(S),{line,...b}=finish(replay(JSON.parse(JSON.stringify(snap)),acts,end));say(JSON.stringify(a.goals)===JSON.stringify(b.goals),'a replay counts differently from live play');say(line.length===n&&line.every(l=>Object.values(l.goals).every(Number.isFinite)),'the season line is wrong');

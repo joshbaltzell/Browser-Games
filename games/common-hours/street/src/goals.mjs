@@ -31,7 +31,7 @@ export function count(S){
   const rent=H.filter(h=>h.rent&&!h.own);
   put('homerent',rent.length,()=>N(rent.filter(h=>!h.late.rent).length,rent.length,'homes',1,T(Math.round(A.late/7),null,'weeks',-1)));
   // Tax for this whole season: what has been paid so far, plus what the council expects for the weeks that are left. So a new rate shows at once, and the season ends on the real figure.
-  put('tax',H.length,()=>N(Math.round(R.now.taxed/H.length+E.budget(S).perHome*Math.max(0,4-R.now.weeks)/4),null,'$',-1,T(Math.round(sum(A.tax)/H.length),null,'$',-1)));
+  put('tax',H.length,()=>N(Math.round(R.now.taxed/H.length+E.budget(S).perLeft*Math.max(0,4-R.now.weeks)/4),null,'$',-1,T(Math.round(sum(A.tax)/H.length),null,'$',-1)));
   // The chapter figure is the most that was ever owed after a payday. The total time unpaid would hide how deep the hole got, and a debt cleared on the last day would vanish from the closing sum.
   put('taxowed',true,()=>N(sum(R.owed),null,'$',-1,T(A.owed,null,'$',-1)));
   const old75=P.filter(p=>E.frail(p)>0),help=E.helpers(S);

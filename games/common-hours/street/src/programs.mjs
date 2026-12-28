@@ -1,26 +1,26 @@
 // What the council can run, and what can happen to the town. Money is in cents. Effects live in economy.mjs.
 // Every program has three designs (who gets it) and two sizes. fix: paid each season whoever turns up.
-export const LOWTAX=7; // the lowest rate at which a council with no programs still pays its own staff on time in most towns. dev/goals.mjs shows it
+export const LOWTAX=7; // a low rate the player can choose. The rate a council with no programs needs differs by chapter: see `low` in chapters.mjs. dev/goals.mjs shows it
 export const TAXES=[0,5,LOWTAX,10,15,20,50];
 export const PROGRAMS={
  care:{name:'Childcare room',icon:'🧸',what:'Somewhere for small children to go after school and on Saturdays.',size:['Low fee, few staff','Free, well staffed'],fix:[2600,4600],
-  who:{all:['Every small child','Simple. Families who could pay get it too.'],need:['Lower-paid families','Cheaper, but there is a form and a cut-off.'],strict:['Only while a parent is at work','Cheapest. No help while someone is still looking.']}},
+  who:{all:['Every small child','Simple. Families who could pay get it too.'],need:['Lower-paid families','Cheaper, but there is a form and a cut-off.'],strict:['Only while a parent is at work','Cheapest. No help while someone is still looking.'],rota:['Neighbors’ rota','A sign-up sheet that asks the whole street. Nearly free, but people tire of it, and some days nobody can come.']}},
  cash:{name:'Help with the bills',icon:'✉️',what:'Money through the letter box every Monday.',size:['$3 a week','$6 a week'],fix:[0,0],
   who:{all:['Every home','Nobody is missed. Most of it goes to homes that were fine.'],need:['Homes that are short','Aimed well, but some never fill in the form.'],strict:['Workers and job hunters, 8 weeks a year','No forms, but it runs out. Retired people get nothing.']}},
  jobs:{name:'Keep-your-staff money',icon:'🛎️',what:'The council pays part of the hotel’s wages so it keeps people on.',size:['A quarter of wages','Half of wages'],fix:[0,0],
   who:{all:['Every week, busy or quiet','Steady, but you pay for jobs that were safe.'],need:['Quiet weeks only','Cheaper. It starts late, because the hotel has to show it is quiet.'],strict:['Quiet weeks, 12 weeks at most','Covers a short dip. In a long one it runs out.']}},
- train:{name:'Evening classes',icon:'🎓',what:'A season of evenings at the school. It can lead to better pay, if there are jobs that want it.',size:['1 place a season','3 places a season'],fix:[600,1200],
+ train:{name:'Evening classes',icon:'🎓',what:'A season of evenings at the school. About one in four do not pass. For the rest, better pay comes bit by bit.',size:['1 place a season','3 places a season'],fix:[600,1200],
   who:{all:['Any adult','First come, first served.'],need:['Low-paid or out of work','Leaves out people who could pay for a class themselves.'],strict:['People with no steady job','Small and cheap.']}},
  rent:{name:'Help with rent',icon:'🔑',what:'Three very different ways to make rent easier.',size:['Gentle','Strong'],fix:[0,0],
-  who:{all:['Cap every rent','Costs the council nothing. The landlord pays, and may stop fixing things.'],need:['Pay part of the rent for homes that are short','The council pays. Landlords can keep raising it.'],strict:['Only when rent is already late','Pays off what is owed, once a season. Does nothing before that.']}},
- build:{name:'Build new homes',icon:'🏗️',what:'A year of building. More homes means lower rents later.',size:['Three small homes','Six homes'],fix:[6500,11000],
-  who:{all:['Open to anyone','Rents ease for everybody, slowly.'],need:['Set aside for lower-paid families','Rents ease less overall, but lower-paid families get the first offers.'],strict:['Set aside for people with jobs in town','Rents ease less overall, but people who work on the street get the first offers.']}},
+  who:{all:['Cap every rent','Costs the council nothing. The landlord pays, may stop fixing things, and in time may shut a flat.'],need:['Pay part of the rent for homes that are short','The council pays. The rent itself stays as high as it was.'],strict:['Only when rent is already late','Pays off what is owed, once a season. Does nothing before that.']}},
+ build:{name:'Build new homes',icon:'🏗️',what:'More homes means lower rents later. The council borrows for its own homes, and pays it back over five years.',size:['Three small homes','Six homes'],fix:[0,0],
+  who:{all:['Open to anyone','Rents ease for everybody, slowly.'],need:['Set aside for lower-paid families','Rents ease less overall, but lower-paid families get the first offers.'],strict:['Set aside for people with jobs in town','Rents ease less overall, but people who work on the street get the first offers.'],allow:['Let owners build','Costs the council nothing. Owners add a home or two a year while rents are high. The first takes about a year.']}},
  clinic:{name:'Cheaper clinic',icon:'🩺',what:'The council pays part of each home’s health bill. Over the years, surprise bills get a little rarer.',size:['$10 off','$20 off'],fix:[0,0],
   who:{all:['Everyone','No form. Homes that could easily pay get it too.'],need:['Homes on a small income','Cheaper, with a form.'],strict:['Children and over-65s','No form. A home without either gets nothing.']}},
  center:{name:'Family center',icon:'🌈',what:'Advice, playgroups and company for parents. The bill starts now, and any change in the children takes years.',size:['Two days a week','Every day'],fix:[3200,6200],
   who:{all:['All families','Open door, no labels. Families doing fine come too.'],need:['Lower-paid families','Smaller. Some feel judged, so they come late or not at all.'],strict:['Families sent by the school','Only once there is trouble, and only for a while.']}},
  elder:{name:'Help at home',icon:'🫖',what:'Someone to help older people with shopping, stairs and supper.',size:['Short visits','Long visits'],fix:[500,900],
-  who:{all:['Everyone over 75','Grows as the town gets older. People ask more often when it is free.'],need:['Over 75, unless well off','Smaller, with a form.'],strict:['Only once they cannot manage','Cheaper. It starts after a day when nobody came.']}},
+  who:{all:['Everyone over 75','Grows as the town gets older. People ask more often when it is free.'],need:['Over 75, unless well off','Smaller, with a form.'],strict:['Only once they cannot manage','Cheaper. It starts after a day when nobody came.'],rota:['Neighbors’ rota','A sign-up sheet that asks the whole street. Nearly free, but people tire of it, and it reaches lonely people least.']}},
  food:{name:'Affordable food',icon:'🥕',what:'Three ways to bring the cost of food down.',size:['Gentle','Strong'],fix:[0,0],
   who:{all:['Freeze shop prices','Costs the council nothing. Shops order less, and shelves can run out.'],need:['Food vouchers for homes that are short','The council pays part of the shopping. There is a form.'],strict:['Free school lunches','Children only, on school days. No forms, and children who were fine get it too.']}},
  fare:{name:'Free buses',icon:'🚌',what:'Nobody drops a coin in Walt’s tin, so people out of work can ask around further from home.',size:['Off-peak only','All day'],fix:[200,400],
@@ -28,6 +28,10 @@ export const PROGRAMS={
  fair:{name:'Saturday street fair',icon:'🎪',what:'Music by the fountain. Company for people and customers for shops.',size:['A small band','A big day out'],fix:[5200,8800],
   who:{all:['Open to all','Everyone is invited. The bill is the same when it snows.']}}
 };
+// Building homes is the one thing the council may borrow for. home: what one costs. rate: interest each season. seasons: how long it takes to pay back.
+export const LOAN={home:55000,rate:.015,seasons:20};
+// Designs with no size to choose.
+export const NOSIZE={build:['allow'],care:['rota'],elder:['rota']};
 export const NEED=2500; // "short" means less than $25 to spare by the next rent day
 // days: how long it lasts. Long ones are the pressures that shape a chapter.
 export const EVENTS={

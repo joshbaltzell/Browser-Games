@@ -67,6 +67,10 @@ function strip(c,width,edge,x,y,z,n=60,parent=scene,basic){
 // ---------- the town ----------
 const pops=[], sway=[], BUS_X=9.5, LAMPS=[], SHUT={}, SIGN={}, trees=[];
 function sign(text,x,y,z,h=.8,bg='#fffaf0',fg='#7a3b22'){const c=document.createElement('canvas'),g=c.getContext('2d'),f='800 60px "Avenir Next","Trebuchet MS",sans-serif';g.font=f;c.width=g.measureText(text).width+60;c.height=100;g.font=f;g.fillStyle='#f6ecd6';g.beginPath();g.roundRect(0,0,c.width,100,22);g.fill();g.fillStyle=bg;g.beginPath();g.roundRect(7,7,c.width-14,86,16);g.fill();g.fillStyle=fg;g.textAlign='center';g.fillText(text,c.width/2,71);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(h*c.width/100,h),new T.MeshLambertMaterial({map:t,side:T.DoubleSide,alphaTest:.4}));m.position.set(x,y,z);m.castShadow=true;scene.add(m);signs.push(m);m.scale.setScalar(.001);return m}
+// Planks across a window, and paint coming off a wall.
+function patch(x,y,z,w,h,draw){const c=document.createElement('canvas');c.width=Math.round(w*90);c.height=Math.round(h*90);draw(c.getContext('2d'),c.width,c.height);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,alphaTest:.4}));m.position.set(x,y,z);m.visible=false;scene.add(m);return m}
+const boards=(x,y,z)=>patch(x,y,z,1.5,1.3,(g,w,h)=>{for(const[at,a]of[[.24,-.07],[.52,.05],[.79,-.03]]){g.save();g.translate(w/2,h*at);g.rotate(a);g.fillStyle='#f6ecd6';g.fillRect(-w*.48,-13,w*.96,26);g.fillStyle='#b98455';g.fillRect(-w*.46,-10,w*.92,20);g.fillStyle='#6b4a30';for(const s of[-1,1]){g.beginPath();g.arc(s*w*.41,0,3,0,7);g.fill()}g.restore()}});
+const peeling=(x,y,w,h)=>patch(x,y,-3.85,w,h,(g,W,H)=>{for(let i=0;i<7;i++){const a=W*(.2+.6*E.rnd({seed:7},'peel',x,i)),b=H*(.2+.6*E.rnd({seed:7},'flake',y,i)),r=W*(.07+.08*E.rnd({seed:7},'size',x+y,i)),blob=(k,c,d)=>{g.fillStyle=c;g.beginPath();for(let j=0;j<18;j++){const t=j/18*Math.PI*2,q=r*k*(.55+.8*E.rnd({seed:7},'edge',x,i,j));g.lineTo(a+Math.cos(t)*q,b+d+Math.sin(t)*q*1.3)}g.closePath();g.fill()};blob(1,'#8d6a50',4);blob(1,'#ead9bb',0);g.strokeStyle='#c9b18c';g.lineWidth=2;g.beginPath();g.moveTo(a-r*.5,b);g.lineTo(a,b+r*.2);g.lineTo(a+r*.4,b-r*.1);g.stroke()}});
 const signs=[], front=[]; // near trees, hidden up close so they never block the street
 let sky,waves=[],mountains,frontHinge,bus,car,monster,boat,fountain,homes,tokens,land,woods,peaks,extra={};
 function pop(m,delay){pops.push({m,delay});return m}
@@ -92,7 +96,7 @@ function buildTown(){
   P('care',sign('CHILDCARE ROOM',14.9,3.05,-3.6,.58,'#d9812e','#fffaf0'),paper('toybox',1.15,13.5,0,-2.6));P('train',sign('EVENING CLASSES',20.2,3.05,-3.6,.5,'#2f6b57','#fffaf0'));
   P('capped',sign('RENTS CAPPED',-20.5,4.5,-3.6,.6,'#6474b8','#fffaf0'),sign('RENTS CAPPED',25.4,3.6,-3.6,.5,'#6474b8','#fffaf0'));P('frozen',sign('PRICES FROZEN',-11.6,4.35,-3.6,.5,'#6474b8','#fffaf0'));P('lunch',sign('FREE LUNCHES',17.5,4.1,-3.6,.5,'#c98a1d','#fffaf0'));
   P('fare',sign('FREE RIDES',BUS_X+1.4,2.95,5.3,.5,'#2f6b57','#fffaf0'));P('clinic',sign('CHEAPER VISITS',-39.5,3.4,-3.6,.5,'#2f6b57','#fffaf0'));P('elder',paper('truck',1.7,-24.8,0,-1.9),sign('HELP AT HOME',-24.8,2,-1.85,.36,'#d9546a','#fffaf0'));
-  P('center',paper('center',6.4,-54.5,0,-4));P('site',paper('crane',9,57.5,0,-5),sign('NEW HOMES SOON',55,1.4,-2.5,.55,'#eab13c'));P('built',paper('bellwick',7.4,56.5,0,-4));
+  P('center',paper('center',6.4,-54.5,0,-4));P('site',paper('crane',9,57.5,0,-5));P('sitecouncil',sign('COUNCIL HOMES SOON',55,1.4,-2.5,.55,'#eab13c'));P('siteown',sign('OWNERS ARE BUILDING',55,1.4,-2.5,.55,'#eab13c'));P('rota',sign('NEIGHBORS’ ROTA',-33,1.5,-2.4,.4,'#eab13c'));P('shutflat',boards(-19.1,5.65,-3.7),sign('SHUT FOR REPAIRS',-19.1,5.02,-3.6,.34,'#c9503a','#fffaf0'));P('peel',peeling(-21.22,5.4,.8,2),peeling(-19.8,3.3,.8,1.5),peeling(-22.85,2.6,.7,1.8));P('peelrow',peeling(23.7,2.6,1.8,2),peeling(27.2,3.3,1.5,1.5));P('built',paper('bellwick',7.4,56.5,0,-4));
   P('fair',paper('band',3.4,2.2,0,7),paper('icecream',1.9,7.4,0,7),paper('stall',2.3,-10.6,0,7));
   P('picnic',paper('picnic',1.2,10.6,0,10.6));P('snowman',paper('snowman',1.9,-10.8,0,10.2));P('kite',paper('kite',2.2,17,5.4,11));
   // Dot's opens up: the back wall and tables stand behind a front that folds down
@@ -311,17 +315,22 @@ const night=h=>h<12?1-smooth((h-5)/1.6):smooth((h-18.2)/1.8);
 // ---------- the council's programs, where you can see them ----------
 const letters=[];let letterM;
 function letterMat(){if(letterM)return letterM;const c=document.createElement('canvas');c.width=120;c.height=84;const x=c.getContext('2d');x.fillStyle='#fffaf0';x.beginPath();x.roundRect(2,2,116,80,10);x.fill();x.fillStyle='#f3dcae';x.fillRect(10,10,100,64);x.strokeStyle='#b9603a';x.lineWidth=5;x.beginPath();x.moveTo(10,10);x.lineTo(60,48);x.lineTo(110,10);x.stroke();x.fillStyle='#d9546a';x.beginPath();x.arc(60,50,10,0,7);x.fill();const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return letterM=new T.MeshBasicMaterial({map:t,side:T.DoubleSide,transparent:true,alphaTest:.3})}
-function post(){for(const q of pots)if(S.hh[q.h]){const L=S.led.cash,got=(L.homes[q.h]||0)>(q.got||0);q.got=L.homes[q.h]||0;if(!got)continue;const m=new T.Mesh(new T.PlaneGeometry(1.1,.77),letterMat());scene.add(m);letters.push({m,q,t:-Math.random()*1.5,x:PLACES.hall.x})}}
-let cashSeen=0;
+// The money goes in just after midnight. The envelope waits until somebody at that home is up to open it.
+const awake=id=>hour>=6&&hour<22&&!!S.P[id]&&S.P[id].act?.k!=='sleep';
+function post(){for(const q of pots)if(S.hh[q.h]){const L=S.led.cash,got=(L.homes[q.h]||0)>(q.got||0);q.got=L.homes[q.h]||0;if(got)q.mail=1}}
+function deliver(q){q.mail=0;if(zoom>=.62)return;const m=new T.Mesh(new T.PlaneGeometry(1.1,.77),letterMat());scene.add(m);letters.push({m,q,t:-Math.random()*1.5,x:PLACES.hall.x})}
+let cashSeen=null; // null until the first look, so that opening a saved game does not post old envelopes again
 function programsUpdate(dt){
-  const P=S.prog,sat=E.dow(S)===5,on={care:P.care,train:P.train&&(hour>16||hour<7||zoom>.3),capped:P.rent?.who==='all',frozen:P.food?.who==='all',lunch:P.food?.who==='strict',fare:P.fare,clinic:P.clinic,elder:P.elder&&hour>8&&hour<18,center:P.center,site:P.build&&!P.build.done,built:S.homes>0,fair:P.fair&&(sat&&hour>8.5&&hour<18.5||zoom>.3)&&!E.on(S,'cold')};
+  const P=S.prog,sat=E.dow(S)===5,own=P.build?.who==='allow'&&S.rentIdx>=1.05,open=homes.opened,on={care:P.care&&P.care.who!=='rota',rota:P.care?.who==='rota'||P.elder?.who==='rota',shutflat:S.shut&&open!=='flats',peel:S.wear>.25&&open!=='flats',peelrow:S.wear>.25&&open!=='row',train:P.train&&(hour>16||hour<7||zoom>.3),capped:P.rent?.who==='all',frozen:P.food?.who==='all',lunch:P.food?.who==='strict',fare:P.fare,clinic:P.clinic,elder:P.elder&&P.elder.who!=='rota'&&hour>8&&hour<18,center:P.center,site:S.site||own,sitecouncil:S.site,siteown:own&&!S.site,built:S.homes>0,fair:P.fair&&(sat&&hour>8.5&&hour<18.5||zoom>.3)&&!E.on(S,'cold')};
   for(const k in on)for(const m of SIGN[k]){const v=!!on[k];if(m.visible!==v){m.visible=v;if(v&&!jumped)m.userData.grow=0}if(v&&m.userData.grow<1){m.userData.grow=Math.min(1,m.userData.grow+dt*2);const g=m.userData.grow;m.scale.setScalar(Math.max(.001,1+1.9*Math.pow(g-1,3)+.9*Math.pow(g-1,2)))}}
   extra.worksign.visible=extra.works.visible=!!S.works;extra.bellwick.visible=extra.hotelsign.visible=zoom>.55;extra.alder.visible=zoom>.8;if(!S.works)extra.worksign.visible=false;
-  const c=S.led.cash?.cost||0;if(c>cashSeen&&zoom<.62)post();cashSeen=c;
-  for(let i=letters.length;i--;){const l=letters[i];l.t+=dt/1.6;const p=clamp(l.t,0,1);l.m.visible=l.t>0;l.m.position.set(lerp(l.x,l.q.at.pos.x,p),1.2+Math.sin(p*Math.PI)*6,lerp(-3,-2.4,p));l.m.rotation.set(0,yaw,Math.sin(p*14)*.35);if(l.t>=1){scene.remove(l.m);letters.splice(i,1);l.q.hop=.6;sound.play('paper',.12)}}
+  const c=S.led.cash?.cost||0;if(cashSeen===null){cashSeen=c;for(const q of pots)q.got=S.led.cash?.homes[q.h]||0}if(c>cashSeen)post();cashSeen=c;for(const q of pots)if(q.mail&&awake(q.h==='bruno'?'priya':q.id))deliver(q);
+  for(let i=letters.length;i--;){const l=letters[i];l.t+=dt/1.6;const p=clamp(l.t,0,1);l.m.visible=l.t>0;l.m.position.set(lerp(l.x,l.q.at.pos.x,p),1.2+Math.sin(p*Math.PI)*6,lerp(-3,-2.4,p));l.m.rotation.set(0,yaw,Math.sin(p*14)*.35);if(l.t>=1){scene.remove(l.m);letters.splice(i,1);l.q.hop=.6;sound.play('paper',.12);kettle(l.q)}}
   if(vanT>0){vanT-=dt;extra.van.visible=true;const u=1-vanT/7;extra.van.position.x=u<.4?lerp(-20,46,smooth(u/.4)):u<.75?46:lerp(46,110,(u-.75)/.25);extra.van.position.y=.05+.05*Math.sign(Math.sin(time*20))}else extra.van.visible=false;
 }
 let vanT=0;
+// The check goes to every home, so it also goes to one that is doing well. Priya has a word about it, once a season.
+let kettles=-1,shelf=0;function kettle(q){const h=S.hh.bruno;if(q.h!=='bruno'||S.prog.cash?.who!=='all'||kettles===E.season(S)||E.outlook(S,h)<=12000||h.late.rent+h.late.bills>0)return;kettles=E.season(S);const p=people.find(p=>p.id==='priya'),L=[(E.on(S,'cold')?'Heating':'Bill')+' money! I was warm already.','Another envelope! The kettles have a shelf now.','More bill money! I have run out of places to put a kettle.'];const say=t=>awake('priya')&&bubble(p.hidden?{...q.at,hidden:false}:p,t);if(!p||zoom>.32||!awake('priya'))return kettles=-1;say(L[shelf%3]);if(shelf++%3===0)setTimeout(()=>say('I am now warm, with a second kettle.'),3200)}
 
 // ---------- camera and input ----------
 let S,B,clockNow=0,hour=6,hv=6,time=0,zoom=+(Q.get('z')??0),zoomTo=zoom,focus=+(Q.get('x')??2.5),focusTo=focus,yaw=0,yawTo=0,followed=null,paused=true,fast=false,skip=null;
@@ -406,18 +415,20 @@ function rebuild(){if(E.day(S)>8*28)return;try{const p=firstPage(),w=walk(p,game
 // The town as it stood when each meeting opened, before anything was chosen, kept as text. They are also written to storage, squeezed small.
 // One that is missing (an older save, or a full storage) is played again from the nearest one before it. Same luck, same choices, same town.
 const PAGE='common-hours-page-';let pages=[],turning=false;
+// kids: how each child stood, so that the next meeting can say what changed.
+const since=(s,b)=>({S:measure(s),B:measure(b),kids:Object.fromEntries(s.people.filter(p=>p.age<22).map(p=>[p.id,{well:p.well,company:p.company,small:!!p.small,job:!!s.jobs[p.job],miss:E.records(s).all.miss?.[p.id]||0}]))});
 const meetAt=i=>i*daysPer()*1440+600, newRun=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pageKeys=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith(PAGE)).sort((a,b)=>a.slice(PAGE.length)-b.slice(PAGE.length))}catch(e){return[]}};
 const dropPages=after=>{pages.length=Math.min(pages.length,after+1);for(const k of pageKeys())if(+k.slice(PAGE.length)>after)try{localStorage.removeItem(k)}catch(e){}};
 const pageText=p=>JSON.stringify({n:p.line.length,trail:p.trail,from:p.from,hist:p.hist,S:{...p.S,ev:[]},B:{...p.B,ev:[]}});
 const openPage=text=>{const p=JSON.parse(text);return{line:game.line.slice(0,p.n),trail:p.trail,from:p.from,hist:p.hist,S:E.copy(p.S),B:E.copy(p.B)}};
-function firstPage(){const S=E.copy(game.snap),B=E.copy(game.snap);for(const k in B.prog)E.act(B,{prog:{k,who:null}});return{line:[],trail:null,from:{S:measure(S),B:measure(B)},hist:newHist(S),S,B}}
+function firstPage(){const S=E.copy(game.snap),B=E.copy(game.snap);for(const k in B.prog)E.act(B,{prog:{k,who:null}});E.act(B,{tax:game.ch.low});return{line:[],trail:null,from:since(S,B),hist:newHist(S),S,B}}
 async function squeeze(text){const b=new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)}
 const unsqueeze=s=>new Response(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 function keepPage(i,p){const text=pages[i]=pageText(p),run=game.run;squeeze(text).then(z=>{if(!gone&&game.run===run&&pages[i]===text)localStorage.setItem(PAGE+i,run+'|'+z)}).catch(()=>{})}
 async function readPage(i){if(pages[i])return pages[i];const run=game.run;try{const v=localStorage.getItem(PAGE+i),at=v?v.indexOf('|'):-1;if(at<0||v.slice(0,at)!==run)return null;const text=await unsqueeze(v.slice(at+1));return game.run===run?pages[i]??=text:null}catch(e){return null}}
 // Plays a page forward with the choices already made, the same way the live town does it, up to the moment `end`.
-function*walk(p,acts,end){const s=p.S,b=p.B;for(let n=0;s.t<end;){if(E.mins(s)===600&&E.day(s)%daysPer()===0){for(const x of acts)if(x.t===s.t)E.act(s,x.a);delete s.broke;mark(s);p.from={S:measure(s),B:measure(b)}}
+function*walk(p,acts,end){const s=p.S,b=p.B;for(let n=0;s.t<end;){if(E.mins(s)===600&&E.day(s)%daysPer()===0){for(const x of acts)if(x.t===s.t)E.act(s,x.a);delete s.broke;mark(s);p.from=since(s,b)}
   E.step(s);record(s,p.hist);E.step(b);s.ev.length=b.ev.length=0;if(E.mins(s)===1200){const t={trail:p.trail};keepTrail(t,s);p.trail=t.trail;if(E.dom(s)===27)p.line.push(lineOf(s,b))}if(++n%200===0)yield}}
 async function rewind(i){if(turning||!game.ch||i<0||i>game.meet)return;turning=true;stopAsking();document.body.inert=true;paused=true;skip=null;
   try{let p=null,j=i;for(;j>0&&!p;j--){const text=await readPage(j);if(text){p=openPage(text);break}}
@@ -426,8 +437,8 @@ async function rewind(i){if(turning||!game.ch||i<0||i>game.meet)return;turning=t
     Object.assign(game,{acts:game.acts.filter(x=>x.t<meetAt(i)),line:p.line,trail:p.trail,from:p.from,meet:i,said:(game.said||[]).filter(x=>x.m<i),alts:null,after:null,saved:null,phase:'meeting'});hist=p.hist;B=p.B;followed=null;homes.open(null);setTown(p.S);dropPages(i);save();ui.phase()}
   finally{turning=false;document.body.inert=false}}
 const lineOf=(S,B)=>({s:E.season(S),a:season(S),b:season(B),prog:Object.fromEntries(Object.entries(S.prog).map(([k,c])=>[k,c.who])),ev:S.now.map(e=>e.k)});
-function setTown(s){S=s;clockNow=S.t;hv=hour=(S.t%1440)/60;leafKey='';for(const p of people){p.hidden=true;p.g.visible=false;p.board=null;p.crowd=null;p.kk=null}for(const q of pots){q.s=-1;q.got=S.led.cash?.homes[q.h]||0}for(const k in trade)trade[k].sold=0;for(const k in felt)delete felt[k];cashSeen=S.led.cash?.cost||0;S.ev.length=0;lastEv=S.t;jumped=true;setTimeout(()=>jumped=false,200)}
-function startChapter(id,seed){stopAsking();const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.run=newRun();game.last=null;game.result=null;game.said=[];dropPages(-1);game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});game.from={S:measure(S),B:measure(B)};mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
+function setTown(s){S=s;clockNow=S.t;hv=hour=(S.t%1440)/60;leafKey='';for(const p of people){p.hidden=true;p.g.visible=false;p.board=null;p.crowd=null;p.kk=null}for(const q of pots){q.s=-1;q.got=S.led.cash?.homes[q.h]||0;q.mail=0}for(const k in trade)trade[k].sold=0;for(const k in felt)delete felt[k];cashSeen=S.led.cash?.cost||0;S.ev.length=0;lastEv=S.t;jumped=true;setTimeout(()=>jumped=false,200)}
+function startChapter(id,seed){stopAsking();const c=CHAPTERS.find(x=>x.id===id);const s=begin(E,c,seed);while(s.t<600)E.step(s);game.ch=c;game.snap=E.copy(s);game.acts=[];game.guess=null;game.line=[];game.alts=null;game.picks=null;game.after=null;game.trail=null;game.run=newRun();game.last=null;game.result=null;game.said=[];dropPages(-1);game.meet=0;game.phase='intro';hist=newHist(s);setTown(s);B=E.copy(s);for(const k in B.prog)E.act(B,{prog:{k,who:null}});E.act(B,{tax:c.low});game.from=since(S,B);mark();paused=true;followed=null;homes.open(null);tokens.lens='money';save();return c}
 const mark=(s=S)=>{s.mark={};for(const k in s.led)s.mark[k]={homes:{...s.led[k].homes},missed:{...s.led[k].missed},cost:s.led[k].cost}};
 // Everyone comes to the square outside the town hall. How they stand depends on how they are doing compared with Bellwick.
 function gather(){let i=0;for(const p of people){const s=S.P[p.id];if(!s){p.crowd=null;continue}const row=i%4,col=Math.floor(i/4);p.crowd=[-31+(col-3)*2.15+(row%2)*1.05,-.6+row*1.35];const d=E.net(S,S.hh[s.hh])-(B.hh[s.hh]?E.net(B,B.hh[s.hh]):0);p.cheer=game.meet?d>250?1:d<-400?-1:0:0;p.hop=R(.1,.5);p.w=null;i++}focusTo=-31;followed=null;homes.open(null);setZoom(.06)}
@@ -445,20 +456,22 @@ function advance(){
 // Each press starts again from how the meeting opened and puts every choice of this meeting on top. So trying things out first leaves no trace, and a replay matches.
 function act(a){const same=x=>x.t===S.t&&('tax'in a&&'tax'in x.a||a.prog&&x.a.prog?.k===a.prog.k);game.acts=game.acts.filter(x=>!same(x));game.acts.push({t:S.t,a});
   const text=game.meet&&pages[game.meet],fresh=game.meet?text&&E.copy(JSON.parse(text).S):E.copy(game.snap);if(!fresh||fresh.t!==S.t)return E.act(S,a);fresh.mark=S.mark;S=fresh;for(const x of game.acts)if(x.t===S.t)E.act(S,x.a)}
-function go(){scatter();mark();game.from={S:measure(S),B:measure(B)};game.phase='play';paused=false;save()}
+function go(){scatter();mark();game.from=since(S,B);game.phase='play';paused=false;save()}
 // Jump to the next meeting without missing it: time runs fast while you watch the season pass.
 function skipAhead(){const end=(Math.floor((S.t-600*1)/1440/daysPer())+1)*daysPer()*1440+600,left=end-S.t;skip={rate:left/clamp(left/1440/28*4.2,3,13)};if(followed){followed=null}homes.open(null);ui.pick(null);setZoom(Math.max(zoomTo,.5));focusTo=0;paused=false}
 // The same chapter again with other choices for its main program. Everything else stays as the player chose it.
 let asking=0,busy=[];const stopAsking=()=>{asking++;busy.forEach(w=>w.terminate());busy=[]}; // leaving the account ends its what-ifs
 function whatIfs(done){stopAsking();const me=asking,k=game.ch.key,end=S.t,t0=game.snap.t,had=game.acts.filter(x=>x.a.prog?.k===k&&x.a.prog.who).at(-1)?.a.prog,size=(S.prog[k]||had)?.size||2,rest=game.acts.filter(x=>x.a.prog?.k!==k),at=a=>({t:t0,a}),only=(k,who,size)=>at({prog:{k,who,size}});
-  const off=Object.keys(game.snap.prog).map(k=>only(k,null)),low=PROG.LOWTAX||5,R={none:[only(k,null),...rest],all:[only(k,'all',size),...rest],need:[only(k,'need',size),...rest],strict:[only(k,'strict',size),...rest]};
+  const off=Object.keys(game.snap.prog).map(k=>only(k,null)),low=game.ch.low,plain=(k,w)=>PROG.NOSIZE[k]?.includes(w),R={none:[only(k,null),...rest],all:[only(k,'all',size),...rest],need:[only(k,'need',size),...rest],strict:[only(k,'strict',size),...rest]};
   if(game.ch.tools.build)R.build=[only(k,null),...rest.filter(x=>x.a.prog?.k!=='build'),only('build','all',2)].sort((a,b)=>a.t-b.t);
-  if(game.ch.tools.tax)R.low=[...off,at({tax:low})]; // leaving people more of their pay is a route too
+  if(game.ch.tools.build)R.allow=[only(k,null),...rest.filter(x=>x.a.prog?.k!=='build'),only('build','allow',1)].sort((a,b)=>a.t-b.t);
+  if(PROG.PROGRAMS[k].who.rota&&!game.ch.only)R.rota=[only(k,'rota',1),...rest];
+  if(game.ch.tools.tax)R.low=[...off,at({tax:low,shape:'flat'})]; // leaving people more of their pay is a route too
   if(game.ch.versus)R.other=[only(game.ch.versus,'all',2),...rest.filter(x=>x.a.prog?.k!==game.ch.versus)]; // some questions compare two programs
   // Two lists of choices are the same if the town starts the same way and the later choices match. The same run is done once, and shown once.
-  const sig=acts=>{const s={tax:game.snap.tax,prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,c.who+c.size]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?a.prog.who+a.prog.size:null);if(t>t0)later.push([t,a.tax??null,a.prog?.k||'',id]);else{if('tax'in a)s.tax=+a.tax;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,Object.entries(s.prog).sort(),later])};
+  const sig=acts=>{const key_=(k,w,z)=>w+(plain(k,w)?'':z),s={tax:game.snap.tax,shape:game.snap.shape||'flat',prog:Object.fromEntries(Object.entries(game.snap.prog).map(([k,c])=>[k,key_(k,c.who,c.size)]))},later=[];for(const{t,a}of acts){const id=a.prog&&(a.prog.who?key_(a.prog.k,a.prog.who,a.prog.size):null);if(t>t0)later.push([t,a.tax??null,a.shape??null,a.prog?.k||'',id]);else{if('tax'in a)s.tax=+a.tax;if(a.shape)s.shape=a.shape;if(a.prog){if(id)s.prog[a.prog.k]=id;else delete s.prog[a.prog.k]}}}return JSON.stringify([s.tax,s.shape,Object.entries(s.prog).sort(),later])};
   const mine=sig(game.acts),seen={},alone=sig(game.acts.filter(x=>x.t===t0&&x.a.prog?.k===k)),rows={same:[],lowtax:low,you:{rest:mine!==alone&&!(R.low&&mine===sig(R.low))}};let left=1;const ready=()=>{if(--left)return;for(const key of rows.same){rows[key]=rows[seen[sig(R[key])]];if(key==='low'&&rows.low===rows.none)rows.lowIsNone=true}done(rows)};
-  for(const key of['none','all','need','strict','build','low','other']){if(!R[key])continue;const g=sig(R[key]);if(seen[g]){rows.same.push(key);continue}seen[g]=key;if(g===mine){rows[key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;run(R[key],r=>{rows[key]=r;ready()})}
+  for(const key of['none','all','need','strict','rota','allow','build','low','other']){if(!R[key])continue;const g=sig(R[key]);if(seen[g]){rows.same.push(key);continue}seen[g]=key;if(g===mine){rows[key]={...measure(S),line:game.line.map(l=>l.a),mine:1};continue}left++;run(R[key],r=>{rows[key]=r;ready()})}
   ready();
   function run(acts,then){let told=false,late;const cb=r=>{if(told)return;told=true;clearTimeout(late);if(me===asking)then(r)},snap=JSON.parse(JSON.stringify(game.snap));let w;try{w=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})));busy.push(w);w.onmessage=e=>{w.terminate();cb(e.data.row)};w.onerror=()=>{w.terminate();clearTimeout(late);slow()};late=setTimeout(slow,30000);w.postMessage({id:1,snap,acts,end})}catch(e){clearTimeout(late);slow()} // a browser can drop a worker without a word: then the page works it out too, and the first answer counts
     function slow(){const g=replay(snap,acts,end),f=()=>{if(told||me!==asking)return;const t=performance.now();let r;do{r=g.next()}while(!r.done&&performance.now()-t<12);r.done?cb(r.value):setTimeout(f,4)};f()}}}
@@ -474,6 +487,8 @@ let cold=0;function eventsUpdate(dt){
   cold+=((E.on(S,'cold')?1:0)-cold)*Math.min(1,dt*.8);snow.visible=cold>.05;if(snow.visible){sway(snow,1.1,1);snow.material.opacity=cold}
   const s=seasonOf(S),c={Spring:'#f7b7c4',Autumn:'#d9812e',Summer:null,Winter:null}[s];fall.visible=!!c&&near&&cold<.3;if(fall.visible){fall.material.color.set(c);sway(fall,.7,1.4)}
   snowGround.forEach(m=>{m.visible=cold>.05;m.material.opacity=cold*.8});noBus.visible=E.on(S,'bridge')}
+// Tells the music where the player is, so it can choose a song.
+const playing=()=>{const q=game.phase,where=q==='menu'?'title':q==='play'?'street':q==='end'?'ending':'meeting';sound.scene?.({where,chapter:where==='title'?null:game.ch?.id??null,fast:where==='street'&&!paused&&(fast||!!skip)})};
 const rateNow=()=>skip?skip.rate:4.8*Math.exp(Math.max(0,zoom)*5.7)*(fast?3:1);
 function tick(dt,run=true){
   time+=dt;if(run){const m=clockNow%1440,nightly=!skip&&zoom<.2&&(m>=1385||m<325)&&!(followed&&homes.opened),r=nightly?Math.max(26,rateNow()):rateNow();clockNow+=dt*r;while(clockNow>=S.t+E.TICK)if(!advance()){clockNow=S.t;break}}
@@ -490,18 +505,19 @@ function tick(dt,run=true){
 let openT;
 async function start(){
   await loadArt();buildTown();buildAnimals();buildSky();
-  const had=!Q.has('ch')&&load();if(!had){const s=begin(E,CHAPTERS[0]);while(s.t<600)E.step(s);S=s;B=E.copy(s);hist=newHist(s)}
+  const had=!Q.has('ch')&&load();if(!had){const s=begin(E,CHAPTERS[0]);while(s.t<600)E.step(s);S=s;B=E.copy(s);E.act(B,{tax:CHAPTERS[0].low});hist=newHist(s)}
   clockNow=S.t;for(const p of PEOPLE)new Puppet(p.id);buildSigns();buildEvents();
-  const face=n=>{const c=document.createElement('canvas');c.width=c.height=128;const k=(LOOK[n]?baseOf(S.P[n]||{id:n,age:LOOK[n].age}):n)+'-stand',[x,y,w,h]=rect[k].r,s=Math.min(w,h*.56);c.getContext('2d').drawImage(img[k],x+(w-s)/2,y+2,s,s,2,4,124,124);return c};
+  // With a level, 0 to 3, it is the whole child: sitting to think, standing, striding or jumping. The same level is the same picture in both towns.
+  const FIGURE=['sit','stand','walka','x1'],face=(n,level)=>{const c=document.createElement('canvas');c.width=c.height=128;const base=LOOK[n]?baseOf(S.P[n]||{id:n,age:LOOK[n].age}):n,full=level!==undefined,v=base+'-'+(full?FIGURE[level]:'stand'),k=rect[v]?v:base+'-stand',[x,y,w,h]=rect[k].r,s=Math.min(w,h*.56);if(full){const q=200/rect[base+'-stand'].r[3];c.width=Math.round(w*q);c.height=Math.round(h*q);c.getContext('2d').drawImage(img[k],x,y,w,h,0,0,c.width,c.height);return c}c.getContext('2d').drawImage(img[k],x+(w-s)/2,y+2,s,s,2,4,124,124);return c};
   tokens=makeTokens({scene,face,getS:()=>S,stage,E});size();
-  ui=startUI({get S(){return S},get B(){return B},get hist(){return hist},game,CHAPTERS,people:PEOPLE,face,sound,tokens,homes,follow:id=>follow(people.find(p=>p.id===id)),unfollow:()=>{followed=null;homes.open(null)},look:x=>{focusTo=x},
+  ui=startUI({get S(){return S},get B(){return B},get hist(){return hist},game,CHAPTERS,people:PEOPLE,face,sound,tokens,homes,scene:playing,follow:id=>follow(people.find(p=>p.id===id)),unfollow:()=>{followed=null;homes.open(null)},look:x=>{focusTo=x},
     act,go,skipAhead,startChapter,gather,scatter,stand,rewind,whatIfs,save,setZoom,get zoom(){return zoomTo},get x(){return focusTo},rate:()=>rateNow(),get skipping(){return !!skip},pause:v=>{paused=v},speed:v=>fast=v,home:()=>{game.phase='menu';paused=true;save()},wipe:()=>{gone=true;try{localStorage.removeItem(SAVE);for(const k of pageKeys())localStorage.removeItem(k)}catch(e){}location.reload()}});
   input();if(Q.has('ch')){startChapter(Q.get('ch'),+Q.get('seed')||0);for(const x of(Q.get('do')||'').split(',').filter(Boolean)){const[k,w,z]=x.split(':');act(k==='tax'?{tax:+w}:{prog:{k,who:w,size:+z||2}})}
     if(Q.has('day')){if(Q.get('ch')==='years')game.picks=PICK.ids.slice(0,3);go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
   setZoom(zoomTo);if(Q.has('x'))focusTo=focus=+Q.get('x');ui.phase(true);
   window.town={count,people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,rewind,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},get zoom(){return zoom},act,px};
   let last=performance.now(),uiT=1,slow=0;renderer.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;camera(dt);tick(dt,!paused);light(hv);
-    if((uiT+=dt)>.25){uiT=0;ui.refresh(clockNow);sound.mood({night:night(hv),season:seasonOf(S),zoom:clamp(zoom,0,1),snow:cold,trouble:S.now.some(e=>EVENTS[e.k].bad&&e.to-E.day(S)>0)?1:0})}tag();renderer.render(scene,cam)});
+    if((uiT+=dt)>.25){uiT=0;ui.refresh(clockNow);playing();sound.mood({night:night(hv),season:seasonOf(S),zoom:clamp(zoom,0,1),snow:cold,trouble:S.now.some(e=>EVENTS[e.k].bad&&e.to-E.day(S)>0)?1:0})}tag();renderer.render(scene,cam)});
   addEventListener('pagehide',save);document.body.classList.add('ready');
 }
 start();
