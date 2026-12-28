@@ -58,7 +58,7 @@ export function startUI(G){
   // ---------- cards for a person, a home, a shop and the town ----------
   function person(S){const c=E.card(S,sel.person),f=document.createDocumentFragment(),net=c.earned-c.spent,p=S.P[sel.person],kid=p.child,h=S.hh[p.hh];
     add(f,add(el('div','who'),pic(sel.person),add(el('div'),el('h2','',c.name),el('p','role',`${p.age} · ${c.role}`))),el('p','line',c.line));
-    add(f,add(el('section','now'),el('h3','','Right now'),el('p','big',c.now+(p.mode==='hotel'?', across the river':p.act?.k==='sleep'&&S.shops[p.at]?', upstairs':'')+(c.goal?`. Next: ${low(c.goal)}`:'')),c.because?el('p','',c.because):null,c.alt?el('p','quiet',`Also thought about: ${low(c.alt.label)} (${c.alt.why}).`):null));
+    add(f,add(el('section','now'),el('h3','','Right now'),el('p','big',c.now+(p.mode==='hotel'?', across the river':'')+(c.goal?`. Next: ${low(c.goal)}`:'')),c.because?el('p','',c.because):null,c.alt?el('p','quiet',`Also thought about: ${low(c.alt.label)} (${c.alt.why}).`):null));
     const life=el('div','life');for(const[n,w,cls,why]of kid?c.life.slice(1):c.life){const H=G.hist.p[sel.person],i=n==='Rest'?0:n==='Company'?1:-1,now=[p.rest,p.company][i],diff=i>=0&&H?.length?now-H.at(-Math.min(7,H.length))[i]:0,b=el('b','',w);if(Math.abs(diff)>.04)b.append(' ',arrow(diff));const d=add(el('div',cls),el('span','',n),b);d.title=why;life.append(d)}
     if(kid)life.append(add(el('div',p.well>.6?'ok':p.well>.48?'mid':'bad'),el('span','','Start in life'),el('b','',p.well>.72?'Flying':p.well>.6?'Strong':p.well>.48?'Shaky':'Rough')));
     if(!kid)add(f,add(el('div','has'),add(el('div'),el('span','','Cash'),el('b','',m(c.cash))),add(el('div'),el('span','','Saved'),el('b','',m(c.saved))),add(el('div',c.owes?'bad':''),el('span','','Owes'),el('b','',c.owes?m(c.owes):'Nothing'))));
@@ -71,7 +71,7 @@ export function startUI(G){
         f.append(section('Where it goes',bars(c.goes)),section('Where it comes from',bars(c.from)),section('What they have, minus what they owe',graph([...(G.hist.hh[h.id]||[]).slice(-28),E.has(S,h)-E.owes(h)],m)),section('In perspective',row('Usual income a month',m(c.income)),c.rentShare?row('Rent takes',Math.round(c.rentShare*100)+'% of income'):null,row('Could last without pay','about '+c.days+' days'),p.skill?row('Experience adds',(p.skill>0?'+':'−')+Math.abs(Math.round(p.skill*100))+'% pay'):null))}
       f.append(btn('more',more?'Show less':'Show the numbers',()=>{more=!more;key='';draw()}))}
     f.append(el('p','quiet bio',c.bio));return f}
-  function house(S){const h=G.homes.H[sel.home],f=document.createDocumentFragment();add(f,el('h2','',{flats:'Alma’s flats',row:'The row house',cottageE:'Walt and Inez’s house',cottageW:'Abe’s cottage',crescent:'Rosa’s house'}[sel.home]),el('p','role','Rooms fill up when life goes well, and empty when it does not.'));
+  function house(S){const h=G.homes.H[sel.home],f=document.createDocumentFragment();add(f,el('h2','',{flats:'Alma’s flats',row:'The row house',cottageE:'Walt and Inez’s house',cottageW:'Abe’s cottage',crescent:'Rosa’s house',corner:'Bruno and Priya’s house',terrace:'The shopkeepers’ terrace'}[sel.home]),el('p','role','Rooms fill up when life goes well, and empty when it does not.'));
     if((sel.home==='flats'||sel.home==='row')&&S.wear>.25)f.append(el('p','advice bad','The paint is peeling. Repairs keep being put off.'));
     if(sel.home==='flats'&&S.shut)f.append(el('p','advice bad','One flat is shut until it is repaired. Nobody can move in.'));
     for(const id of h.list){const hh=S.hh[id];if(!hh)continue;const F=S.people.filter(p=>p.hh===id),w=E.moneyWord(S,hh),b=el('button','resident');b.onclick=()=>G.follow(F[0].id);add(b,...F.map(p=>pic(p.id,'mini')),add(el('span'),el('b','',F.map(p=>p.name).join(', ')),el('i',w[1],w[0]+(hh.rent?` · rent ${m(E.rentOf(S,hh))}`:''))));f.append(b)}return f}
@@ -135,7 +135,7 @@ export function startUI(G){
   const STEPS=[['🔔','Decide','You are the council. Each chapter begins with a wish, and people disagree about how to reach it. You choose, and you can choose no program at all.'],['💰','Pay','Every program has to be paid for, out of taxes, savings or a loan. You set the tax.'],['🏡','See if it works','Compare your town with Bellwick, the town across the river. It has the same people and the same luck, but no programs. Then go back and try another way.']],
     TIPS=[['👋','Tap a person or a goal to see how it is going, and why.'],['▶','Watch the days go by, or skip to the next meeting.']];
   function how(){const f=top('How to play','A policy is a rule or program that a government picks. For each one, ask three questions: who decides, who pays, and does it work?'),icon=i=>{const k=el('span','icon',i);k.setAttribute('aria-hidden','true');return k},l=el('ol','steps'),u=el('ul','steps tips');for(const[i,t,s]of STEPS)l.append(add(el('li'),icon(i),add(el('div'),el('b','',t),el('span','',s))));for(const[i,s]of TIPS)u.append(add(el('li'),icon(i),el('div','',s)));
-    return add(f,l,section('Good to know',u))}
+    return add(f,l,section('Good to know',u,el('p','quiet',`Little surprises found: ${Object.keys(game.eggs).length} of ${G.EGGS}. Tap people to find some. Others just happen.`)))}
   function setup(){const f=top('Settings'),flip=(t,s,on,fn)=>{const b=btn('switch','',()=>{fn(!on);sheetDraw();sounds();Z.play('click')});b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));b.setAttribute('aria-label',t);return add(b,add(el('span'),el('b','',t),s?el('span','',s):null),el('i','',on?'On':'Off'))},done=game.done;
     add(f,flip('Music','',Z.on.music,v=>Z.set('music',v)),flip('Sounds','',Z.on.sfx,v=>Z.set('sfx',v)));
     const v=el('div','sizes');v.setAttribute('role','group');v.setAttribute('aria-label','Volume');for(const[k,n]of[['quiet','Quiet'],['medium','Medium'],['full','Full']]){const b=btn('',n,()=>{Z.volume(k);sheetDraw();Z.play('bell')});b.setAttribute('aria-pressed',String((Z.on.vol||'full')===k));v.append(b)}
@@ -203,7 +203,7 @@ export function startUI(G){
     // The last chapter needs the player's three goals. A game saved before they existed asks for them now.
     if(game.ch?.id==='years'&&['meeting','play'].includes(game.phase)&&goalsUI.picked().length<3){game.after=game.phase;game.phase='pick';G.pause(true);G.save()}
     const q=game.phase;G.scene();sheet.hidden=q==='play';document.body.dataset.phase=q;document.body.classList.toggle('open',q!=='play'||!!sel);say=null;looking=false;comeback.hidden=true;if(q!=='play'){sel=null;box.hidden=true}
-    if(q==='intro'){G.scatter();G.setZoom(-.05);game.start=game.from;const f=goalsUI.wisher();const own=G.stand(f);if(!own)setTimeout(()=>G.look(({nora:-20.5,kit:-20.5,cal:-20.5,len:-20.5,fay:25.4,mina:25.4,gus:25.4,jo:25.4,omar:-31,inez:17.5,alma:-20.5,priya:33})[f]??0),50)}
+    if(q==='intro'){G.scatter();G.setZoom(-.05);game.start=game.from;const f=goalsUI.wisher();const own=G.stand(f);if(!own)setTimeout(()=>G.look(({nora:-20.5,kit:-20.5,cal:-20.5,len:-20.5,fay:25.4,mina:25.4,gus:25.4,jo:25.4,omar:-31,inez:17.5,alma:-20.5,priya:55})[f]??0),50)}
     if(q==='menu'){G.scatter();G.setZoom(.2)}
     if(q==='meeting'){G.gather();Z.play('gong',1)}
     if(q==='end'){G.gather();Z.play('cheer',1);Z.play('good',1);game.done[game.ch.id]=1;game.alts=null;game.mine=measure(G.S);game.result=goalsUI.result();G.save();if(game.ch.key)G.whatIfs(r=>{game.alts=r;if(game.phase==='end')sheetDraw()})}
@@ -240,8 +240,9 @@ export function startUI(G){
   addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest?.('input,select,textarea,[contenteditable]'))music()});
   document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{Z.play('paper');G.setZoom(+b.dataset.z)});
   const lensKey=$('#lenskey'),lensB=$('#lensb');for(const k in LENS){const b=btn('',LENS[k].name,()=>{Z.play('pop');G.tokens.lens=k;lens()});b.dataset.k=k;lensB.append(b)}function lens(){const k=G.tokens.lens;lensB.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));lensKey.replaceChildren(...LENS[k].key.map(([c,t])=>{const s=el('span'),i=el('i');i.style.background=c;return add(s,i,t)}))}lens();
-  let tick=0;
-  const api={pick(s){if(s?.person!==sel?.person)more=false;sel=s;key='';box.scrollTop=0;draw()},unfollow(){if(sel?.person){sel=null;key='';draw()}},say:p=>mind(G.S,p),toast,toggle,phase,
+  // How many lines each person has said to the player since the page opened, so that tapping again brings a new one.
+  const taps={};
+  const api={pick(s){if(s?.person!==sel?.person)more=false;sel=s;key='';box.scrollTop=0;draw()},unfollow(){if(sel?.person){sel=null;key='';draw()}},say(p){const q=taps[p.id]??={n:-1,line:''};let l;for(let i=0;i<4;i++)if((l=mind(G.S,p,++q.n))!==q.line)break;return q.line=l},toast,toggle,phase,
     zoomed(z){document.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(b.dataset.z-z)<.13)))},
     refresh(clock=G.S.t){const S=G.S;if(!game.ch)return;hud(clock);if(game.phase==='play'){for(const id in chips){const p=S.P[id];chips[id].lastChild.className='dot '+(p.child?'none':E.moneyWord(S,S.hh[p.hh])[1])}if(S.people.length>Object.keys(chips).length&&game.ch.id!=='nora')strip();moments()}draw()}};
   return api;

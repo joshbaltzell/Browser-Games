@@ -5,6 +5,9 @@ const at=(x,z=-2.9,o={})=>({x,z,...o});
 // visit and work are spots where people stand. Places without spots hide whoever is inside.
 export const PLACES={
  flats:at(-20.5),row:at(25.4),cottageE:at(40.5),crescent:at(47.6),cottageW:at(-46.5),
+ // The shopkeepers' homes, one at each end of the street: a house for Bruno's family, and a terrace for Ray, Dot and Ruth.
+ corner:at(55),terrace:at(-54.5),
+
  clinic:at(-39.5),hall:at(-31,-2.9,{name:'the town hall',visit:[[-28.6,-1.7],[-33.2,-1.7],[-27.4,-1.4]]}),
  grocery:at(-10.5,-2.9,{name:'Ray\'s',shop:1,work:[[-7.3,-2],[-13.5,-2]],visit:[[-9.4,-1.35],[-10.7,-1.25],[-12,-1.35],[-8.6,-.7]]}),
  diner:at(0,-3.2,{name:'Dot\'s',shop:1,work:[[2.5,-5.6],[-.4,-5.75]],visit:[[.1,-4.75],[1.95,-4.75],[-3.1,-4.75],[-1.45,-4.75],[.9,-5.5],[-2.5,-5.5]]}),
@@ -65,8 +68,8 @@ export const PEOPLE=[
 const HH=(id,home,cash,saved,rent,o={})=>({id,home,cash:cash*100,saved:saved*100,rent:rent*100,card:0,...o});
 export const HOUSES=[
  HH('nora','flats',95,22,80,{support:3300}),HH('len','flats',100,90,72),HH('jo','row',96,24,80,{support:1900}),HH('mika','flats',98,40,78),
- HH('fay','row',88,12,74,{support:5000}),HH('dot','diner',60,120,0),HH('ray','grocery',60,150,0),HH('alma','flats',90,260,0),
- HH('bruno','bakery',160,420,0),HH('walt','cottageE',210,380,115,{own:1}),HH('mina','row',98,45,78),HH('ruth','books',70,170,0),
+ HH('fay','row',88,12,74,{support:5000}),HH('dot','terrace',60,120,0,{own:1}),HH('ray','terrace',60,150,0,{own:1}),HH('alma','flats',90,260,0),
+ HH('bruno','corner',160,420,0,{own:1}),HH('walt','cottageE',210,380,115,{own:1}),HH('mina','row',98,45,78),HH('ruth','terrace',70,170,0,{own:1}),
  HH('omar','row',120,110,80),HH('gus','row',95,60,76),HH('cal','flats',92,5,78,{card:4200}),HH('lena','flats',110,95,72),HH('abe','cottageW',90,140,40,{own:1}),
  HH('rosa','crescent',120,60,82,{support:9000,later:1})
 ];

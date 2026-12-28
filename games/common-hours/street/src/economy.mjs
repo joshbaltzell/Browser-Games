@@ -184,7 +184,9 @@ export function create(seed=1){
   S.total=total(S);step(S);return S;
 }
 export const total=S=>Object.values(S.acct).reduce((a,b)=>a+b,0);
-export function copy(S){const C=JSON.parse(JSON.stringify(S));index(C);return C}
+export function copy(S){const C=JSON.parse(JSON.stringify(S));index(C);moveOut(C);return C}
+// In older saves the shopkeepers lived in their shops. They move to their own homes when the save is opened.
+function moveOut(S){for(const h of Object.values(S.hh))if(SHOPS[h.home]){const old=h.home,now=HOUSES.find(x=>x.id===h.id);h.home=now.home;h.own=now.own;for(const p of family(S,h))if(p.mode==='at'&&p.at===old&&['sleep','home'].includes(p.act?.k)){p.at=h.home;p.spot=null}}}
 
 // ---------- the day's commitments ----------
 const closed=(S,k)=>SHOPS[k].shut.includes(dow(S))||!!S.shops[k].rest?.includes(dow(S)); // rest: days an owner who has enough no longer opens
@@ -448,17 +450,20 @@ function buy(S,p,k,cost,kind){const h=S.hh[p.hh];cost=Math.round(cost*S.shops[k]
 
 // ---------- people through the day ----------
 const visible=(S,p)=>p.mode==='at';
+const went=(S,p)=>{const w=S.duty?.[p.id];if(w)w.went=1};
+// Is this person walking to or from work right now? 'to' on the way to a job, their own shop or the hotel bus. 'home' on the first walk home after today's work. Otherwise null.
+export function commute(S,p){if(p.mode!=='walk'||p.small)return null;if(['work','own','hotel'].includes(p.then?.k))return'to';const w=S.duty?.[p.id];return w?.went&&!w.home&&p.walk.to===S.hh[p.hh].home?'home':null}
 function spot(S,p,place,role){const P=PLACES[place],list=role==='work'?P.work:role==='yard'?P.yard:P.visit;if(!list)return null;const used=S.people.filter(q=>q!==p&&((q.at===place&&q.mode==='at')||q.walk?.to===place)&&q.spot).map(q=>q.spot+'');return list.find(s=>!used.includes(s+''))||list[list.length-1]}
 function go(S,p,place,then,label,why,alt,role){
   p.then=then;if(p.at===place&&p.mode==='at'){p.spot=spot(S,p,place,role)||p.spot;if(!PLACES[place].visit&&role!=='work')p.spot=null;return arrive(S,p)}
   const a=p.spot||xz(p.at),s=spot(S,p,place,role),b=s||xz(place),dur=travel(p.at,place,p.slowP||(p.slowP={slow:info[p.id].slow||1}));
-  p.mode='walk';p.walk={a,b,to:place,t0:S.t,t1:S.t+dur};p.spot=s;p.act={k:'walk',label:label||'Walking to '+(PLACES[place].name||'home'),why,alt,until:p.walk.t1};
+  p.mode='walk';p.walk={a,b,to:place,t0:S.t,t1:S.t+dur};p.spot=s;p.act={k:'walk',label:label||{work:'Off to work',own:'Off to open up',hotel:'Off to catch the bus'}[then?.k]||(PLACES[place].name?'Walking to '+PLACES[place].name:place===S.hh[p.hh].home?'Walking home':'Out for a walk'),why,alt,until:p.walk.t1};
 }
-function arrive(S,p){const x=p.then;if(p.walk){p.at=p.walk.to;p.walk=null}p.mode='at';p.then=null;if(p.at===S.hh[p.hh].home)p.bag=false;if(x)begin(S,p,x);else p.act=null}
+function arrive(S,p){const x=p.then;if(p.walk){p.at=p.walk.to;p.walk=null}p.mode='at';p.then=null;if(p.at===S.hh[p.hh].home){p.bag=false;const w=S.duty?.[p.id];if(w?.went)w.home=1}if(x)begin(S,p,x);else p.act=null}
 const does=(p,k,label,until,why,alt,o={})=>{p.act={k,label,until,why,alt,...o}};
 function begin(S,p,x){const m=mins(S),D=S.t-m,h=S.hh[p.hh];
   switch(x.k){
-   case'work':case'own':{const late=m-x.t0;if(late>20&&x.k==='work'){p.rel=clamp(p.rel-.03);log(S,p,`Got to work ${late} minutes late.`)}p.shiftStart=m;does(p,'work',x.gig?'Repair job':S.jobs[p.job]?.title||'Running '+PLACES[x.place].name,D+x.t1,x.k==='own'?'It is their shop. No work, no income.':`Earns ${money(x.pay)} for the day.`,null,{x});break}
+   case'work':case'own':{const late=m-x.t0;if(late>20&&x.k==='work'){p.rel=clamp(p.rel-.03);log(S,p,`Got to work ${late} minutes late.`)}p.shiftStart=m;went(S,p);does(p,'work',x.gig?'Repair job':S.jobs[p.job]?.title||'Running '+PLACES[x.place].name,D+x.t1,x.k==='own'?'It is their shop. No work, no income.':`Earns ${money(x.pay)} for the day.`,null,{x});break}
    case'hotel':does(p,'wait','Waiting for the bus',D+x.dep,`The ${clock(x.dep)} bus gets them to the hotel on time.`,null,{x});break;
    case'school':does(p,'school','At school',D+x.t1,'It is a school day.');break;
    case'be':does(p,'home',x.label,D+x.t1,'They promised.');break;
@@ -529,7 +534,7 @@ function live(S,p){
     if(p.mode==='bus'&&x.leg===2&&m>=x.back){p.mode='at';p.at='stop';p.spot=spot(S,p,'stop');p.act=null;p.trip=null;const j=S.jobs[p.job],by=x.drive?'town':x.job==='sat'?'hotel':j?.by||'hotel';p.wage[by]=(p.wage[by]||0)+(j&&x.job!=='sat'?earns(p,j):x.pay);earned(S,p,j&&x.job!=='sat'?earns(p,j):x.pay);p.rel=clamp(p.rel+.006);S.stats.shifts++;S.sum.shifts++;p.shifts++}
     return}
   if(p.mode==='walk'){if(S.t<p.walk.t1)return;arrive(S,p);return}
-  if(p.act?.k==='wait'&&p.act.x){const w=p.act.x;if(m>=w.dep){if(buses(S).includes(w.dep)&&m<=w.dep+5){const h=S.hh[p.hh];const f=S.prog.fare,free=freeBus(S,p);if(free){if(spend(S,'fare','outside',f.size===2?14:9,'fare',h),f.size===1&&fund(S,h,17)&&bal(S,h.id)>=17)pay(S,h.id,'town',17,'bus')}else if(fund(S,h,34)&&bal(S,h.id)>=34)pay(S,h.id,'town',34,'bus');p.mode='bus';p.trip={...w,leg:1};p.act={k:'bus',label:'Riding the bus to the hotel',why:'Work is across the river.',until:S.t+30}}else{log(S,p,'Missed the bus, and the day\'s pay with it.');S.stats.missed++;S.sum.missed++;p.rel=clamp(p.rel-.05);p.act=null}}return}
+  if(p.act?.k==='wait'&&p.act.x){const w=p.act.x;if(m>=w.dep){if(buses(S).includes(w.dep)&&m<=w.dep+5){const h=S.hh[p.hh];const f=S.prog.fare,free=freeBus(S,p);if(free){if(spend(S,'fare','outside',f.size===2?14:9,'fare',h),f.size===1&&fund(S,h,17)&&bal(S,h.id)>=17)pay(S,h.id,'town',17,'bus')}else if(fund(S,h,34)&&bal(S,h.id)>=34)pay(S,h.id,'town',34,'bus');p.mode='bus';went(S,p);p.trip={...w,leg:1};p.act={k:'bus',label:'Riding the bus to the hotel',why:'Work is across the river.',until:S.t+30}}else{log(S,p,'Missed the bus, and the day\'s pay with it.');S.stats.missed++;S.sum.missed++;p.rel=clamp(p.rel-.05);p.act=null}}return}
   const next=p.plan[0];
   if(next){const need=next.t0-travel(p.at,next.place,p.slowP||={slow:info[p.id].slow||1})-(next.k==='hotel'?5:0);
     if(m>=need&&(!p.act||p.act.until<=S.t||!['work','school','wait'].includes(p.act.k))){
@@ -554,12 +559,12 @@ export function step(S){
   S.t+=TICK;const m=mins(S);if(m===0)newDay(S);if(S.ev.length>60)S.ev.splice(0,S.ev.length-60);
   for(const p of S.people)if(!p.small)live(S,p);
   for(const c of S.people)if(c.small)follow(S,c);
-  // Home is indoors, also for the people who live above a shop.
+  // Home is indoors.
   for(const p of S.people)if(p.mode==='at'&&p.at===S.hh[p.hh].home&&(p.act?.k==='sleep'||p.act?.k==='home'))p.spot=null;
   for(const k in S.shops)shopTick(S,k);
   for(const p of S.people)needs(S,p,m);
   // Shopkeepers take their own groceries home at closing time, and pay the till like anyone else.
-  if(m===1130&&isOpen(S,'grocery'))for(const p of S.people)if(p.owns==='grocery'){const h=S.hh[p.hh],n=family(S,h).length;if(h.food<n*2.1&&has(S,h)>300){const c=buy(S,p,'grocery',Math.floor(n*4)*PRICE.food,'groceries');if(c)h.food+=Math.floor(n*4)}}
+  if(m===1130&&isOpen(S,'grocery'))for(const p of S.people)if(p.owns==='grocery'){const h=S.hh[p.hh],n=family(S,h).length;if(h.food<n*2.1&&has(S,h)>300){const c=buy(S,p,'grocery',Math.floor(n*4)*PRICE.food,'groceries');if(c){h.food+=Math.floor(n*4);p.bag=true}}}
   if(m===1125&&dow(S)===4)payday(S);if(m===1300&&dow(S)===6){shopWeek(S);weekDone(S)}
   if(m===1200){for(const h of Object.values(S.hh)){const n=h.id==='dot'?0:family(S,h).length;h.food-=n;if(h.food<-.01&&guests(S,h,n))h.food=0;const kids=n?family(S,h).filter(p=>p.child):[];suppers(S,kids,h.food<-.01);if(h.food<-.01){h.food=0;S.stats.skipped++;S.sum.hungry+=n;for(const p of family(S,h)){p.energy=clamp(p.energy-.15);if(!p.child)log(S,p,'Skipped supper. Nothing left to eat.')}}}for(const p of S.people){p.rest=Math.max(0,p.rest*.8+p.energy*.2+.008-(p.strain||0)*.1);if(p.strain)p.strain*=.94}let a=0,b=0;for(const p of S.people){a+=p.rest;b+=p.company}S.sum.rest+=a/S.people.length;S.sum.company+=b/S.people.length;S.sum.days++;S.sum.behind+=Object.values(S.hh).filter(h=>h.late.rent+h.late.bills>0).length;evening(S)}
 }

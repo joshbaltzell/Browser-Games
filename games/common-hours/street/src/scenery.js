@@ -61,7 +61,7 @@ export function makeScenery({scene,colour,taken}){
   const tuft=sprite(96,80,g=>{g.lineCap='round';const bl=(f,w)=>{g.strokeStyle=f;for(const[a,b,t]of[[30,8,26],[42,22,6],[50,46,0],[58,72,8],[66,90,30]]){g.lineWidth=w;g.beginPath();g.moveTo(a,80);g.quadraticCurveTo(a,40,b,t+8);g.stroke()}};bl('#fff',10);bl('#e4e4e4',4)});
   out.tuft=tuft;tuft.userData.year=['#a5d070','#90c25c','#b4b65c','#ced4b6'];tuft.color.set(tuft.userData.year[2]);
   const free=(n,x0,x1,a,b,gap=.7)=>{const l=[];while(l.length<n){const x=R(x0,x1),z=R(a,b);if(Math.abs(z-mid(x))<gap+.55&&z<13||Math.hypot((x+4.3)/3.7,(z-8.7)/1.9)<1)continue;l.push([x,z])}return l};
-  const lawn=free(420,-62,62,6.7,14.1),bank=free(170,-90,90,14.3,15.1),back=Array.from({length:150},()=>{let x,n=0;do{x=R(-62,62)}while(taken(x)&&n++<9);return[x,R(-3.75,-3.2)]}).filter(([x])=>!taken(x)),far=free(260,-90,90,31.5,44);
+  const lawn=free(490,-72,72,6.7,14.1),bank=free(170,-90,90,14.3,15.1),back=Array.from({length:175},()=>{let x,n=0;do{x=R(-72,72)}while(taken(x)&&n++<9);return[x,R(-3.75,-3.2)]}).filter(([x])=>!taken(x)),far=free(260,-90,90,31.5,44);
   inst(std(.62,.5),tuft,[...lawn,...back,...far],scene,(o,[x,z])=>{o.position.set(x,0,z);o.scale.setScalar(R(.6,1.15)*(z>30?1.7:1))});
   inst(std(.6,1.25),tuft,bank,scene,(o,[x,z])=>{o.position.set(x,-.05,z);o.scale.setScalar(R(.6,1.1))});
   const daisy=sprite(64,96,g=>{g.strokeStyle='#6f8f45';g.lineWidth=6;g.beginPath();g.moveTo(32,96);g.lineTo(32,36);g.stroke();g.fillStyle='#fff';for(let i=0;i<7;i++){const a=i/7*6.283;g.beginPath();g.arc(32+15*Math.cos(a),30+15*Math.sin(a),10,0,7);g.fill()}g.fillStyle='#eab13c';g.beginPath();g.arc(32,30,9,0,7);g.fill()});

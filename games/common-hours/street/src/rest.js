@@ -20,7 +20,7 @@ export const asleep=p=>p.act?.k==='sleep'||p.act?.label==='Asleep';
 export function flop(s){return s<.35?{pose:'sit',sx:1,sy:1,tilt:.12*(s/.35),up:0}:s<.75?{pose:'lie',sx:1+.12*Math.cos((s-.35)*14)*(1-(s-.35)/.4),sy:1-.3*Math.cos((s-.35)*14)*(1-(s-.35)/.4),tilt:0,up:0}:{pose:'lie',sx:1,sy:1,tilt:0,up:1}}
 export const breath=(t,seed)=>Math.max(0,Math.sin(t*1.55+seed*3))**.7;
 
-const zs=[];let zMat;
+export const zs=[];let zMat;
 export function snore(scene,x,y,z,k=1){if(!zMat){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d');g.font='900 84px "Avenir Next","Trebuchet MS",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=16;g.strokeStyle='#fffaf0';g.strokeText('z',48,42);g.fillStyle='#6474b8';g.fillText('z',48,42);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;zMat=t}
   if(zs.length>40)return;const m=new T.Mesh(unit,new T.MeshBasicMaterial({map:zMat,transparent:true,depthWrite:false,fog:false}));m.renderOrder=6;scene.add(m);zs.push({m,t:0,x,y,z,k})}
 export function snores(dt,scene){for(let i=zs.length;i--;){const q=zs[i];q.t+=dt/2.6;const p=q.t;if(p>=1){scene.remove(q.m);q.m.material.dispose();zs.splice(i,1);continue}

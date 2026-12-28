@@ -1,9 +1,9 @@
 // Homes that flip over like a card to show the rooms inside. What is in a room depends on how the household is doing.
 import * as T from 'three';
 import {PLACES,HOUSES} from './world.mjs';
-const FACE={flats:['flats',8.4],row:['rowhouse',6.6],cottageE:['house1',5],cottageW:['house2',5],crescent:['house3',5.4]};
-const WALL={nora:'#f2d9a4',len:'#cfdcb4',mika:'#e9c4ae',alma:'#dcc7dc',cal:'#c9c3e6',lena:'#cfe0cb',jo:'#f3c9b9',fay:'#ded0ec',mina:'#f3d3c4',omar:'#d8d2b8',gus:'#c5d8e4',walt:'#c8d5e8',abe:'#e4cdb9',rosa:'#efc8bd'};
-const LIKES={nora:'stove',len:'radio',mika:'shelf',alma:'piano',cal:'radio',lena:'boxes',jo:'radio',fay:'piano',mina:'stove',omar:'desk',gus:'toybox',walt:'shelf',abe:'radio',rosa:'toybox'};
+const FACE={flats:['flats',8.4],row:['rowhouse',6.6],cottageE:['house1',5],cottageW:['house2',5],crescent:['house3',5.4],corner:['house2',5],terrace:['rowhouse',6.6]};
+const WALL={nora:'#f2d9a4',len:'#cfdcb4',mika:'#e9c4ae',alma:'#dcc7dc',cal:'#c9c3e6',lena:'#cfe0cb',jo:'#f3c9b9',fay:'#ded0ec',mina:'#f3d3c4',omar:'#d8d2b8',gus:'#c5d8e4',walt:'#c8d5e8',abe:'#e4cdb9',rosa:'#efc8bd',bruno:'#f0d3a8',dot:'#f6cfc6',ray:'#cfe3c0',ruth:'#d6d3ea'};
+const LIKES={nora:'stove',len:'radio',mika:'shelf',alma:'piano',cal:'radio',lena:'boxes',jo:'radio',fay:'piano',mina:'stove',omar:'desk',gus:'toybox',walt:'shelf',abe:'radio',rosa:'toybox',bruno:'stove',dot:'stove',ray:'radio',ruth:'shelf'};
 export const RW=3.5,RH=2.7,BUNK=.74; // BUNK: how far apart brothers' and sisters' stacked beds are
 export function makeHomes({paper,scene,getS,stage,cold}){
   const H={},lamp=new T.PointLight(0xffdf9e,0,17,1.1);scene.add(lamp);

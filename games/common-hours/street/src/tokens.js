@@ -1,7 +1,7 @@
 // Everyone's face, pinned above their home, for when you are too far away to see the people.
 import * as T from 'three';
 import {PLACES} from './world.mjs';
-const TOP={flats:8.6,row:6.9,cottageE:5.3,cottageW:5.3,crescent:5.7,diner:6.4,grocery:6.1,bakery:6,books:6.7};
+const TOP={flats:8.6,row:6.9,cottageE:5.3,cottageW:5.3,crescent:5.7,corner:5.3,terrace:6.9};
 export const LENS={
  money:{name:'Money',key:[['#4f8f58','Comfortable'],['#a9c25d','Steady'],['#eab13c','Tight'],['#c9412d','Worried or behind']]},
  help:{name:'Who gets help',key:[['#2f7fa8','Got help this season'],['#d9812e','Could get it, no form'],['#cfc4ae','No help']]},
