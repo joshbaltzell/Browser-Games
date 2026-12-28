@@ -16,6 +16,7 @@ start money node dev/check.mjs 1 5 84
 start money-tax5 node dev/check.mjs 21 3 84 fair:all:1
 start money-programs node dev/check.mjs 1 3 84 care:all:2,cash:need:2,rent:all:2,elder:need:2,food:strict:2,center:need:1
 start goals node dev/goals.mjs --quick
+start wild node dev/wild.mjs 1
 report
 if [ "$MODE" = full ]; then
   start goals-20-towns node dev/goals.mjs --check; report

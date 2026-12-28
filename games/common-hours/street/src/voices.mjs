@@ -21,8 +21,10 @@ export function voices(S,B,from,{past={},start=Infinity,quiet:calm=0}={}){
   const out=[],used=new Set(),before=(who,k)=>past[who+' '+k]||0,say=(who,k,steps,v)=>{if(who&&(S.P[who]||k==='waiting')&&!used.has(who)&&out.length<5){used.add(who);const n=before(who,k),L=steps.length;out.push({who,text:steps[n<L?n:L<2?0:1+(n-1)%(L-1)],v,key:who+' '+k});return true}},adult=h=>S.people.find(p=>p.hh===h&&!p.child)?.id;
   const diff=Object.values(S.hh).filter(h=>B.hh[h.id]).map(h=>[h.id,E.net(S,h)-E.net(B,B.hh[h.id])]).sort((a,b)=>b[1]-a[1]),rec=E.records(S).all,got=h=>Object.keys(S.prog).filter(k=>S.led[k]?.homes[h]>0),at=id=>S.jobs[S.P[id]?.job];
   const passed=h=>S.people.find(p=>p.hh===h&&p.trained&&p.how!=='job')?.id; // only somebody who passed says so
+  // The line must be true of whoever says it, not only of their home.
+  const teller=(k,h)=>k==='train'?passed(h):S.prog[k].who==='rota'?adult(h):['jobs','care','elder'].includes(k)?S.people.find(p=>p.hh===h&&!p.child&&(k==='jobs'?S.jobs[p.job]?.by==='hotel':k==='care'?E.inWork(S,p):E.frail(p)>0))?.id:adult(h);
   const knob=calm&&S.now.some(e=>e.k==='slump')&&at('cal')?.by==='hotel'; // Cal has his own news then
-  for(const[h,d]of diff){if(d<1500)break;const k=got(h).find(k=>THANKS[k]&&(k!=='train'||passed(h))),L=k&&(S.prog[k].who==='rota'?ROTA:THANKS[k]),who=k==='train'?passed(h):adult(h);if(k&&!(knob&&who==='cal')){say(who,L===ROTA?'rota':k,L.map(t=>`${t} We have about ${m(d)} more than our twins in Bellwick.`),1);break}}
+  for(const[h,d]of diff){if(d<1500)break;const k=got(h).find(k=>THANKS[k]&&teller(k,h)),L=k&&(S.prog[k].who==='rota'?ROTA:THANKS[k]),who=k&&teller(k,h);if(k&&!(knob&&who==='cal')){say(who,L===ROTA?'rota':k,L.map(t=>`${t} We have about ${m(d)} more than our twins in Bellwick.`),1);break}}
   // Did anything the council did ever reach this home? Programs that have ended, classes, a rent cap, frozen prices, the fair and new homes all count.
   const ever=h=>Object.values(S.led).some(l=>l.homes[h]>0)||[rec.cap,rec.freeze,rec.fair].some(o=>o?.[h])||S.people.some(p=>p.hh===h&&(p.study||p.trained&&p.how!=='job'))||!!(S.homes&&S.hh[h].rent&&!S.hh[h].own);
   const taxGap=h=>(rec.tax[h]||0)-(E.records(B).all.tax[h]||0),spread=diff.some(([h])=>ever(h));

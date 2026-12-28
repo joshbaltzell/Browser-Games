@@ -1,3 +1,5 @@
+// A check on an old build proves nothing, so stop if any source is newer than street.js. STALE=1 goes on anyway.
+{const fs=require('fs'),path=require('path'),D=path.resolve(__dirname,'../..'),built=fs.statSync(D+'/street.js').mtimeMs,late=fs.readdirSync(D+'/src').filter(f=>f!=='worker.txt'&&fs.statSync(D+'/src/'+f).mtimeMs>built);if(late.length&&!process.env.STALE){console.error('FAIL old build: '+late.join(', ')+' changed after street.js. Run build.sh.');process.exit(1)}}
 // Every test browser starts silent. Use quiet(engine,opts) in place of engine.launch(opts).
 // WebKit has no mute switch, so its audio is sent through a gain of zero: the sound code still runs, nothing reaches the speakers.
 const hush=()=>{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;

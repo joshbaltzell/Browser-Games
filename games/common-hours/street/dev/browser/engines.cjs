@@ -1,5 +1,5 @@
 // The main flow in Safari's engine (webkit) and in Firefox, clicking the real buttons. Three pages at once. OUT=folder for pictures.
-const {webkit,firefox}=require('playwright');const quiet=require('./quiet.cjs');
+const {webkit,firefox}=require('playwright');const quiet=require('./quiet.cjs'),M=require('./meet.cjs');
 const U='file://'+require('path').resolve(__dirname,'../../index.html'),OUT=process.env.OUT||'/tmp';
 const errs=[];let bad=0;
 // The Firefox that matches the installed Playwright does not start on every macOS. Then use the newest one already downloaded (FIREFOX=path to choose).
@@ -25,9 +25,9 @@ async function run(engine,n,w,h,touch){
   step='open';await p.goto(U);await p.waitForFunction('window.town');await p.waitForTimeout(2000);ok('opens',await p.isVisible('#sheet'));await shot('0-menu');
   step='start chapter 1';const book=p.locator('#sheet .book');await press(await book.count()?book.first():p.locator('#sheet .primary').first());await p.waitForTimeout(900);await press(main());
   await p.waitForFunction("town.game.phase==='meeting'");await p.waitForTimeout(900);ok('chapter starts at a meeting',true);await shot('1-meeting');
-  step='choose';const opt=p.locator('#sheet .opt');if(await opt.count()){const o=opt.nth(Math.min(1,await opt.count()-1));await press(o);ok('choice pressed',await o.getAttribute('aria-pressed')==='true')}else ok('a choice is offered',false);
-  const guess=p.locator('#sheet .guess button');if(await guess.count())await press(guess.nth(Math.min(1,await guess.count()-1)));
-  step='play a season';await press(main());await p.waitForFunction("town.game.phase==='play'");await p.waitForTimeout(1500);ok('playing',true);await shot('2-play');
+  step='choose';const card=async k=>{for(let i=0;i<6&&await p.getAttribute('#sheet','data-step')!==k;i++)await press(main())},days=async()=>{for(let i=0;i<8&&await phase()==='meeting';i++)await press(main())};await card('decide');const opt=p.locator('#sheet .opt');if(await opt.count()){const o=opt.nth(Math.min(1,await opt.count()-1));await press(o);ok('choice pressed',await o.getAttribute('aria-pressed')==='true')}else ok('a choice is offered',false);
+  await card('guess');const guess=p.locator('#sheet .guess button,#sheet .nudge');ok('a guess is offered',await guess.count()>1);await press(guess.nth(1));
+  step='play a season';await days();await p.waitForFunction("town.game.phase==='play'");await p.waitForTimeout(1500);ok('playing',true);await shot('2-play');
   step='tap a person';await press(p.locator('#cast button').first());await p.waitForTimeout(1200);ok('face in the bar opens a card',await p.isVisible('#card'));await shot('3-card');await press(p.locator('#card .close'));
   step='pause';await press(p.locator('#pause'));await p.waitForTimeout(800);const c=await p.evaluate('town.clock');await p.waitForTimeout(900);ok('pause holds the clock',c===await p.evaluate('town.clock'));
   step='tap a person in the street';
@@ -43,9 +43,9 @@ async function run(engine,n,w,h,touch){
   await p.reload();await p.waitForFunction('window.town');await p.waitForTimeout(1200);await press(p.locator('#sheet .primary').first());await p.waitForTimeout(1200);const after=await state();ok(`reload and carry on (${before} / ${after})`,before===after);
   step='finish the chapter';let meets=0;
   while(await phase()!=='end'){if(await phase()!=='meeting')throw new Error('phase '+await phase());if(++meets>40)throw new Error('over 40 meetings');
-   await press(main());await p.evaluate(()=>{let i=0;while(town.game.phase==='play'&&i++<40000)town.advance()});await p.waitForTimeout(150)}
+   await days();await p.evaluate(()=>{let i=0;while(town.game.phase==='play'&&i++<40000)town.advance()});await p.waitForTimeout(150)}
   ok('chapter finishes',true);
-  step='closing table';await p.waitForSelector('#sheet .alts tr',{state:'attached',timeout:180000});await p.waitForFunction(()=>!document.querySelector('#sheet .adding'),null,{timeout:180000});
+  step='closing table';await M.account(p,180000);await p.waitForSelector('#sheet .alts tr',{state:'attached',timeout:180000});await p.waitForFunction(()=>!document.querySelector('#sheet .adding'),null,{timeout:180000});
   await p.locator('#sheet .alts').first().scrollIntoViewIfNeeded();ok('closing table',await p.locator('#sheet .alts tr').count()>1);await shot('5-table');
  }catch(e){ok(`${step}: ${e.message.split('\n')[0]}`,false)}
  if(b)await b.close();

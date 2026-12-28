@@ -30,6 +30,14 @@ export const PROGRAMS={
 };
 // Building homes is the one thing the council may borrow for. home: what one costs. rate: interest each season. seasons: how long it takes to pay back.
 export const LOAN={home:55000,rate:.015,seasons:20};
+// Silly laws. One is offered at each meeting after the first, and lasts until the next. each: what the council pays every week, or for each plate, or the share of each shopping bill. The words here are plain spares: wildtext.mjs has the real ones.
+export const WILD={
+ pancakes:{name:'Free pancakes on Saturdays',icon:'🥞',each:100},
+ nap:{name:'Town nap time at 2',icon:'😴',each:1200},
+ party:{name:'A street party every Friday',icon:'🎉',each:1500,out:1},
+ noschool:{name:'Pajama Wednesdays',icon:'🧦',each:1000,out:1,kids:1},
+ sing:{name:'Sing at the till',icon:'🎤',each:.25}
+};
 // Designs with no size to choose.
 export const NOSIZE={build:['allow'],care:['rota'],elder:['rota']};
 export const NEED=2500; // "short" means less than $25 to spare by the next rent day

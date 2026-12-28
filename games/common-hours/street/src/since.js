@@ -4,6 +4,7 @@ import * as E from './economy.mjs';
 import {count} from './goals.mjs';
 import {GOALS,MEASURE,SHAPE} from './goaltext.mjs';
 import {PROGRAMS} from './programs.mjs';
+import {wildText} from './wildtext.mjs';
 const m=E.money, pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`;
 // These are counted over a whole season, so before and now are both full seasons. The others say how things stand on the day.
 const SEASONAL={kids:'Kids fed all season',kidscare:'Babysat hours a season',kidsgap:'No sitter: times a season',care:'Got help all season'};
@@ -78,7 +79,7 @@ export function makeSince(G,{el,add,row,section,name,low,goals,path,value,wisher
   function rows(){if(game.meet<1||!from())return[];const p=programRow(),all=goals().map(x=>goalRow(...x)).filter(Boolean),room=p?2:3,keep=all.length>room?[...all].sort((a,b)=>b.size-a.size).slice(0,room):all;return[p,...all.filter(x=>keep.includes(x))].filter(Boolean)}
     function fromStart(){whole=true;try{return since()}finally{whole=false}}
   const over=t=>whole?t.replace(/since then/g,'since the start').replace(/our choice may/g,'our choices may').replace('not your choice','not your choices'):t;
-  function since(more){const i=game.meet-1;if(i<0||!from())return null;const c=whole?story().map(x=>[0,x]):chosen(i),l=rows(),t=el('table','since');t.append(add(el('tr'),el('th','',''),el('th','','Here'),el('th','','Bellwick')));
+  function since(more){const i=game.meet-1;if(i<0||!from())return null;const c=[...whole?story().map(x=>[0,x]):chosen(i),...game.acts.filter(x=>x.a.wild&&(whole||x.t===meetT(i))).map(x=>['wild',wildText(x.a.wild).name])],l=rows(),t=el('table','since');t.append(add(el('tr'),el('th','',''),el('th','','Here'),el('th','','Bellwick')));
     for(const r of l){const tr=add(el('tr','nums'),el('th','',r.label),el('td','',r.here),el('td','',r.there)),n=el('td','why2',over(r.note)),nt=add(el('tr','note'),n);tr.dataset.since=PROGRAMS[r.k]&&r===l[0]&&r.program?'p:'+r.k:r.k;tr.dataset.v=[r.a0,r.a,r.b0,r.b].map(x=>x??'').join();n.colSpan=3;t.append(tr,nt)}
     const still=!l.some(r=>r.size);return section(whole?'From start to finish':'Since your last choice',el('p','chose',c.length?`You chose: ${c.slice(0,3).map(x=>x[1]).join('. ')}${c.length>3?`. And ${c.length-3} more`:''}.`:whole?'You left things as they were, all the way through.':i?'You left things as they were.':'You left it alone.'),still?el('p','',over('Nothing we count has changed since then.')):null,l.length?t:null,more?el('p','quiet',more):null)}
   // The first time since the last choice that a program reaches a home it had never reached, or that a new tax rate is paid. Only things that have happened.
