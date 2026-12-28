@@ -62,11 +62,9 @@ function bar(id,t,n){
   if(p.pad||rest||zoom>.35)pad(ch,t,len,(far?.036:.024)*k);
   if(!far&&!winter)for(const q of s.tick)tick(t+q*b,.028*k);
   return len}
-// ---------- the world: birds, crickets, wind, river ----------
-let wind,river;function ambient(){
-  const loop=(f,v,q)=>{const n=A.sampleRate*4,b=A.createBuffer(1,n,A.sampleRate),d=b.getChannelData(0);let y=0;for(let i=0;i<n;i++){y=y*.97+(Math.random()*2-1)*.03;d[i]=y*6*Math.min(1,i/9000,(n-i)/9000)}const s=A.createBufferSource(),l=A.createBiquadFilter(),g=A.createGain();s.buffer=b;s.loop=true;l.type='bandpass';l.frequency.value=f;l.Q.value=q;g.gain.value=v;s.connect(l).connect(g).connect(sfx);s.start();return g};
-  wind=loop(420,0,.8);river=loop(900,.0,.5);
-  setInterval(()=>{if(!A||A.state!=='running'||!on.sfx||document.hidden)return;const t=A.currentTime;wind.gain.setTargetAtTime(mood.snow*.32+(mood.season==='Winter'?.09:0),t,1.5);river.gain.setTargetAtTime(.02+mood.zoom*.05,t,1.5);
+// ---------- the world: birds and crickets. No steady wind or river: looped noise sounded like static. ----------
+function ambient(){
+  setInterval(()=>{if(!A||A.state!=='running'||!on.sfx||document.hidden)return;const t=A.currentTime;
     if(mood.zoom<.6){if(mood.night<.3&&mood.season!=='Winter'&&Math.random()<.35){const f=2300+Math.random()*1500,k=2+Math.random()*3|0;for(let i=0;i<k;i++){const o=osc('sine',f,t+i*.13,.09,.018,sfx,.01);o.frequency.setValueAtTime(f,t+i*.13);o.frequency.exponentialRampToValueAtTime(f*(1.25-.5*Math.random()),t+i*.13+.08)}}
       if(mood.night>.7&&mood.season!=='Winter'&&Math.random()<.6)for(let i=0;i<5;i++)osc('sine',4300,t+i*.055,.035,.008,sfx)}},900)}
 // ---------- one-off sounds ----------
