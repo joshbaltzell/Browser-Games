@@ -268,7 +268,7 @@ function seats(){if(!big)return;const at=(id,k)=>{const p=S.P[id];return!!p&&p.m
   for(const p of S.people){if(p.mode!=='at'||!p.spot||p.small&&p.guard||slots[p.id])continue;const k=p.at+'|'+p.spot,by=holds[k];if(!by)holds[k]=p.id;else if(by!==p.id){const l=(p.act?.k==='work'?STAFF:MORE)[p.at]||[],used=Object.values(slots).map(q=>q.at);slots[p.id]={k,at:l.find(a=>!used.includes(a))||null}}}}
 // Puppets, homes and flowerpots for exactly the people who live here now.
 function settle(){big=S.people.some(p=>NEW.has(p.id));peopled=S.people.length;for(const p of S.people)if(!people.some(q=>q.id===p.id))new Puppet(p.id);
-  for(let i=people.length;i--;){const p=people[i];if(NEW.has(p.id)&&!S.P[p.id]){scene.remove(p.g);people.splice(i,1)}}for(const o of[slots,holds])for(const k in o)delete o[k];hover=null;if(big&&LATE.some(s=>!s.im))bring(LATE);putUp();plant();
+  for(let i=people.length;i--;){const p=people[i];if(NEW.has(p.id)&&!S.P[p.id]){scene.remove(p.g);people.splice(i,1)}}for(const o of[slots,holds])for(const k in o)delete o[k];hover=null;if(big&&LATE.some(s=>!s.im))bring(LATE);putUp();plant();if(homes.H.double)land.mow(PLACES.double.x+1.15,.95,big);
   if(!big){for(const s of LATE)s.tex.dispose();if(crisp<2){crisp=2;size()}}}
 let rareT=R(25,45),lastRare=null,meetT=0;
 function surprise(p,n){const s=n==='egg1'?2.3:3.8;if(!rect[p.base+'-'+n])n=ALT[n]||n;const k=p.base+'-'+n;if(!rect[k])return false;p.egg={n,t:0,s,line:SAYS[k]};p.hop=.5;p.joy=p.hi=0;game.eggs[k]=1;return true}
@@ -428,7 +428,7 @@ function camera(dt){
   zoom+=(zoomTo-zoom)*ease(dt*4); yaw+=(yawTo-yaw)*ease(dt*6);
   if(followed&&!followed.hidden)focusTo=followed.pos.x;const lim=lerp(big?Math.max(65,...Object.keys(homes.H).map(k=>Math.abs(PLACES[k].x)+2)):65,14,clamp(Math.min(zoom,zoomTo),0,1)); focusTo=clamp(focusTo,-lim,lim); focus+=(focusTo-focus)*ease(dt*4);
   let i=KEYS.findIndex(k=>k[0]>zoom)-1;if(i<0)i=zoom<=KEYS[0][0]?0:KEYS.length-2;const a=KEYS[i],b=KEYS[i+1],f=clamp((zoom-a[0])/(b[0]-a[0]),0,1),far=clamp(1.15/cam.aspect,1,1.55),v=j=>lerp(a[j],b[j],f);
-  const lift=homes.opened?homes.H[homes.opened].rows-1:0;lifted+=(lift-lifted)*ease(dt*4);reach+=((followed&&!followed.hidden&&zoom<.3?Math.max(0,followed.pos.z-2)*.85:0)-reach)*ease(dt*4);const d=dist=v(2)*far+lifted*2+reach,y=v(1)*far,ly=v(3)*far+lifted*(zoom<.2?.6:0); cam.position.set(focus+Math.sin(yaw)*d,y,Math.cos(yaw)*d); cam.lookAt(focus,ly,0);
+  const lift=homes.opened?homes.H[homes.opened].rows-1:0;lifted+=(lift-lifted)*ease(dt*4);reach+=((followed&&!followed.hidden&&zoom<.3?Math.max(0,followed.pos.z-2)*.85:0)-reach)*ease(dt*4);const d=dist=v(2)*far+lifted*2+Math.max(0,lifted-1)*(cam.aspect<1?9:3)+reach,y=v(1)*far,ly=v(3)*far+lifted*(zoom<.2?.6:0); cam.position.set(focus+Math.sin(yaw)*d,y,Math.cos(yaw)*d); cam.lookAt(focus,ly,0);
   // An open house gets a clear view: nothing stands in front of it.
   const hx=homes.opened?PLACES[homes.opened].x:null,clear=m=>hx!==null&&Math.abs(m.position.x-hx)<8.2;front.forEach(m=>m.visible=zoom>.2);LAMPS.forEach(m=>m.visible=!clear(m));trees.forEach(({m})=>{if(m.position.z>-4.7&&m.position.z<0)m.visible=!clear(m)});
   // Keep the action in the part of the screen that is not under a panel.

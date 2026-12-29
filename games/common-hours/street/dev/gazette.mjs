@@ -4,7 +4,9 @@ import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads';
 import * as E from '../src/economy.mjs';
 import {CHAPTERS,begin} from '../src/chapters.mjs';
 import {PROGRAMS} from '../src/programs.mjs';
-import {PEOPLE} from '../src/world.mjs';
+import {PEOPLE as FIRST} from '../src/world.mjs';
+import {NEIGHBORS} from '../src/neighbors.mjs';
+const PEOPLE=[...FIRST,...NEIGHBORS];
 import {count} from '../src/goals.mjs';
 import {voices} from '../src/voices.mjs';
 import {CHAPTER,PICK} from '../src/goaltext.mjs';
@@ -36,7 +38,7 @@ if(!isMainThread)for(const c of CHAPTERS)for(let town=0;town<TOWNS;town++){if((C
       // Bad news first, and plainly.
       const miss=(count(S).kids?.all.n||0)-(from.S.goals.kids?.all.n||0),owed=sum(E.records(S).owed);
       // Missed suppers and late pay are on every page that has them: in the headline, or in the fixed plain line.
-      const bad1=miss>0,bad2=owed>=100,light=P.head.tone!=='plain',g=P.head.group,sorry=P.also||'';if(!light&&g!=='plainly')sadPages++;if(P.also)alsoPages++;if(g==='supper'||g==='owed'){leads++;const Y=look(S,B,F),w=g+(i===1?' first page':'')+(Y.long(g)?' severe':' new or worse');why[w]=(why[w]||0)+1}
+      const bad1=miss>0,bad2=owed>=100,light=P.head.tone!=='plain',g=P.head.group,sorry=P.also||'';if(!light&&g!=='plainly'){sadPages++;const k=(S.big?'48 ':'24 ')+g;extras['sad '+k]=(extras['sad '+k]||0)+1}if(S.big)extras.bigPages=(extras.bigPages||0)+1;if(P.also)alsoPages++;if(g==='supper'||g==='owed'){leads++;const Y=look(S,B,F),w=g+(i===1?' first page':'')+(Y.long(g)?' severe':' new or worse');why[w]=(why[w]||0)+1}
       if(bad1&&g!=='supper'){const each=[...sorry.matchAll(/missed (\d+) supper/g)].reduce((a,x)=>a+ +x[1],0);if(each!==miss)said('missed suppers not told: '+miss,at,P.head.text+' / '+sorry)}if(bad2&&g!=='owed'&&!/owes its staff \$/.test(sorry))said('late pay not told',at,P.head.text+' / '+sorry);
       if(!bad1&&!bad2&&P.also)said('an also line with nothing wrong',at,sorry);if(P.also&&ODD.test(P.also))said('broken also line',at,sorry);
       if((bad1||bad2)&&light&&/^(fed|cared|quiet|rentok)$/.test(g))said('says all is well when it is not',at,P.head.text);if(bad1&&light&&/cake|hungry|soup|pancake|carrot|biscuit|lunch/i.test(P.head.text))said('a food joke over missed suppers',at,P.head.text);
@@ -131,7 +133,7 @@ if(sadShare>.35)said('too many sad headlines','all',sadShare.toFixed(2));if(TOWN
 console.log('Headlines by subject:',Object.entries(groups).sort((a,b)=>b[1]-a[1]).map(x=>x.join(' ')).join(', '));
 const all=[...HEADS.flatMap(h=>h[3].map((_,i)=>`h.${h[0]}.${i}`)),...STORIES.flatMap(h=>h[3].map((_,i)=>`s.${h[0]}.${i}`))];console.log('Never true in these towns:',all.filter(x=>!could[x]).join(' ')||'none');
 if(process.argv.includes('--all'))console.log(Object.entries({...firsts,...could}).map(([k,v])=>k+': '+v).join('\n'));
-{const looks=[];for(const p of PEOPLE)looks.push(...({kit:[['kit',6],['kit',10],['kit',18]],pip:[['pip',5],['pip',12]],sol:[['sol',7],['sol',15]]}[p.id]||[[p.id,p.age]]));for(const[id,age]of looks){const k=GAGS.filter(g=>g[0]===id&&age>=(g[3]||0)&&age<=(g[4]??99)).length;if(k<2)said('too few gags','for '+id,age)}
+{const looks=[];for(const p of FIRST)looks.push(...({kit:[['kit',6],['kit',10],['kit',18]],pip:[['pip',5],['pip',12]],sol:[['sol',7],['sol',15]]}[p.id]||[[p.id,p.age]]));for(const[id,age]of looks){const k=GAGS.filter(g=>g[0]===id&&age>=(g[3]||0)&&age<=(g[4]??99)).length;if(k<2)said('too few gags','for '+id,age)}for(const p of NEIGHBORS)if(!GAGS.some(g=>g[0]===p.id))said('too few gags','for '+p.id,p.age);
 const twice=GAGS.length-new Set(GAGS.map(g=>g[2])).size;if(GAGS.length<90||twice||looks.length!==31)said('gags','all',GAGS.length+' '+twice+' '+looks.length);for(const g of GAGS)if(ODD.test(g[2])||/hungry|starv|debt|broke\b|\bill\b|sick|\bfat\b|\bthin\b|poor\b/i.test(g[2]))said('gag','words',g[2]);
 console.log(`The paper: ${GAGS.length} gags for ${looks.length} looks, ${gagsSeen.size} printed, ${gagAgain} of ${gagsOut} pieces printed twice in one chapter, ${fixes} corrections. Wants: ${Object.keys(wantsSeen).length} of ${WANTS.reduce((a,w)=>a+w[3].length,0)} lines.`);console.log('Stories of an open job and somebody looking:',notes.count.matches);console.log('Ended by the council, with a row:',JSON.stringify(notes.stops),'Extra pieces:',JSON.stringify(notes.extras));if(!notes.stops.ended)said('nothing was ever ended','all','');if(gagAgain>gagsOut*.014)said('gags told twice','all',gagAgain);
 if(ALL)for(const[t,o]of Object.entries({bodies,rowsSeen,wantsSeen,dueSeen}))console.log(t+'\n'+Object.entries(o).map(([k,v])=>`  ${k}: ${v}`).join('\n'))}

@@ -24,7 +24,7 @@ const taxOwed=S=>E.records(S).all.owed>0;
 const COUNTED={
  kids:'The children who have not missed one supper this season. For the whole chapter, we count every supper missed.',
  kidscare:'The hours that friends and neighbors spend minding small children for free. It can be tiring, and good company, at the same time.',
- kidsgap:'The times a parent needed someone to look after a small child, and nobody could.',
+ kidsgap:'The times a parent needed someone to look after a small child, and nobody could. A job that did not fit around the school day counts too.',
  kidsstart:'Children and young people who are strong or better. Supper, rest, company and calm at home all add up, slowly.',
  work:'Adults who have work, out of everyone who has it or wants it.',
  worklive:'People in work whose pay covers their share of rent, food and bills, before any help.',

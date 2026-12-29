@@ -5,6 +5,7 @@ import {count} from './goals.mjs';
 import {GOALS,MEASURE,SHAPE} from './goaltext.mjs';
 import {PROGRAMS} from './programs.mjs';
 import {wildText} from './wildtext.mjs';
+import {EMPLOYERS} from './world.mjs';
 const m=E.money, pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`;
 // These are counted over a whole season, so before and now are both full seasons. The others say how things stand on the day.
 const SEASONAL={kids:'Kids fed all season',kidscare:'Babysat hours a season',kidsgap:'No sitter: times a season',care:'Got help all season'};
@@ -19,7 +20,7 @@ export function baseline(S,before=S,old=null){const R=E.records(S).all,full=S=>{
 const FIRST={
  care:(n,w)=>w==='rota'?`A neighbor from your rota looked after ${n} for the first time.`:`Your childcare room: ${n}’s first day.`,
  cash:n=>`Your help with the bills: the first envelope for ${n}’s home.`,
- jobs:n=>`The council paid part of ${n}’s hotel wages for the first time.`,
+ jobs:(n,w,by)=>`The council paid part of ${n}’s ${by==='hotel'?'hotel wages':by?`wages at ${EMPLOYERS[by].name.replace('The','the')}`:'wages'} for the first time.`,
  train:n=>`Your evening classes: ${n}’s first class.`,
  rent:(n,w)=>w==='all'?`Your rent cap: ${n}’s first rent under it.`:`Your help with rent: the first payment for ${n}’s home.`,
  build:n=>`New housing is up. Rents ease a little for ${n}.`,
@@ -83,9 +84,11 @@ export function makeSince(G,{el,add,row,section,name,low,goals,path,value,wisher
     for(const r of l){const tr=add(el('tr','nums'),el('th','',r.label),el('td','',r.here),el('td','',r.there)),n=el('td','why2',over(r.note)),nt=add(el('tr','note'),n);tr.dataset.since=PROGRAMS[r.k]&&r===l[0]&&r.program?'p:'+r.k:r.k;tr.dataset.v=[r.a0,r.a,r.b0,r.b].map(x=>x??'').join();n.colSpan=3;t.append(tr,nt)}
     const still=!l.some(r=>r.size);return section(whole?'From start to finish':'Since your last choice',el('p','chose',c.length?`You chose: ${c.slice(0,3).map(x=>x[1]).join('. ')}${c.length>3?`. And ${c.length-3} more`:''}.`:whole?'You left things as they were, all the way through.':i?'You left things as they were.':'You left it alone.'),still?el('p','',over('Nothing we count has changed since then.')):null,l.length?t:null,more?el('p','quiet',more):null)}
   // The first time since the last choice that a program reaches a home it had never reached, or that a new tax rate is paid. Only things that have happened.
+  // Who may get the money for keeping staff: the hotel, and in the bigger town the firms that live on orders. Two of them in one home, or a job that has ended since, and nobody can say whose wages it was.
+  const keeps=by=>by==='hotel'||!!(G.S.big&&EMPLOYERS[by]?.orders),employer=(S,L)=>{if(!S.big)return'hotel';const l=[...new Set(L.map(p=>S.jobs[p.job]?.by).filter(keeps))];return l.length===1&&!L.some(p=>p.left||p.hired)?l[0]:null};
   function firsts(){const S=G.S,F=from(),done=game.noted||(game.noted=[]);if(!F?.homes)return null;const w=wisher(),wh=S.P[w]?.hh,order=l=>[...l].sort((a,b)=>(b===wh)-(a===wh));
     for(const k in S.prog){if(done.includes(k)||game.snap.prog[k])continue; // one that was running before the chapter has had its first day
-      const h=order(touched(S,k,F).filter(h=>!F.homes[k]?.[h]))[0];if(!h)continue;const d=S.prog[k].who,L=S.people.filter(p=>p.hh===h),fit={care:p=>p.small,center:p=>p.child,elder:p=>E.frail(p)>0,jobs:p=>S.jobs[p.job]?.by==='hotel',train:p=>p.study||p.trained,food:p=>d==='strict'?p.child:!p.child}[k]||(p=>!p.child),p=L.filter(fit).sort((a,b)=>(b.room||0)-(a.room||0))[0]||L[0];if(p)return{k,who:p.id,icon:PROGRAMS[k].icon,text:FIRST[k](p.name,d)}}
+      const h=order(touched(S,k,F).filter(h=>!F.homes[k]?.[h]))[0];if(!h)continue;const d=S.prog[k].who,L=S.people.filter(p=>p.hh===h),fit={care:p=>p.small,center:p=>p.child,elder:p=>E.frail(p)>0,jobs:p=>keeps(S.jobs[p.job]?.by),train:p=>p.study||p.trained,food:p=>d==='strict'?p.child:!p.child}[k]||(p=>!p.child),p=L.filter(fit).sort((a,b)=>(b.room||0)-(a.room||0))[0]||L[0];if(p)return{k,who:p.id,icon:PROGRAMS[k].icon,text:FIRST[k](p.name,d,k==='jobs'?employer(S,L):null)}}
     if(+S.tax&&!done.includes('tax')&&chosen(game.meet).some(x=>x[0]==='tax')){const T=E.records(S).all.tax,h=order(Object.keys(T).filter(h=>S.hh[h]&&T[h]-(F.tax[h]||0)>0))[0],p=h&&(S.P[h]||S.people.find(p=>p.hh===h));if(p)return{k:'tax',who:p.id,icon:'💰',text:`Your new tax: ${m(T[h]-(F.tax[h]||0))} so far from ${p.name}’s home.`}}
     return null}
   return{since,fromStart,rows,firsts,chosen}}

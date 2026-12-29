@@ -1,6 +1,7 @@
 // Ten chapters in one town. Each asks one question. tools: what the council may touch. queue: pressures, by day.
 // low: Bellwick's tax in this chapter. The lowest whole rate from 7 to 10 at which a council with no programs pays its staff on time from start to finish in at least 17 of 20 towns.
 //   Payday is the exception: the grant is cut and the tin starts nearly empty, so even 10 manages it in only 13 of 20.
+// big: 1 for the town of 48 (neighbors.mjs). Everywhere else has the first 24 people.
 // every: seasons between town meetings. key: the program the closing comparison is about.
 import {day} from './economy.mjs';
 const age=(S,years,who)=>{for(const p of S.people)if(!who||who.includes(p.id)){p.age+=years;if(p.small&&p.age>=8){p.small=false;p.guard=null}if(p.child&&p.age>=18){p.child=false;p.seek=false}}};
@@ -16,16 +17,16 @@ export const CHAPTERS=[
  {id:'payday',low:10,title:'Payday',q:'Who pays?',focus:'omar',seasons:3,every:1,first:0,seed:22,town:3000,key:'care',tools:{care:1,fair:1,...T},queue:[['squeeze',1]],start:S=>put(S,'care','all',2,10600),
   intro:['The childcare room is open and people like it. Now Omar has a letter.','The council’s grant has been cut by $90 a season. The tin is nearly empty.'],
   ask:'Raise the tax, change the program, or let something go?',
-  guess:{q:'If tax goes from 10% to 15%, what does an average home pay extra each season?',o:[['About $3','a'],['About $15','b'],['About $60','c']],by:'tax'},
+  guess:{q:'If tax goes from 10% to 15%, what does an average home pay extra each season?',o:[['About $3','a'],['About $10','b'],['About $60','c']],by:'tax'},
   end:'Every program comes out of somebody’s wages. Every cut lands in somebody’s week. Both belong in the sum.'},
  {id:'winter',low:8,title:'A hard winter',q:'Who should get it?',focus:'gus',seasons:3,every:1,first:2,seed:24,town:22000,key:'cash',tools:{cash:1,...T},queue:[['winter',28]],
   intro:['Abe’s knee says snow. Abe’s knee is never wrong.','Heating will cost every home an extra $18 a week, all winter. Some have savings. Some have a jar.'],
   ask:'Help everyone a little, or only the people who need it?',
   guess:{q:'If you help only homes that are short, how many of them will miss out because of the form?',o:[['None','a'],['Some','b'],['Most of them','c']],by:'form'},
   end:'Help for all pays people who were fine. Aimed help misses some who were not. No help leaves it to savings and friends.'},
- {id:'slump',low:9,title:'The long quiet',q:'When should it stop?',focus:'cal',seasons:6,every:1,first:1,seed:16,town:30000,key:'jobs',tools:{jobs:1,cash:1,train:1,...T},queue:[['slump',10]],
-  intro:['The hotel’s guest book has been blank for a week. Cal has polished the same doorknob nine times.','Nobody knows if this lasts a month or a year.'],
-  ask:'Pay the hotel to keep people on, help those who lose their jobs, or teach them something new?',
+ {id:'slump',big:1,low:8,title:'The long quiet',q:'When should it stop?',focus:'cal',seasons:6,every:1,first:1,seed:16,town:70000,key:'jobs',tools:{jobs:1,cash:1,train:1,...T},queue:[['slump',10]],
+  intro:['The hotel’s guest book has been blank for a week. Cal has polished the same doorknob nine times.','The builders and the parcel firm count their orders too. Nobody knows if this lasts a month or a year.'],
+  ask:'Help quiet firms keep their people, help those who lose their jobs, or teach them something new?',
   guess:{q:'How long will the quiet last?',o:[['One season','a'],['About a year','b'],['It never ends','c']],by:'slump'},
   end:'A bridge is a good idea if there is another side. The hard part is not knowing.'},
  {id:'older',low:7,title:'Kit is nine',q:'Is it still worth it?',focus:'kit',seasons:8,every:2,first:0,seed:17,town:15000,key:'care',tools:{care:1,elder:1,train:1,...T},queue:[['family',84]],
@@ -59,6 +60,6 @@ export const CHAPTERS=[
   intro:['Kit is 6. By the end, Kit will be 21, and will come to the town meeting to ask for something.','Everything is unlocked. The weather, the economy and the neighbors are not.'],
   ask:'What kind of town does Kit grow up in?',end:''}
 ];
-export function begin(E,c,seed){const S=E.create(seed||c.seed||1+Math.floor(Math.random()*9999));S.first=c.first;S.every=c.every;S.random=!!c.random;S.acct.town=c.town+S.grant;S.total=E.total(S);if(c.start){c.start(S);E.replan(S)}for(const[k,at]of c.queue||[])S.queue.push({k,at});return S}
+export function begin(E,c,seed){const S=E.create(seed||c.seed||1+Math.floor(Math.random()*9999),c.big);S.first=c.first;S.every=c.every;S.random=!!c.random;S.acct.town=c.town+S.grant;S.total=E.total(S);if(c.start){c.start(S);E.replan(S)}for(const[k,at]of c.queue||[])S.queue.push({k,at});return S}
 export const seasonOf=S=>SEASONS[(S.first+Math.floor(day(S)/28))%4];
 export const yearOf=S=>1+Math.floor(day(S)/112);

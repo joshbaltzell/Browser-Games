@@ -62,7 +62,9 @@ export function makeScenery({scene,colour,taken}){
   out.tuft=tuft;tuft.userData.year=['#a5d070','#90c25c','#b4b65c','#ced4b6'];tuft.color.set(tuft.userData.year[2]);
   const free=(n,x0,x1,a,b,gap=.7)=>{const l=[];while(l.length<n){const x=R(x0,x1),z=R(a,b);if(Math.abs(z-mid(x))<gap+.55&&z<13||Math.hypot((x+4.3)/3.7,(z-8.7)/1.9)<1)continue;l.push([x,z])}return l};
   const lawn=free(490,-72,72,6.7,14.1),bank=free(170,-90,90,14.3,15.1),back=Array.from({length:175},()=>{let x,n=0;do{x=R(-72,72)}while(taken(x)&&n++<9);return[x,R(-3.75,-3.2)]}).filter(([x])=>!taken(x)),far=free(260,-90,90,31.5,44);
-  inst(std(.62,.5),tuft,[...lawn,...back,...far],scene,(o,[x,z])=>{o.position.set(x,0,z);o.scale.setScalar(R(.6,1.15)*(z>30?1.7:1))});
+  const blades=inst(std(.62,.5),tuft,[...lawn,...back,...far],scene,(o,[x,z])=>{o.position.set(x,0,z);o.scale.setScalar(R(.6,1.15)*(z>30?1.7:1))});
+  // Cuts the grass by the houses between x-w and x+w, or lets it grow back.
+  let cut=[];out.mow=(x,w,on)=>{if(on===!!cut.length)return;const m=new T.Matrix4();if(on)back.forEach(([a],i)=>{if(Math.abs(a-x)>w)return;const n=lawn.length+i,was=new T.Matrix4();blades.getMatrixAt(n,was);cut.push([n,was]);blades.setMatrixAt(n,m.makeScale(0,0,0))});else{for(const[n,was]of cut)blades.setMatrixAt(n,was);cut=[]}blades.instanceMatrix.needsUpdate=true};
   inst(std(.6,1.25),tuft,bank,scene,(o,[x,z])=>{o.position.set(x,-.05,z);o.scale.setScalar(R(.6,1.1))});
   const daisy=sprite(64,96,g=>{g.strokeStyle='#6f8f45';g.lineWidth=6;g.beginPath();g.moveTo(32,96);g.lineTo(32,36);g.stroke();g.fillStyle='#fff';for(let i=0;i<7;i++){const a=i/7*6.283;g.beginPath();g.arc(32+15*Math.cos(a),30+15*Math.sin(a),10,0,7);g.fill()}g.fillStyle='#eab13c';g.beginPath();g.arc(32,30,9,0,7);g.fill()});
   out.daisy=inst(std(.32,.48),daisy,free(230,-62,62,6.8,14.2),scene,(o,[x,z],i,m)=>{o.position.set(x,0,z);o.scale.setScalar(R(.7,1.2));m.setColorAt(i,new T.Color(['#ffffff','#ffc9d2','#ffe08a','#c9b8f0'][(rnd()*4)|0]))});

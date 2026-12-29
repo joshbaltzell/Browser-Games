@@ -6,7 +6,7 @@ import {NEIGHBORS} from './neighbors.mjs';
 import {PROGRAMS,EVENTS} from './programs.mjs';
 import {count} from './goals.mjs';
 import {CHAPTER} from './goaltext.mjs';
-import {voices} from './voices.mjs';
+import {voices,STAFFED} from './voices.mjs';
 import {wildText} from './wildtext.mjs';
 export const NAME='The Alderbank Gazette', SEE='See the numbers', RIVER_TITLE='From across the river', MAX={head:60,story:160,river:110};
 // Everybody there is to write about. Who lives in this town is S.P, and nothing is printed about anybody else.
@@ -41,19 +41,21 @@ export function look(S,B,F){
   X.law=()=>{const w=(S.wilds||[]).at(-1);return w&&w.used>0&&w.at>=day0?w:null}; // the silly law since the last meeting, if anybody used it
   X.homes=Object.keys(S.hh).length;X.season=SEASONS[(S.first+Math.floor(D/28))%4];X.year=1+Math.floor(D/112);
   X.trouble=X.miss>0||X.owed>=100;
+  // How big the town is beside the smaller one. In a town of 48, twice as much goes wrong in an ordinary week, so it takes twice as much to be big news.
+  X.size=S.big?2:1;
   // Who had work at the last choice, and is looking now. One person is ordinary news. Several at once, or anybody while the hotel is in trouble, is a lead.
-  X.lost=S.people.filter(p=>from.who?.[p.id]?.work&&!works(S,p)&&!info[p.id].pension&&!p.child&&p.seek);X.shock=X.ev('slump')||X.ev('closing');X.lead=X.lost.length>1||X.shock;
+  X.lost=S.people.filter(p=>from.who?.[p.id]?.work&&!works(S,p)&&!info[p.id].pension&&!p.child&&p.seek);X.shock=X.ev('slump')||X.ev('closing');X.lead=X.lost.length>X.size||X.shock&&X.lost.length>=X.size;
   // An open job and somebody looking, at the same time, and what keeps them apart. A missing skill or the hours first, then somebody waiting to hear.
   X.open=S.openings.filter(o=>o.at<=D);
-  X.gapjob=()=>{const L=[];for(const p of S.people)if(!p.child&&p.seek&&!works(S,p))for(const o of X.open){const kid=S.people.find(c=>c.small&&info[c.id].parent===p.id);L.push({p,o,kid,why:o.job.trained&&!p.trained?'skill':kid&&(o.job.s<8.9||o.job.e>17)?'hours':o.apps?.includes(p.id)?'applied':'time'})}
+  X.gapjob=()=>{const L=[];for(const p of S.people)if(!p.child&&p.seek&&!works(S,p))for(const o of X.open){const kid=S.people.find(c=>c.small&&info[c.id].parent===p.id);L.push({p,o,kid,why:o.job.trained&&!p.trained&&info[p.id].trade!==o.job.by?'skill':kid&&(o.passed?.includes(p.id)||(o.job.s<8.9||o.job.e>17)&&!(o.job.s>=8&&S.prog.care))?'hours':o.apps?.includes(p.id)?'applied':'time'})}
     const rank=['skill','hours','applied','time'];return L.sort((a,b)=>rank.indexOf(a.why)-rank.indexOf(b.why))[0]||null};
   // Missed suppers and late pay lead the page when they are new and more than a little (five suppers a season, or $100), clearly worse than on the last two pages, or severe. Otherwise they are always told in the "also" line. Each page leaves its figures in an id: n.<suppers a season>.<cents owed>.
-  const last=(F.used||[]).filter(u=>u.startsWith('n.')).slice(-2).map(u=>u.split('.')),m0=Math.max(0,...last.map(l=>+l[1])),o0=Math.max(0,...last.map(l=>+l[2])),rate=X.miss/X.seasons,owes=E.records(S).owed;
+  const last=(F.used||[]).filter(u=>u.startsWith('n.')).slice(-2).map(u=>u.split('.')),m0=Math.max(0,...last.map(l=>+l[1])),o0=Math.max(0,...last.map(l=>+l[2])),rate=X.miss/X.seasons,Z=X.size,owes=E.records(S).owed;
   X.missed=S.people.map(p=>({p,n:(E.records(S).all.miss?.[p.id]||0)-(from.who?.[p.id]?.miss||0)})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
-  X.severe={supper:X.missed.some(x=>x.p.child&&x.n>28*X.seasons/4),owed:S.people.some(p=>{const j=S.jobs[p.job];return j&&(owes[p.id]||0)>3*j.pay*j.days.length})};
+  X.severe={supper:X.missed.filter(x=>x.p.child&&x.n>28*X.seasons/4).length,owed:S.people.filter(p=>{const j=S.jobs[p.job];return j&&(owes[p.id]||0)>3*j.pay*j.days.length}).length};
   // After a sad headline the next two pages lead with something else, unless a second thing turns severe. So trouble that goes on and on leads every fourth page, and is told in the "also" line on the others.
-  const heads=(F.used||[]).filter(u=>u.startsWith('h.')).slice(-3).map(u=>u.split('.')[1]);const lately=heads.slice(-2).some(g=>HEADS.find(h=>h[0]===g)?.[1]==='plain'&&g!=='plainly');X.sad=lately;X.long=g=>X.severe[g]&&!heads.includes(g);
-  X.leads={supper:X.miss>0&&(!lately&&rate>=5&&rate>=m0*1.5&&rate-m0>=3||X.long('supper')),owed:!lately&&X.owed>=10000&&X.owed>=o0*1.5&&X.owed-o0>=5000||X.long('owed')};
+  const heads=(F.used||[]).filter(u=>u.startsWith('h.')).slice(-3).map(u=>u.split('.')[1]);const lately=heads.slice(-2).some(g=>HEADS.find(h=>h[0]===g)?.[1]==='plain'&&g!=='plainly');X.sad=lately;X.long=g=>X.severe[g]>0&&!heads.includes(g)&&(Z<2||X.severe[g]>=4||!lately&&(X.severe[g]>1||!(F.used||[]).some(u=>u.startsWith(`h.${g}.`)))); // in the bigger town one bad case leads the first time, after that it takes two, and it takes four to lead straight after other sad news
+  X.leads={supper:X.miss>0&&(!lately&&rate>=5*Z&&rate>=m0*1.5&&rate-m0>=3*Z||X.long('supper')),owed:!lately&&X.owed>=10000*Z&&X.owed>=o0*1.5&&X.owed-o0>=5000*Z||X.long('owed')};
   X.mark=`n.${X.miss?Math.max(1,Math.round(rate)):0}.${Math.round(X.owed)}`;
   return X}
 const works=(S,p)=>!!p&&E.inWork(S,p), name=(S,id)=>S.P[id]?.name;
@@ -67,16 +69,16 @@ export const HEADS=[
  ['owed','plain',X=>{if(!X.leads.owed)return null;const o=Object.entries(E.records(X.S).owed).filter(([id,c])=>c>=100&&X.S.P[id]).sort((a,b)=>b[1]-a[1]);return o.length&&{n:m(sum(E.records(X.S).owed)),a:name(X.S,o[0][0]),who:o[0][0],s:88}},[
   d=>`The council owes its own staff ${d.n}`,d=>`${d.a} is still waiting to be paid by the council`,d=>`Council staff are waiting for ${d.n} in late pay`,d=>`The council is ${d.n} behind with its own staff’s pay`,d=>`Late pay at the town hall: ${d.n} still owed`,d=>`The council has not caught up with its pay bill`]],
  ['broke','plain',X=>{const f=X.told(/^The council ran out of money\. (.+) has stopped\.$/);return f&&{n:low(f[1]),s:82}},[d=>`The council’s money ran out. Stopped: ${d.n}`,d=>`The tin is empty, so this has stopped: ${d.n}`]],
- ['letgo','plain',X=>{const l=[...new Set(X.all(/^The hotel let (.+) go\.$/).map(f=>f[1]))].filter(n=>X.S.P[idOf[n]]&&!works(X.S,X.S.P[idOf[n]]));return l.length&&(l.length>1||X.lead)&&{l,n:l.length,who:idOf[l[0]],s:72+l.length*3}},[
+ ['letgo','plain',X=>{const l=[...new Set(X.all(/^The hotel let (.+) go\.$/).map(f=>f[1]))].filter(n=>X.S.P[idOf[n]]&&!works(X.S,X.S.P[idOf[n]]));return l.length&&(l.length>X.size||X.lead&&l.length>=X.size)&&{l,n:l.length,who:idOf[l[0]],s:72+l.length*3/X.size}},[
   d=>d.n===1?`The hotel has let ${d.l[0]} go`:`The hotel has let ${d.n} people go`,d=>`${list(d.l)} ${d.n===1?'has':'have'} lost work at the hotel`,d=>`Looking for work after the hotel: ${list(d.l)}`]],
- ['lostjob','plain',X=>{const l=X.lost;return l.length&&X.lead&&{l:l.map(p=>p.name),n:l.length,who:l[0].id,s:60+l.length*3}},[
+ ['lostjob','plain',X=>{const l=X.lost;return l.length&&X.lead&&{l:l.map(p=>p.name),n:l.length,who:l[0].id,s:60+l.length*3/X.size}},[
   d=>`${list(d.l)} ${d.n===1?'is':'are'} out of work and looking`,d=>d.n===1?`One more neighbor is looking for work: ${d.l[0]}`:`${d.n} more neighbors are looking for work`,d=>`Has anybody got work for ${list(d.l)}?`]],
- ['alone','plain',X=>X.unmet>0&&{n:X.unmet,s:52+Math.min(26,X.unmet/X.seasons)},[d=>`On ${pl(d.n,'day')}, an older neighbor had no help`,d=>`Nobody could come: ${pl(d.n,'day')} without help`,d=>`Days when an older neighbor had no help: ${d.n}`,d=>`Help did not come on ${pl(d.n,'day')}`]],
- ['late','plain',X=>{const h=X.C.homerent;if(!h)return null;const n=h.of-h.n,was=X.was('homerent'),w=was===null?0:h.of-was;return n>0&&{n,of:h.of,s:46+n*3+Math.max(0,n-w)*6}},[d=>`${pl(d.n,'home')} ${is(d.n)} behind with the rent`,d=>`Rent is late at ${d.n} of ${d.of} homes`,d=>`${d.n} of ${d.of} homes could not pay all the rent`,d=>`Behind with the rent: ${pl(d.n,'home')}`]],
- ['gap','plain',X=>X.gap>0&&{n:X.gap,s:44+Math.min(24,X.gap/X.seasons*2)},[d=>`Nobody free to mind a child: it happened ${pl(d.n,'time')}`,d=>`${pl(d.n,'time')}, a parent could not find a sitter`,d=>`Sitters were hard to find: ${pl(d.n,'time')}, nobody came`,d=>`No sitter to be found, ${pl(d.n,'time')} in all`]],
+ ['alone','plain',X=>X.unmet>0&&{n:X.unmet,s:52+Math.min(26,X.unmet/X.seasons/X.size)},[d=>`On ${pl(d.n,'day')}, an older neighbor had no help`,d=>`Nobody could come: ${pl(d.n,'day')} without help`,d=>`Days when an older neighbor had no help: ${d.n}`,d=>`Help did not come on ${pl(d.n,'day')}`]],
+ ['late','plain',X=>{const h=X.C.homerent;if(!h)return null;const n=h.of-h.n,was=X.was('homerent'),w=was===null?0:h.of-was;return n>0&&{n,of:h.of,s:46+(n*3+Math.max(0,n-w)*6)/X.size}},[d=>`${pl(d.n,'home')} ${is(d.n)} behind with the rent`,d=>`Rent is late at ${d.n} of ${d.of} homes`,d=>`${d.n} of ${d.of} homes could not pay all the rent`,d=>`Behind with the rent: ${pl(d.n,'home')}`]],
+ ['gap','plain',X=>X.gap>0&&{n:X.gap,s:44+Math.min(24,X.gap/X.seasons*2/X.size)},[d=>`Nobody free to mind a child: it happened ${pl(d.n,'time')}`,d=>`${pl(d.n,'time')}, a parent could not find a sitter`,d=>`Sitters were hard to find: ${pl(d.n,'time')}, nobody came`,d=>`No sitter to be found, ${pl(d.n,'time')} in all`]],
  ['shut','plain',X=>X.S.shut&&{s:58},[()=>'One flat is shut until it is repaired',()=>'A flat stands empty, waiting for repairs']],
  ['wear','plain',X=>X.S.wear>.35&&!X.S.shut&&{who:'alma',s:49},[()=>'The flats need repairs that have not been done',()=>'Repairs at the flats have been put off']],
- ['shift','plain',X=>{const l=[...new Set(X.all(/^Quiet week at the hotel\. (.+) loses a shift\.$/).map(f=>f[1]))];return l.length&&{n:l.length,s:50+l.length}},[()=>'The hotel is quiet, and some shifts are gone',d=>`Quiet weeks at the hotel cost ${pl(d.n,'person','people')} a shift`]],
+ ['shift','plain',X=>{const l=[...new Set(X.all(/^Quiet week at the .+?\. (.+) loses a shift\.$/).map(f=>f[1]))],only=!X.told(/^Quiet week at the (?!hotel)/);return l.length&&{n:l.length,only,s:50+l.length/X.size}},[d=>d.only?'The hotel is quiet, and some shifts are gone':'Quiet weeks at work, and some shifts are gone',d=>`Quiet weeks ${d.only?'at the hotel ':''}cost ${pl(d.n,'person','people')} a shift`]],
  ['slump','plain',X=>X.S.now.some(e=>e.k==='slump')&&{s:57},[()=>'The hotel is still waiting for its guests',()=>'A long, quiet year at the hotel goes on',()=>'Few guests over the river, and nobody knows how long']],
  ['closing','plain',X=>X.ev('closing')&&{s:76},[()=>'The hotel closes half its floors for good',()=>'Half the hotel’s jobs are gone, and not coming back']],
  ['rents','plain',X=>X.ev('rents')&&{who:'mina',s:70},[()=>'Rents go up by a third',()=>'The rent letters are here, and the rents are higher']],
@@ -94,7 +96,7 @@ export const HEADS=[
  ['backwork','light',X=>{const c=X.C.work,w=X.was('work');return c&&w!==null&&c.n===c.of&&w<c.n&&{n:c.n,s:57}},[()=>'Rare sight: everyone who wants a job has one',d=>`All ${d.n} who want work have it, for now. Quick, a photo!`,()=>'Nobody is looking for work. We checked twice']],
  // The same news on a day when there is no open job either.
  ['bareboard','light',X=>{const c=X.C.work,w=X.was('work');return c&&w!==null&&c.n===c.of&&w<c.n&&!X.open.length&&{n:c.n,s:58}},[d=>`${d.n} jobs, ${d.n} people, and one very bored job board`,()=>'Job board bare. It is being used for lost gloves']],
- ['between','light',X=>X.lost.length===1&&!X.lead&&{a:X.lost[0].name,who:X.lost[0].id,s:54},[d=>`${d.a} is looking for a new job`,d=>`${d.a} is between jobs just now`,d=>`Know of a good job? ${d.a} would like to hear`]],
+ ['between','light',X=>X.lost.length>0&&!X.lead&&{a:X.lost[0].name,who:X.lost[0].id,s:54},[d=>`${d.a} is looking for a new job`,d=>`${d.a} is between jobs just now`,d=>`Know of a good job? ${d.a} would like to hear`]],
  ['match','light',X=>{const g=X.gapjob();return g&&{a:g.p.name,who:g.p.id,s:g.why==='skill'||g.why==='hours'?56:48}},[d=>`An empty job, and ${d.a} without one. Why?`,d=>`One open job, and ${d.a} still looking`,d=>`A job looks for somebody. ${d.a} looks for a job`]],
  ['passed','light',X=>{const l=X.S.people.filter(p=>p.trained&&p.how==='class'&&X.F.from?.who?.[p.id]&&!X.F.from.who[p.id].skill);return l.length&&{l:crowd(X,l.map(p=>p.name)),n:l.length,who:l[0].id,s:52+l.length}},[d=>`${list(d.l)} ${d.n===1?'passes':'pass'} the evening class`,d=>`Pencils down: ${list(d.l)} passed`,d=>`Homework done, class passed: ${list(d.l)}`]],
  ['trade','light',X=>{const l=X.S.people.filter(p=>p.trained&&p.how==='job'&&X.F.from?.who?.[p.id]&&!X.F.from.who[p.id].skill);return l.length&&{l:crowd(X,l.map(p=>p.name)),n:l.length,who:l[0].id,s:47+l.length}},[d=>`${list(d.l)} learned a new trade on the job`,d=>`Learned at work, bit by bit: a trade for ${list(d.l)}`,d=>`New skills spotted on ${list(d.l)}`]],
@@ -212,7 +214,7 @@ export const STORIES=[
 const counts=(S,k)=>['jobs','center','fair'].includes(k)||['care','elder'].includes(k)&&S.prog[k]?.who==='rota'||['rent','food'].includes(k)&&S.prog[k]?.who==='all';
 const GAVE={
  care:(a,n,S)=>S.prog.care.who==='rota'?`Neighbors on the rota looked after children from ${a}’s home ${pl(n,'time')} since the last meeting.`:`The council spent ${m(n)} on childcare for ${a}’s home since the last meeting.`,
- cash:(a,n)=>`${m(n)} of help with the bills came through ${a}’s letter box since the last meeting.`,jobs:(a,n)=>`Somebody at ${a}’s home kept working at the hotel. For ${pl(n,'week')}, the council paid part of the wages.`,
+ cash:(a,n)=>`${m(n)} of help with the bills came through ${a}’s letter box since the last meeting.`,jobs:(a,n,S,by)=>`Somebody at ${a}’s home kept working at ${by==='building'?'the building firm':by==='workshop'?'the workshop':by==='delivery'?'the parcel firm':'the hotel'}. For ${pl(n,'week')}, the council paid part of the wages.`,
  train:(a,n)=>`Evening classes for ${a}’s home: the council paid ${m(n)} since the last meeting.`,
  rent:(a,n,S)=>S.prog.rent.who==='all'?`The cap held down the rent at ${a}’s home. It is lower than it would have been.`:`The council paid ${m(n)} toward the rent at ${a}’s home since the last meeting.`,
  clinic:(a,n)=>`The council paid ${m(n)} of the health costs at ${a}’s home since the last meeting.`,center:(a,n)=>`${a}’s family went to the family center in ${pl(n,'week')} since the last meeting.`,
@@ -223,7 +225,7 @@ export function sides(X){
   const{S,B,F}=X,from=F.from||{},on=Object.keys(S.prog),R=E.records(S),help=[],cost=[],live=on.length>0||S.tax!==B.tax;if(!live)return{live,help,cost};
   const homes=Object.values(S.hh).filter(h=>S.P[h.id]),had=(k,h)=>({...S.led[k]?.homes,...k==='rent'?R.all.cap:k==='food'?R.all.freeze:k==='fair'?R.all.fair:null})[h]||0;
   const put=(L,g,who,text,n)=>{if(text.length<=MAX.story)L.push({g,who,text:tidy(text),n})};
-  for(const k of on)if(GAVE[k])for(const h of homes){const n=had(k,h.id)-(from.homes?.[k]?.[h.id]||0);if(n>0&&(k!=='jobs'||S.people.some(p=>p.hh===h.id&&S.jobs[p.job]?.by==='hotel')))put(help,k,h.id,GAVE[k](S.P[h.id].name,Math.round(n),S),n)}
+  for(const k of on)if(GAVE[k])for(const h of homes){const n=had(k,h.id)-(from.homes?.[k]?.[h.id]||0);const by=k==='jobs'&&S.people.map(p=>p.hh===h.id&&S.jobs[p.job]?.by).find(x=>STAFFED.includes(x));if(n>0&&(k!=='jobs'||by))put(help,k,h.id,GAVE[k](S.P[h.id].name,Math.round(n),S,by),n)}
   // The council's own staff are paid from the tin too.
   for(const p of S.people)if(S.jobs[p.job]?.by==='town'){const n=(S.hh[p.hh]?.tx||[]).filter(x=>x.kind==='wages'&&x.who===p.id&&x.from==='town'&&x.t>S.t-14*E.DAY).reduce((a,x)=>a+x.amt,0);if(n>0)put(help,'staff',p.id,`${p.name} works for the council, and was paid ${m(n)} from the tin in the last two weeks.`,n)}
   for(const h of homes){const a=S.P[h.id].name,n=Math.round((R.all.tax?.[h.id]||0)-(from.tax?.[h.id]||0));
@@ -319,7 +321,7 @@ export function letters(S,B,F={}){
   const past={};for(const u of mine){const v=u.match(/^l\.\w+\.v:(.+)~\d+\.\w+$/);if(v)past[v[1]]=(past[v[1]]||0)+1}
   if(from.S?.care!==undefined&&from.B?.care!==undefined)for(const v of voices(S,B,from,{past,quiet:F.quiet||0,start:F.start??Infinity})){const key=v.key.split(' ').slice(1).join(' '),done=past[v.key]||0,all=ALWAYS[key];
     if(mode==='prog'&&OURS[key]&&!S.prog[key]||key==='nap'&&!S.prog.care)continue;
-    const p=S.P[v.who];if(!p||key==='jobs'&&S.jobs[p.job]?.by!=='hotel'||key==='care'&&!E.inWork(S,p)||key==='elder'&&!(E.frail(p)>0))continue; // the line must be true of whoever says it, not only of their home
+    const p=S.P[v.who];if(!p||key==='jobs'&&!STAFFED.includes(S.jobs[p.job]?.by)||key==='care'&&!E.inWork(S,p)||key==='elder'&&!(E.frail(p)>0))continue; // the line must be true of whoever says it, not only of their home
     const side=OLD.for[mode].test(key)?'for':OLD.against[mode].test(key)?'against':null;if(!side)continue;
     let text=v.text.replace(/ We have about \S+ more than our twins in Bellwick\.$/,'');if(key==='empty'&&spent('care')>=100){const more=`${text} The room cost ${m(spent('care'))}.`;if(more.length<=LETTER)text=more}
     add(side,`v:${v.key}~${done}`,v.who,text,all&&done<all?100:done>=3?-20:1.2-done*.6)}
@@ -537,7 +539,8 @@ export const GAGS=[
  ['wren','LOST','One tailwind. It was behind me all morning, and then I turned round.'],
  ['nils','Clocks strike twelve, one by one','Nils owns nine clocks, and noon took them four minutes. The last one, he says, just likes to have the room to itself.'],
  ['bex','SWAP','One fork that used to be a spoon, for one spoon. I would like to try again.'],
- ['yusuf','Leaf stays for lunch','A leaf called Steve has been on the same path since Monday. Yusuf rakes round him. Steve is said to be good company.']
+ ['yusuf','Leaf stays for lunch','A leaf called Steve has been on the same path since Monday. Yusuf rakes round him. Steve is said to be good company.'],
+ ['luz','Bee visits painted flower','A bee has spent the morning on the sunflower on Luz’s metal leg. It left with nothing, and came back with a friend. Luz calls that a good review.']
 ];
 // Corrections: by the paper, about the paper.
 const FIXES=['In the last issue, page two was upside down. Some of you were also upside down, and noticed nothing.','We said the puzzle had one answer. It had none. Well done to the reader who sent in four.','We spelled “Gazette” with one T. It has been given its other T back.','We said there was more on page three. There is no page three. We looked.','A photograph of the fountain was printed the right way round. It should have been the other right way round.','We printed “bread” as “beard”. Bruno has been very good about it.','We called a pigeon “it”. The pigeon would like to be called “Your Honor”.','We said the end of the story would be in this issue. We have lost the story. It ended well.',
@@ -568,7 +571,7 @@ function wants(X){const used=X.F.used||[],all=[];
   return out.sort((a,b)=>b.s-a.s).map(({s,...a})=>a)}
 
 // ---------- how it is going ----------
-const AIM={care:'Somewhere safe for children while parents work.',cash:'A little help with the bills each Monday.',jobs:'To keep hotel staff in work through quiet weeks.',train:'New skills, for better pay later.',rent:'To make the rent easier to pay.',build:'More homes, so that rents ease later.',clinic:'Smaller health bills.',center:'Advice and company for parents of young children.',elder:'A hand for older people with stairs, shopping and supper.',food:'Cheaper food.',fare:'Free rides, for work and for company.',fair:'Company for people, and customers for the shops.'};
+const AIM={care:'Somewhere safe for children while parents work.',cash:'A little help with the bills each Monday.',jobs:'To keep people in work through quiet weeks.',train:'New skills, for better pay later.',rent:'To make the rent easier to pay.',build:'More homes, so that rents ease later.',clinic:'Smaller health bills.',center:'Advice and company for parents of young children.',elder:'A hand for older people with stairs, shopping and supper.',food:'Cheaper food.',fare:'Free rides, for work and for company.',fair:'Company for people, and customers for the shops.'};
 // What to count beside each program. It is what happened, not proof of what the program did, so Bellwick stands next to it.
 const BESIDE={care:'kidsgap',cash:'kids',jobs:'work',train:'learn',rent:'homerent',build:'homerent',center:'kidsstart',elder:'care',food:'kids',fare:'work'};
 const SAY={kidsgap:(a,b)=>`Times with no sitter: ${a} here, ${b} in Bellwick.`,kids:(a,b)=>`Children’s suppers missed: ${a} here, ${b} in Bellwick.`,care:(a,b)=>`Days without help: ${a} here, ${b} in Bellwick.`,work:(a,b)=>`In work: ${a} here, ${b} in Bellwick.`,learn:(a,b)=>`New skills in town: ${a} here, ${b} in Bellwick.`,homerent:(a,b)=>`Rent up to date: ${pl(a,'home')} here, ${b} in Bellwick.`,kidsstart:(a,b)=>`Strong start: ${pl(a,'child','children')} here, ${b} in Bellwick.`};
@@ -616,9 +619,9 @@ function body(X,g,who,text){
    owed:()=>[S.people.filter(q=>(E.records(S).owed[q.id]||0)>=100).map(q=>`${q.name} is owed ${m(E.records(S).owed[q.id])}.`).join(' '),tin(),`The tax rate is ${S.tax}%.`],
    broke:()=>['There was not enough in the tin to pay for it, so it stopped.',tin(),tax()],paidback:()=>['Nobody who works for the council is waiting for pay now.',tin()],
    letgo:()=>[idle(),hotel(),work()],lostjob:()=>[idle(),reason(X.lost),work()],between:()=>[idle(),reason(X.lost)||'It happens in good times too. Finding the right job takes a few weeks.',work()],
-   match:()=>{const g=X.gapjob();return[`${g.p.name} is looking for work, and this job is still open: ${low(g.o.job.title)}.`,{skill:`It needs a skill that ${g.p.name} has not learned yet.`,hours:`The hours do not fit with looking after ${g.kid?.name}.`,applied:`${g.p.name} has applied, and is waiting to hear. Choosing somebody takes time.`,time:'Finding the right person for a job takes time, and so does finding the right job.'}[g.why],work()]},shift:()=>['When the hotel is quiet, it cuts a day here and there, and the pay goes with it.',hotel()],slump:()=>[ev('slump'),work()],closing:()=>[ev('closing'),work()],slumpover:()=>[hotel(),work()],
+   match:()=>{const g=X.gapjob();return[`${g.p.name} is looking for work, and this job is still open: ${low(g.o.job.title)}.`,{skill:`It needs a skill that ${g.p.name} has not learned yet.`,hours:`The hours do not fit with looking after ${g.kid?.name}.`,applied:`${g.p.name} has applied, and is waiting to hear. Choosing somebody takes time.`,time:'Finding the right person for a job takes time, and so does finding the right job.'}[g.why],work()]},shift:()=>X.told(/^Quiet week at the (?!hotel)/)?['When a firm is quiet, it cuts a day here and there, and the pay goes with it.',work()]:['When the hotel is quiet, it cuts a day here and there, and the pay goes with it.',hotel()],slump:()=>[ev('slump'),work()],closing:()=>[ev('closing'),work()],slumpover:()=>[hotel(),work()],
    alone:()=>['Those were days when an older person needed a hand, and nobody was free.',cmp('care',(a,b)=>twin(a===b,`In Bellwick it was ${pl(b,'day')}.`))],cared:()=>['Each time an older neighbor needed a hand, somebody came.',cmp('care',(a,b)=>twin(a===b,`In Bellwick, help did not come on ${pl(b,'day')}.`)),work()],
-   gap:()=>['A parent asked around, and everybody was at work, busy or worn out.',cmp('kidsgap',(a,b)=>twin(a===b,`In Bellwick it happened ${pl(b,'time')}.`))],sitters:()=>['Each time somebody asked for a sitter, there was one.',cmp('kidscare',(a,b)=>twin(a===b,`In Bellwick, neighbors gave ${pl(b,'hour')}.`))],
+   gap:()=>['A parent asked around and nobody was free, or a job did not fit around the school day.',cmp('kidsgap',(a,b)=>twin(a===b,`In Bellwick it happened ${pl(b,'time')}.`))],sitters:()=>['Each time somebody asked for a sitter, there was one.',cmp('kidscare',(a,b)=>twin(a===b,`In Bellwick, neighbors gave ${pl(b,'hour')}.`))],
    late:()=>[rent(),tax()],rentok:()=>[rent(),tax()],rents:()=>[ev('rents'),rent()],shut:()=>['Nobody can move in until it has been repaired.',rent()],wear:()=>['Alma owns the flats, and pays for the repairs out of the rent.',rent()],repaired:()=>['Somebody can move in now.',rent()],
    surge:()=>[ev('surge'),sup()],prices:()=>[past('prices','They have settled down now. For two weeks, groceries cost about a quarter more.'),sup()],surgeover:()=>['Food and bills are back to about what they were.',tax()],squeeze:()=>[ev('squeeze'),tin()],cold:()=>[ev('winter'),sup()],winterover:()=>['Heating bills go back to normal, and the snow is off the road.',work()],
    job:()=>[work(),p&&S.jobs[p.job]?.by==='hotel'?hotel():null],backwork:()=>[work(),'A day like this is rare, and does not often last. Jobs end, and people move.'],bareboard:()=>[work(),'There is no open job on the board either. That does not often last.'],passed:()=>['Better pay comes bit by bit after a class.',cmp('learn',(a,b)=>`Adults with a new skill: ${a} here, ${b} in Bellwick.`)],trade:()=>['Nobody sat in a class for it. It came with the work.',cmp('learn',(a,b)=>`Adults with a new skill: ${a} here, ${b} in Bellwick.`)],

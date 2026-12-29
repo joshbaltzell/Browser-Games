@@ -1,7 +1,7 @@
-// node check.mjs [firstSeed] [seeds] [days]  Money balances, nobody is in two places, small children are never alone.
+// node check.mjs [firstSeed] [seeds] [days]  BIG=1 for the town of 48.  Money balances, nobody is in two places, small children are never alone.
 import {create,step,total,copy,DAY,TICK,income,has,owes,townCard,mins,dow} from '../src/economy.mjs';
 const [a=1,n=1,D=56]=process.argv.slice(2).map(Number),ALL=process.argv[5]?.split(',')||[];
-for(let seed=a;seed<a+n;seed++){const S=create(seed);for(const k of ALL){const[n,w='all',z=1]=k.split(':');S.prog[n]={who:w,size:+z,since:0}}if(ALL.length)S.tax=15;const t0=Date.now(),B=[],O=[],R=[],U=[],seen={},idle={};let late=0,skip=0,vote=0;
+for(let seed=a;seed<a+n;seed++){const S=create(seed,+process.env.BIG||0);for(const k of ALL){const[n,w='all',z=1]=k.split(':');S.prog[n]={who:w,size:+z,since:0}}if(ALL.length)S.tax=15;const t0=Date.now(),B=[],O=[],R=[],U=[],seen={},idle={};let late=0,skip=0,vote=0;
   while(S.t<D*DAY){step(S);
     if(total(S)!==S.total)throw Error(`seed ${seed} t ${S.t}: money off by ${total(S)-S.total}`);
     for(const k in S.acct)if(!S.open.includes(k)&&S.acct[k]<0)throw Error(k+' is below zero');

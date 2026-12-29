@@ -10,7 +10,7 @@ function stand(g,w,h,look){const nap=look==='pet-nap',x=w/2,y=h*.6;for(const[e,b
 export function makePet({paper,swap,rect,make,getS,say,sound,test,still}){
   const real=LOOKS.every(k=>rect[k]);if(!real&&!test)return{update(){},tap:()=>false,state:null};
   const kids=real?null:Object.fromEntries(LOOKS.map(k=>[k,make(0,0,0,1,1.05,(g,w,h)=>stand(g,w,h,k))])),m=real?paper('pet',1.05,HALL,0,4):null;
-  let x=HALL,z=3.9,dir=1,taps=0,last=null,joy=0,state='walk',look='pet';
+  let x=HALL,z=5.6,dir=1,taps=0,last=null,joy=0,state='walk',look='pet';
   const fed=S=>{const R=E.records(S),r=R.now.weeks?R.now:R.last;return!!r?.due&&!Object.values(r.miss||{}).some(Boolean)};
   function set(X,Y,Z,k,t){look=k;const bob=k==='pet-walk'&&!still()?Math.abs(Math.sin(t*9))*.07:0;if(real){swap(m,k,1.05*rect[k].r[3]/rect.pet.r[3]);for(const c of m.children)c.visible=Y<1;m.position.set(X,Y+bob,Z);m.rotation.y=dir<0?Math.PI:0}else for(const n in kids){const q=kids[n];q.visible=n===k;q.position.set(X,Y+.52+bob,Z);q.rotation.y=dir<0?Math.PI:0}}
   return{
@@ -19,6 +19,6 @@ export function makePet({paper,swap,rect,make,getS,say,sound,test,still}){
       if(state==='cards')x=HALL+4.6; // in front of the crowd, by the curb, where it covers nobody's face
       else if(state==='walk'){if(!still())x+=dir*dt*.55;if(x>HALL+11)dir=-1;if(x<HALL-3)dir=1}else if(state==='crumbs')x=-1.8;else if(state==='hide'||state==='nap')x=HALL;
       const up=state==='roof'||state==='nap'&&!joy,k=joy>0?'pet-surprise':{cards:'pet',nap:'pet-nap',hide:'pet-worried',crumbs:'pet-happy',roof:'pet',walk:still()?'pet':'pet-walk'}[state];
-      if(up)set(...ROOF,k,t);else set(x,0,state==='cards'?4.8:state==='hide'?-3:z=3.9,k,t)},
+      if(up)set(...ROOF,k,t);else set(x,0,state==='cards'?4.8:state==='hide'?-3:z,k,t)},
     tap(near){const q=real?m:kids[look];if(near(q.position.x,q.position.y+(real?.5:0),q.position.z)>36)return false;const l=petTap(getS(),taps++,last);last=l.id;joy=1.6;sound.play('hello');say(q,l.text);return true},
     get state(){return state}}}

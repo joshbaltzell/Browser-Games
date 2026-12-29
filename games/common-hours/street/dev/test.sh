@@ -13,6 +13,7 @@ report(){ wait; for N in $NAMES; do
 start replay node dev/replay.mjs
 start night node dev/night.mjs
 start money node dev/check.mjs 1 5 84
+start money-48-people env BIG=1 node dev/check.mjs 1 2 84 jobs:need:2,train:all:2
 start money-tax5 node dev/check.mjs 21 3 84 fair:all:1
 start money-programs node dev/check.mjs 1 3 84 care:all:2,cash:need:2,rent:all:2,elder:need:2,food:strict:2,center:need:1
 start goals node dev/goals.mjs --quick

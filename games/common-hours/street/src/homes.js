@@ -16,11 +16,11 @@ export const RW=3.5,RH=2.7,BUNK=.74; // BUNK: how far apart brothers' and sister
 export function makeHomes({paper,scene,getS,stage,cold}){
   const H={},lamp=new T.PointLight(0xffdf9e,0,17,1.1);scene.add(lamp);
   // Who lives where in this town. Called when a town opens or somebody moves in. A home with no place on the street, or with nobody in it, is left out. Returns the homes put up just now.
-  function settle(){const S=getS(),big=HOMES2.some(h=>S.hh[h.id]),made=[];for(const k in FACE){if(!PLACES[k])continue;const list=(big?ALL.filter(h=>h.home===k&&S.hh[h.id]):HOUSES.filter(h=>h.home===k)).map(h=>h.id).sort((a,b)=>(a==='dev')-(b==='dev')); // Dev has the room at street level
+  function settle(){const S=getS(),big=HOMES2.some(h=>S.hh[h.id]),made=[];for(const k in FACE){if(!PLACES[k])continue;const list=(big?ALL.filter(h=>h.home===k&&S.hh[h.id]):HOUSES.filter(h=>h.home===k)).map(h=>h.id).sort((a,b)=>(b==='dev')-(a==='dev')); // Dev has a room at street level
       let h=H[k];if(!h){if(!list.length)continue;const g=new T.Group();g.position.set(PLACES[k].x,0,-4);scene.add(g);h=H[k]={k,g,face:paper(FACE[k][0],FACE[k][1],0,0,0,g),list:[],cols:1,rows:1,t:0,want:false,inner:null,key:''};if(k==='double')ramp(h.face,FACE[k][1],h.face.geometry.parameters.width);made.push(k)}
-      if(h.list.join()!==list.join()){h.list=list;h.cols=list.length>4?3:list.length>1?2:1;h.rows=Math.ceil(list.length/h.cols);h.key=''}h.g.visible=list.length>0;if(!list.length)h.want=false}
+      if(h.list.join()!==list.join()){h.list=list;h.up=big;h.cols=list.length>4?3:list.length>1?2:1;h.rows=Math.ceil(list.length/h.cols);h.key=''}h.g.visible=list.length>0;if(!list.length)h.want=false}
     return made}
-  const room=(k,i)=>{const h=H[k],c=i%h.cols,r=Math.floor(i/h.cols),n=r===h.rows-1?h.list.length-r*h.cols:h.cols;return[(c-(n-1)/2)*RW,(h.rows-1-r)*RH+.12]};
+  const room=(k,i)=>{const h=H[k],c=i%h.cols,q=Math.floor(i/h.cols),r=h.up?h.rows-1-q:q,n=q===h.rows-1?h.list.length-q*h.cols:h.cols;return[(c-(n-1)/2)*RW,(h.rows-1-r)*RH+.12]};
   const tex=(id,s)=>{const c=document.createElement('canvas');c.width=350;c.height=270;const x=c.getContext('2d');x.fillStyle='#fffaf0';x.fillRect(0,0,350,270);x.fillStyle=WALL[id]||'#eadfc6';x.fillRect(9,9,332,206);
     x.globalAlpha=.28;x.fillStyle='#fffaf0';for(let i=0;i<9;i++)for(let j=0;j<5;j++){x.beginPath();if(id.length%2)x.arc(30+i*37,28+j*42+(i%2)*18,5,0,7);else x.rect(24+i*37,10,9,205);x.fill()}x.globalAlpha=1;
     x.fillStyle=s?'#b98455':'#a58b73';x.fillRect(9,212,332,49);x.fillStyle='#0000001a';for(let i=0;i<6;i++)x.fillRect(9+i*58,212,2,49);x.fillStyle='#fff6e0';x.fillRect(9,205,332,8);

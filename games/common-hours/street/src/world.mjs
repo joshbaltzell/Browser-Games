@@ -7,6 +7,8 @@ export const PLACES={
  flats:at(-20.5),row:at(25.4),cottageE:at(40.5),crescent:at(47.6),cottageW:at(-46.5),
  // The shopkeepers' homes, one at each end of the street: a house for Bruno's family, and a terrace for Ray, Dot and Ruth.
  corner:at(55),terrace:at(-54.5),
+ // Two more, past each end, for the chapter with a bigger town.
+ double:at(-71),block:at(73.5),
 
  clinic:at(-39.5),hall:at(-31,-2.9,{name:'the town hall',visit:[[-28.6,-1.7],[-33.2,-1.7],[-27.4,-1.4]]}),
  grocery:at(-10.5,-2.9,{name:'Ray\'s',shop:1,work:[[-7.3,-2],[-13.5,-2]],visit:[[-9.4,-1.35],[-10.7,-1.25],[-12,-1.35],[-8.6,-.7]]}),
@@ -15,7 +17,7 @@ export const PLACES={
  school:at(17.5,-2.9,{name:'school',yard:[[14.6,-1.3],[16.2,-.9],[18.8,-1.2],[20.4,-1.5],[17.5,-.6]]}),
  bakery:at(33.2,-2.9,{name:'the bakery',shop:1,work:[[35.1,-2],[31,-2]],visit:[[32.4,-1.4],[33.6,-1.3],[34.4,-.9]]}),
  stop:at(9.5,5.35,{name:'the bus stop',visit:[[8.9,5.3],[8,5.5],[7.1,5.25],[9.7,5.6],[6.3,5.5],[5.5,5.2]]}),
- park:at(-1,7.8,{name:'the park',visit:[[-7.9,8.6],[-7,8.6],[14.2,8.6],[14.9,8.6],[-2.2,7.7],[.9,7.7],[-.6,8.3],[11.4,8.8],[9.4,8.2],[-9.6,8.2],[3.2,8],[12.7,7.7],[-11.2,8.3]]}),
+ park:at(-1,7.8,{name:'the park',work:[[-5,8.4]],visit:[[-7.9,8.6],[-7,8.6],[14.2,8.6],[14.9,8.6],[-2.2,7.7],[.9,7.7],[-.6,8.3],[11.4,8.8],[9.4,8.2],[-9.6,8.2],[3.2,8],[12.7,7.7],[-11.2,8.3]]}),
  chess:at(-14.4,8.7,{name:'the chess table',visit:[[-15.5,8.7],[-13.3,8.7]]})
 };
 export const PRICE={food:45,meal:100,coffee:30,pastry:30,book:80,bus:17,aftercare:320,util:2200,health:2500,clothes:600};
@@ -34,16 +36,32 @@ export const JOBS={
  waltJ:{by:'town',title:'Bus driver',pay:1500,days:W,s:7.1,e:18.8,at:'stop',drive:1},omarJ:{by:'town',title:'Town clerk',pay:1200,days:W,s:9,e:17,at:'hall'},
  minaJ:{by:'diner',title:'Cook at Dot\'s',pay:950,days:[1,2,3,4,5],s:10,e:18,at:'diner'},fayJ:{by:'grocery',title:'Helper at Ray\'s',pay:450,days:W,s:9.5,e:13.5,at:'grocery'}
 };
-// Who posts jobs across the river. want: how many people they need in an ordinary week. kinds: the jobs, and how often each comes up (odds).
+// Who gives work, besides the shops, the clinic and the council. kinds: the jobs, and how often each comes up (odds). river: a bus ride away. How many people each needs is in SIZE.
+// orders: where a firm's work comes from, as shares of an ordinary week. hotel: jobs it does for the hotel, so it follows the hotel's guests. town: what homes and shops here really spend on the kinds in feeds. The rest comes from further off and is steady.
+// usual: what those kinds come to in an ordinary four weeks, in cents. does: what the work looks like.
 // trained: only somebody who has learned a trade can take it. weeks: the job is for a while only. The early and late ones do not fit around a school day.
 export const EMPLOYERS={
- hotel:{name:'The hotel',want:5,kinds:[
+ hotel:{name:'The hotel',river:1,kinds:[
   {odds:4,title:'Hotel kitchen',pay:900,days:W,s:9,e:17},
   {odds:3,title:'Hotel breakfasts',pay:900,days:W,s:8,e:16},
   {odds:2,title:'Hotel kitchen, evenings',pay:950,days:W,s:10,e:18},
   {odds:3,title:'Hotel garden for the season',pay:900,days:W,s:9,e:17,weeks:10},
   {odds:2,title:'Hotel front desk',pay:1050,days:W,s:9,e:17,trained:1}]},
- works:{name:'The bicycle works',want:7,kinds:[{odds:1,title:'Bicycle works',pay:1150,days:W,s:9,e:17,trained:1}]}
+ works:{name:'The bicycle works',river:1,kinds:[{odds:1,title:'Bicycle works',pay:1150,days:W,s:9,e:17,trained:1}]},
+ building:{name:'The building firm',orders:{hotel:.3,town:.5},feeds:{repairs:1,upkeep:1,building:1,build:1},usual:112000,sites:['hall','school','clinic','bakery','books'],does:['Measuring twice','Mending a wall','Up on the roof','Mixing plaster'],kinds:[
+  {odds:3,title:'Builder’s helper',pay:900,days:W,s:9,e:17},{odds:2,title:'Roofer',pay:1250,days:W,s:8,e:16,trained:1}]},
+ workshop:{name:'The workshop',river:1,to:'the workshop',orders:{hotel:.45,town:.25},feeds:{repairs:1,'something nice':1},usual:92000,kinds:[
+  {odds:2,title:'Welder',pay:1350,days:W,s:9,e:17,trained:1},{odds:2,title:'Clock and chair mending',pay:900,days:W,s:9,e:17}]},
+ delivery:{name:'The parcel firm',orders:{hotel:.25,town:.65},feeds:{supplies:1,clothes:1,fun:1,'something nice':1},usual:260000,sites:['grocery','bakery','books','hall','clinic'],does:['Sorting the parcels','Looking for number nine','Carrying a box up the stairs','Asking for a signature'],kinds:[
+  {odds:2,title:'Parcel sorting',pay:850,days:W,s:9,e:15},{odds:2,title:'Delivery driver',pay:1050,days:W,s:8,e:16}]}
+};
+// What depends on how big the town is, for a town of 24 and one of 48. This is the only place that says so.
+// grant: from outside, each season. want: how many people each employer needs in an ordinary week. dip: how many fewer in a quiet week and in a very quiet one. cap: the most the hotel can take.
+// cuts, lets: shifts cut and people let go, at most, for each one in the smaller town. keep: the hotel never lets go of its last few, [usually, in a slump]. cards: how many jobs an employer advertises at once. open: jobs already on the board on the first day. begin: who starts a new job that day, with a trial month like anybody else.
+// saturday: extra hotel shifts. odd: what Saturday shifts and odd days pay in a season, for the tax sum. places: evening class places, small and large. fix: the fixed bills of a program. hill: shoppers from up the hill.
+export const SIZE={
+ 24:{grant:59000,want:{hotel:5,works:7},dip:[1,2],cap:9,cuts:1,lets:1,keep:[2,1],cards:2,open:[],begin:{},saturday:1,odd:8000,places:[1,3],fix:1,hill:{grocery:1,diner:1,bakery:1,books:1}},
+ 48:{grant:50000,want:{hotel:9,works:12,building:3,workshop:3,delivery:3},dip:[2,4],cap:16,cuts:2,lets:2,keep:[4,3],cards:3,open:[['workshop',1]],begin:{lena:['delivery',0]},saturday:2,odd:16000,places:[2,6],fix:2,hill:{grocery:.7,diner:1.2,bakery:1.1,books:1}}
 };
 // taste: what they enjoy. pal: who they turn to. slow: walking pace.
 const P=(id,age,hh,o={})=>({id,name:id[0].toUpperCase()+id.slice(1),age,hh,taste:{},pals:[],...o});
