@@ -1,7 +1,7 @@
 // Walks the cards of a meeting the way a player does, pressing the real buttons. Shared by the scripts that play the game.
 const step=p=>p.evaluate(()=>document.querySelector('#sheet').dataset.step||''),land=p=>p.evaluate(()=>document.querySelector('.veil')?.click()),next=async p=>{await land(p);await p.locator('#sheet .mgo .primary').click()},back=async p=>{await land(p);await p.locator('#sheet .mgo .more').click()};
-// Turn the Gazette to page n, with its own button. Does nothing on any other card.
-async function page(p,n){await land(p);if(await p.locator('.mbody>.broadsheet').count()&&!await p.locator('.mbody>.page'+n).count()){await p.locator('.turn').click();await p.waitForFunction(n=>document.querySelector('.mbody>.page'+n)&&!document.getAnimations().some(a=>a.effect.target?.closest?.('#sheet')),n)}}
+// Turn the Gazette to page n, with its own button. Does nothing on any other card, or when both pages are out.
+async function page(p,n){await land(p);if(await p.locator('.turn').count()&&!await p.locator('.mbody>.page'+n).count()){await p.locator('.turn').click();await p.waitForFunction(n=>document.querySelector('.mbody>.page'+n)&&!document.getAnimations().some(a=>a.effect.target?.closest?.('#sheet')),n)}}
 // At the end the last issue comes first. This presses on to the account, and waits for it to be added up.
 async function account(p,timeout=120000){if(await p.evaluate("town.game.phase==='end'")&&await step(p)==='news')await next(p);await p.waitForFunction(()=>!document.querySelector('.broadsheet')&&!document.querySelector('#sheet .adding'),null,{timeout})}
 const ORDER=['wish','news','decide','pay','guess'];
