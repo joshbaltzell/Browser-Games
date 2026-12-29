@@ -48,7 +48,7 @@ export const CHAPTER={
  slump:{goals:['work','tax'],measure:{work:'work',tax:'tax'},
   say:{work:'People who want to work can keep a job, or find a new one, through the long quiet.',tax:'Help through the quiet does not cost people more than it has to.'},
   wish:{who:'cal',text:'I would love to open the door for a guest again. This doorknob has never been so shiny, or so lonely.'},
-  pair:[{who:'mika',text:'I want everyone back at work. I know my job, and the hotel knows me. Help quiet firms keep us on, and we will all be ready on the day the guests come back.'},
+  pair:[{who:'mika',text:'I want everyone back at work. I know my job, and the hotel knows me. Help quiet businesses keep us on, and we will all be ready on the day the guests come back.'},
    {who:'ruth',text:'I want everyone back at work. A few people are always between jobs, but this is more. Keep tax low, so people can still buy things and a busy shop can hire.'}]},
  older:{goals:['tax','kids'],measure:{tax:'tax',kids:'kidsgap'},
   say:{tax:'The town pays for what people need now, and people keep the rest.',kids:'When a small child does need looking after, there is somewhere safe.'},

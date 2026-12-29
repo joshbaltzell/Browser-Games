@@ -47,7 +47,7 @@ export function makeScenery({scene,colour,taken}){
   // Kerbs, park path, fountain plaza and river bank.
   for(const z of[-.02,4.62]){const m=new T.Mesh(new T.BoxGeometry(180,.13,.2),colour('#efe3c8','felt'));m.position.set(0,.05,z);m.receiveShadow=true;scene.add(m)}
   const mid=x=>10.1+.55*Math.sin(x*.16+.6);
-  lay(ribbon(-58,58,mid,1.75),'#c7ad7c','felt',.03);lay(ribbon(-58,58,mid,1.4),'#e6d3a9','felt',.036);
+  lay(ribbon(-84,86,mid,1.75),'#c7ad7c','felt',.03);lay(ribbon(-84,86,mid,1.4),'#e6d3a9','felt',.036);
   lay(oval(-4.3,8.7,3.5,1.75),'#c7ad7c','felt',.032);lay(oval(-4.3,8.7,3.2,1.5),'#e4d6b8','paver',.04);
   lay(ribbon(-90,90,x=>14.75+.16*Math.sin(x*.7),.9),'#e0cb96','felt',.034);
   // Fields over the river: a patchwork with hedges, instead of loose rectangles.
@@ -58,16 +58,16 @@ export function makeScenery({scene,colour,taken}){
   const sprite=(w,h,draw)=>{const[c,g]=canvas(w,h);draw(g);return new T.MeshLambertMaterial({map:tex(c),alphaTest:.4,side:T.DoubleSide})},std=(w,h)=>new T.PlaneGeometry(w,h).translate(0,h/2,0);
   const bush=sprite(128,96,g=>{const puff=(o,f)=>{g.fillStyle=f;for(const[x,y,r]of[[32,62,26],[64,46,34],[96,62,26],[64,70,34]]){g.beginPath();g.arc(x,y,r+o,0,7);g.fill()}g.fillRect(8-o,66,112+2*o,30)};puff(5,'#f6ecd6');puff(0,'#6f8f45');g.strokeStyle='#8fae5c';g.lineWidth=4;g.lineCap='round';for(const[x,y]of[[36,56],[62,36],[92,58],[62,66],[80,44]]){g.beginPath();g.arc(x,y,9,3.6,5.6);g.stroke()}});
   inst(std(2.1,1.5),bush,hedge,scene,(o,[x,z])=>{o.position.set(x,0,z);o.scale.setScalar(R(.75,1.15))});
+  // A low hedge beside the two homes at the ends of the street, so that they do not stand in an open field.
+  inst(std(1.5,1.05),bush,[-64.9,-66.1,-76.4,-77.7,-79,67.4,79.3,80.6,81.9].map(x=>[x,-3.55]),scene,(o,[x,z],i)=>{o.position.set(x,0,z);o.scale.setScalar(.92+i%3*.06)});
   const tuft=sprite(96,80,g=>{g.lineCap='round';const bl=(f,w)=>{g.strokeStyle=f;for(const[a,b,t]of[[30,8,26],[42,22,6],[50,46,0],[58,72,8],[66,90,30]]){g.lineWidth=w;g.beginPath();g.moveTo(a,80);g.quadraticCurveTo(a,40,b,t+8);g.stroke()}};bl('#fff',10);bl('#e4e4e4',4)});
   out.tuft=tuft;tuft.userData.year=['#a5d070','#90c25c','#b4b65c','#ced4b6'];tuft.color.set(tuft.userData.year[2]);
   const free=(n,x0,x1,a,b,gap=.7)=>{const l=[];while(l.length<n){const x=R(x0,x1),z=R(a,b);if(Math.abs(z-mid(x))<gap+.55&&z<13||Math.hypot((x+4.3)/3.7,(z-8.7)/1.9)<1)continue;l.push([x,z])}return l};
-  const lawn=free(490,-72,72,6.7,14.1),bank=free(170,-90,90,14.3,15.1),back=Array.from({length:175},()=>{let x,n=0;do{x=R(-72,72)}while(taken(x)&&n++<9);return[x,R(-3.75,-3.2)]}).filter(([x])=>!taken(x)),far=free(260,-90,90,31.5,44);
-  const blades=inst(std(.62,.5),tuft,[...lawn,...back,...far],scene,(o,[x,z])=>{o.position.set(x,0,z);o.scale.setScalar(R(.6,1.15)*(z>30?1.7:1))});
-  // Cuts the grass by the houses between x-w and x+w, or lets it grow back.
-  let cut=[];out.mow=(x,w,on)=>{if(on===!!cut.length)return;const m=new T.Matrix4();if(on)back.forEach(([a],i)=>{if(Math.abs(a-x)>w)return;const n=lawn.length+i,was=new T.Matrix4();blades.getMatrixAt(n,was);cut.push([n,was]);blades.setMatrixAt(n,m.makeScale(0,0,0))});else{for(const[n,was]of cut)blades.setMatrixAt(n,was);cut=[]}blades.instanceMatrix.needsUpdate=true};
+  const lawn=free(580,-84,86,6.7,14.1),bank=free(170,-90,90,14.3,15.1),back=Array.from({length:206},()=>{let x,n=0;do{x=R(-84,86)}while(taken(x)&&n++<9);return[x,R(-3.75,-3.2)]}).filter(([x])=>!taken(x)),far=free(260,-90,90,31.5,44);
+  inst(std(.62,.5),tuft,[...lawn,...back,...far],scene,(o,[x,z])=>{o.position.set(x,0,z);o.scale.setScalar(R(.6,1.15)*(z>30?1.7:1))});
   inst(std(.6,1.25),tuft,bank,scene,(o,[x,z])=>{o.position.set(x,-.05,z);o.scale.setScalar(R(.6,1.1))});
   const daisy=sprite(64,96,g=>{g.strokeStyle='#6f8f45';g.lineWidth=6;g.beginPath();g.moveTo(32,96);g.lineTo(32,36);g.stroke();g.fillStyle='#fff';for(let i=0;i<7;i++){const a=i/7*6.283;g.beginPath();g.arc(32+15*Math.cos(a),30+15*Math.sin(a),10,0,7);g.fill()}g.fillStyle='#eab13c';g.beginPath();g.arc(32,30,9,0,7);g.fill()});
-  out.daisy=inst(std(.32,.48),daisy,free(230,-62,62,6.8,14.2),scene,(o,[x,z],i,m)=>{o.position.set(x,0,z);o.scale.setScalar(R(.7,1.2));m.setColorAt(i,new T.Color(['#ffffff','#ffc9d2','#ffe08a','#c9b8f0'][(rnd()*4)|0]))});
+  out.daisy=inst(std(.32,.48),daisy,free(310,-84,86,6.8,14.2),scene,(o,[x,z],i,m)=>{o.position.set(x,0,z);o.scale.setScalar(R(.7,1.2));m.setColorAt(i,new T.Color(['#ffffff','#ffc9d2','#ffe08a','#c9b8f0'][(rnd()*4)|0]))});
   // Leaves in autumn, petals in spring, lying where they fell.
   const leaf=sprite(64,48,g=>{g.fillStyle='#fff';g.beginPath();g.moveTo(2,24);g.quadraticCurveTo(28,-10,62,24);g.quadraticCurveTo(28,58,2,24);g.fill();g.strokeStyle='#c4b49a';g.lineWidth=3;g.beginPath();g.moveTo(4,24);g.lineTo(56,24);g.stroke()});
   const flat=new T.PlaneGeometry(.42,.3).rotateX(-Math.PI/2),lie=[...Array.from({length:330},()=>[R(-60,60),R(6.5,14.3)]),...Array.from({length:170},()=>[R(-60,60),rnd()<.75?R(-3.4,-.3):R(4.8,6.2)]),...Array.from({length:26},()=>[R(-60,60),R(.2,.7)])];

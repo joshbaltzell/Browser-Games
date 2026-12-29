@@ -245,18 +245,18 @@ Answers: None / Some / Most of them
 
 **Cal’s wish:** “I would love to open the door for a guest again. This doorknob has never been so shiny, or so lonely.”
 
-**Setting the scene:** “The builders and the parcel firm count their orders too. Nobody knows if this lasts a month or a year.”
+**Setting the scene:** “The builders and the parcel company count their orders too. Nobody knows if this lasts a month or a year.”
 
 **Written, but never shown now:** “The hotel’s guest book has been blank for a week. Cal has polished the same doorknob nine times.”
 
 ### Two neighbors who disagree
 
-- **Mika:** “I want everyone back at work. I know my job, and the hotel knows me. Help quiet firms keep us on, and we will all be ready on the day the guests come back.”
+- **Mika:** “I want everyone back at work. I know my job, and the hotel knows me. Help quiet businesses keep us on, and we will all be ready on the day the guests come back.”
 - **Ruth:** “I want everyone back at work. A few people are always between jobs, but this is more. Keep tax low, so people can still buy things and a busy shop can hire.”
 
 ### What the player can choose
 
-**What the meeting asks:** “Help quiet firms keep their people, help those who lose their jobs, or teach them something new?”
+**What the meeting asks:** “Help quiet businesses keep their people, help those who lose their jobs, or teach them something new?”
 
 - **Keep-your-staff money:** every week, busy or quiet, quiet weeks only and quiet weeks, 12 weeks at most
 - **Help with the bills:** every home, homes that are short and workers and job hunters, 8 weeks a year
@@ -276,7 +276,7 @@ Answers: One season / About a year / It never ends
 - **Someone who would spend more:** “Hard times are when a town should borrow, and pay it back in the good years. Why must the money be in the tin today?”  
   **The game answers:** “This council can borrow to build homes, but never for daily bills. When the tin is empty, its own staff wait for their pay. Many real towns have the same rule. National governments can borrow, and can send help in a slump.”
 - **Someone who trusts markets:** “When the guests stop coming, somebody tries something new. In this town nobody can open so much as a lemonade stand!”  
-  **The game answers:** “True. The same shops are here from start to finish. Real slumps close some businesses and start others. And paying firms to keep staff is hard to judge: for Germany, one paper’s estimates run from about 80,000 to over 400,000 jobs saved.”
+  **The game answers:** “True. The same shops are here from start to finish. Real slumps close some businesses and start others. And paying businesses to keep staff is hard to judge: for Germany, one paper’s estimates run from about 80,000 to over 400,000 jobs saved.”
 
 **Your notes:**
 
@@ -546,7 +546,7 @@ Answers: Paying the hotel / Evening classes / Neither
 ### “Is that really true?”
 
 - **Someone who trusts markets:** “If the bicycle works wants skilled people, let it teach them and pay for it! Why should the whole town buy the classes?”  
-  **The game answers:** “It never does that here. It only hires people who already have a trade, from a class or from another job. Many real firms do teach new staff. Others hold back, because someone they have trained can leave for a different job.”
+  **The game answers:** “It never does that here. It only hires people who already have a trade, from a class or from another job. Many real businesses do teach new staff. Others hold back, because someone they have trained can leave for a different job.”
 - **Someone who would spend more:** “The hotel pays what it likes, because where else can people go? Set a lowest wage, so that a day’s work is worth doing.”  
   **The game answers:** “You cannot choose that here, and workers cannot bargain together either. A lowest wage can raise pay. Set too high, it can cost people hours or jobs. Economists still argue about where that line is.”
 
@@ -677,7 +677,7 @@ Sizes: $3 a week / $6 a week
 - What happened later: It was a two-year experiment that ended after 2018 and did not become a national program.
 
 ### Keep-your-staff money
-The council pays part of the wages when the hotel, or a firm like it, goes quiet, so that people keep their jobs.
+The council pays part of the wages when the hotel, or another business, goes quiet, so that people keep their jobs.
 
 - **Every week, busy or quiet:** Steady, but you pay for jobs that were safe.
 - **Quiet weeks only:** Cheaper. It starts late, because the boss has to show that work is quiet.
@@ -686,10 +686,10 @@ The council pays part of the wages when the hotel, or a firm like it, goes quiet
 Sizes: A quarter of wages / Half of wages
 
 **Real-world card: Short-time work (Kurzarbeit), Germany, 2008** (evidence: mixed)
-- What they did: When business slumped, firms cut hours instead of jobs, and the government replaced part of workers' lost pay.
+- What they did: When business slumped, companies cut hours instead of jobs, and the government replaced part of workers' lost pay.
 - What helped: One paper’s estimates for 2009 run from about 80,000 to over 400,000 jobs saved, depending on the method.
 - What it cost: It cost about 5 billion euros in 2009, and some support may go to jobs that would have survived anyway.
-- What happened later: Germany used it again in 2020, when firms applied for over 10 million workers.
+- What happened later: Germany used it again in 2020, when companies applied for over 10 million workers.
 
 ### Evening classes
 A season of evenings at the school. About one in four do not pass. For the rest, better pay comes bit by bit.

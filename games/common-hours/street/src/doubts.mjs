@@ -22,7 +22,7 @@ export const DOUBTS={
   {view:'spend',says:'Hard times are when a town should borrow, and pay it back in the good years. Why must the money be in the tin today?',
    answer:'This council can borrow to build homes, but never for daily bills. When the tin is empty, its own staff wait for their pay. Many real towns have the same rule. National governments can borrow, and can send help in a slump.'},
   {view:'market',says:'When the guests stop coming, somebody tries something new. In this town nobody can open so much as a lemonade stand!',
-   answer:'True. The same shops are here from start to finish. Real slumps close some businesses and start others. And paying firms to keep staff is hard to judge: for Germany, one paper’s estimates run from about 80,000 to over 400,000 jobs saved.'}],
+   answer:'True. The same shops are here from start to finish. Real slumps close some businesses and start others. And paying businesses to keep staff is hard to judge: for Germany, one paper’s estimates run from about 80,000 to over 400,000 jobs saved.'}],
  older:[
   {view:'market',says:'Years go by, and the whole town stands still! Leave people more of their money, and shops and wages grow a little every year.',
    answer:'It is true that nothing here grows by itself. A person can earn more by learning or steady work, but the town never gets richer year by year. Real growth is slow and adds up. How much low tax helps it is argued over.'},
@@ -47,7 +47,7 @@ export const DOUBTS={
    answer:'That choice is not here: this help comes out of one town’s tin. Japan does it: people aged 40 and up pay in, and about 6.1 million used the care each month in 2024. It costs about 1.8% of everything the country earns.'}],
  closing:[
   {view:'market',says:'If the bicycle works wants skilled people, let it teach them and pay for it! Why should the whole town buy the classes?',
-   answer:'It never does that here. It only hires people who already have a trade, from a class or from another job. Many real firms do teach new staff. Others hold back, because someone they have trained can leave for a different job.'},
+   answer:'It never does that here. It only hires people who already have a trade, from a class or from another job. Many real businesses do teach new staff. Others hold back, because someone they have trained can leave for a different job.'},
   {view:'spend',says:'The hotel pays what it likes, because where else can people go? Set a lowest wage, so that a day’s work is worth doing.',
    answer:'You cannot choose that here, and workers cannot bargain together either. A lowest wage can raise pay. Set too high, it can cost people hours or jobs. Economists still argue about where that line is.'}],
  years:[

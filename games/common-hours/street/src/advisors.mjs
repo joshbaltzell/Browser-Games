@@ -1,8 +1,9 @@
 // Six residents who review the town every Sunday evening. Everything they say comes from the simulation's numbers.
 import {budget,money,outlook,dow,dom,day,mins} from './economy.mjs';
 import {SHOPS,PEOPLE} from './world.mjs';
+import {NEIGHBORS} from './neighbors.mjs';
 import {stage,trend} from './gauges.mjs';
-const info=Object.fromEntries(PEOPLE.map(p=>[p.id,p])), sum=a=>a.reduce((x,y)=>x+y,0), clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const info=Object.fromEntries([...PEOPLE,...NEIGHBORS].map(p=>[p.id,p])), sum=a=>a.reduce((x,y)=>x+y,0), clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1), n=(k,one,many=one+'s')=>`${k} ${k===1?one:many}`;
 export const WORDS=['','Struggling','Shaky','Fair','Good','Thriving'];
 // Score needed for 2, 3, 4 and 5 stars.

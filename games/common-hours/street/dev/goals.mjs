@@ -158,7 +158,8 @@ function quick(id){
   const WAITS=['cash','jobs','rent','train'];
   for(const k of c.tools==='all'?Object.keys(PROGRAMS):Object.keys(c.tools).filter(k=>PROGRAMS[k]))for(const who of c.only?.who||Object.keys(PROGRAMS[k].who))for(const size of NOSIZE[k]?.includes(who)?[undefined]:c.only?.size||[1,2]){
     // Who runs short depends on who loses a job, so for help aimed at homes that are short one town is mostly luck. Those are compared over five towns.
-    const at=`${k} ${who} ${size||''}`,towns=who==='need'&&(k==='food'||k==='fare')?5:1;let says=0,real=0;
+    // Help at home, unless well off, is the same: only two or three people are old enough and not well off, so one form that is never sent halves the bill. Nobody can know that on the day. The limit is the same as for the rest.
+    const at=`${k} ${who} ${size||''}`,towns=who==='need'&&(k==='food'||k==='fare'||k==='elder')?5:1;let says=0,real=0;
     for(let g=0;g<towns;g++){const T=begin(E,c,(c.seed||22)+g*13);while(T.t<NOW)E.step(T);for(const q of Object.keys(T.prog))E.act(T,{prog:{k:q,who:null}});T.led={};T.acct.town+=500000;T.acct.outside-=500000;E.act(T,{prog:{k,who,size}});
       const q=E.quote(T,k,who,size);say(q>=0,`${at} is quoted below zero: ${q}`);says+=q/towns;if(k==='build'||WAITS.includes(k))continue;while(T.t<2*E.MONTH*E.DAY-5)E.step(T);real+=(T.led[k]?.cost||0)/2/towns}
     if(k!=='build'&&!WAITS.includes(k))say(Math.abs(says-real)<=Math.max(real*.25,600),`${at} is quoted at ${Math.round(says)} but costs ${Math.round(real)} a season`)}

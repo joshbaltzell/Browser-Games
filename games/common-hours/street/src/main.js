@@ -94,14 +94,14 @@ const LEAF={Spring:['treeblossom','treegreen','treeblossom'],Summer:['treesummer
 // Ground colors through the year, keyed by their autumn color.
 const YEAR={'#7e9a86':['#86ab8c','#7a9f80','#7e9a86','#a3b3ac'],'#8fae62':['#9cc46a','#86b65a','#a8ad5c','#c3c8a8'],'#9dbb6b':['#aace74','#93c062','#b5b465','#cdd1b4'],'#7f9f55':['#8fb95e','#76a64e','#9b9c50','#b5bc9c'],'#93ad5c':['#a2c766','#88b456','#b0a855','#c3c8aa'],'#a9b765':['#b4d070','#9bbd5f','#c0ae5a','#d0d3b8'],'#a3b75f':['#b3d06c','#94bb5a','#bda953','#ccd0b2'],'#d8b24d':['#c7d267','#b4c556','#dcae48','#d8d3b8'],'#c98e3d':['#b8c65c','#a4b84e','#cf8a38','#cdc4a6'],'#7f9d4c':['#8dbb58','#73a448','#94934a','#b7bd9e'],'#8ea26a':['#9cba74','#83a663','#a89c62','#c2c7b2']};
 function buildTown(){
-  // Grass grows round these. New places are left out of the list, so that the street of the other chapters keeps every blade.
-  const PLANTED=['flats','row','cottageE','crescent','cottageW','corner','terrace','clinic','hall','grocery','diner','books','school','bakery','stop','park','chess'];
+  // Grass grows round these.
+  const PLANTED=['flats','row','cottageE','crescent','cottageW','corner','terrace','double','block','clinic','hall','grocery','diner','books','school','bakery','stop','park','chess'];
   sky=new T.Group(); sky.position.z=-170; cam.add(sky);
   ground('#8fae62',-160,160,-80,15); ground('#8fae62',-90,90,-9,-3.7,.012); ground('#e6d8bd',-90,90,-3.7,0,.01,'paver'); ground('#74737c',-160,160,0,4.6,.02,'road'); ground('#e6d8bd',-90,90,4.6,6.4,.03,'paver'); ground('#9dbb6b',-90,90,6.4,15,.02);
   for(let x=-150;x<150;x+=4)ground('#f3e9cf',x,x+1.8,2.25,2.42,.03,'felt');
   for(const cx of CROSS)for(let z=.2;z<4.4;z+=.75)ground('#f7f0de',cx-1.1,cx+1.1,z,z+.4,.035,'felt');
   ground('#58a9b6',-160,160,15,31,-.25,'water'); ground('#a3b75f',-160,160,31,110,0);
-  land=makeScenery({scene,colour,taken:x=>PLANTED.some(k=>PLACES[k]?.x!==undefined&&Math.abs(PLACES[k].x-x)<4.4)});
+  land=makeScenery({scene,colour,taken:x=>PLANTED.some(k=>PLACES[k]?.x!==undefined&&Math.abs(PLACES[k].x+(k==='double'?.6:0)-x)<4.4)});
   [16.5,19.5,22.5,25.5,28.5].forEach((z,i)=>waves.push(strip(['#7cc0c6','#5dabb6','#4a9aaa'][i%3],330,x=>.45+.28*Math.abs(Math.sin(x*.8+i)),0,-.35,z,640)));
   const B=(n,h,x,d)=>pop(paper(n,h,x,0,-4),d),panes=(k,n,m)=>PANE[k]=makePanes(m,n,{img,rect});
   panes('hall','townhall',B('townhall',8,-31,.9));panes('grocery','grocery',B('grocery',5.8,-10.5,.35));panes('books','bookshop',B('bookshop',6.4,9.2,.35));panes('school','school',B('school',7,17.5,.6));panes('bakery','bakeryfront',B('bakeryfront',5.7,33.2,.9));panes('clinic','clinicfront',B('clinicfront',5.4,-39.5,1));
@@ -120,12 +120,14 @@ function buildTown(){
   frontHinge=new T.Group(); frontHinge.position.set(0,0,-4); scene.add(frontHinge); pop(frontHinge,.1); panes('diner','diner',paper('diner',6.2,0,0,0,frontHinge));
   ground('#e8d9b8',-3.5,3.5,-7.4,-4,.03); paper('dinerinside',5,0,0,-7.5); paper('counter',1.45,-1.5,0,-6.3);
   paper('table',1.25,1.05,.03,-4.5); paper('table',1.25,-2.3,.03,-4.5);
-  extra.stop=paper('stop',2.7,BUS_X+1.4,0,5.1); [-58.6,-50.4,-43,-35.5,-25.6,-15,-5.2,5.4,13,21.6,29.4,37,44,51.3,59].forEach(x=>{const l=paper('lamp',3.7,x,0,-.35);lamplight(l,3.7);LAMPS.push(l)});
-  paper('bench',1.15,-7.5,0,8.4);paper('bench',1.15,14.6,0,8.4);paper('chess',1.15,-14.4,0,8.6); fountain=paper('fountain',2.3,-4.3,0,8.2);
-  [[-2.2,9.4],[6.5,9.4],[-18,7.2],[18.5,7.4]].forEach(([x,z])=>(extra.beds??=[]).push(paper('flowers',.95,x,0,z)));
+  extra.stop=paper('stop',2.7,BUS_X+1.4,0,5.1); [-58.6,-50.4,-43,-35.5,-25.6,-15,-5.2,5.4,13,21.6,29.4,37,44,51.3,59,68.4,79.2,-66.2,-76.6].forEach(x=>{const l=paper('lamp',3.7,x,0,-.35);lamplight(l,3.7);LAMPS.push(l)});
+  paper('bench',1.15,-7.5,0,8.4);paper('bench',1.15,14.6,0,8.4);paper('chess',1.15,-14.4,0,8.6);paper('bench',1.15,69.6,0,8.4);paper('bench',1.15,-66.5,0,8.4); fountain=paper('fountain',2.3,-4.3,0,8.2);
+  [[-2.2,9.4],[6.5,9.4],[-18,7.2],[18.5,7.4],[67.6,8.9],[71.7,8.7],[-64.4,8.8],[-68.6,8.9],[78.6,-3.2],[-76,-3.1]].forEach(([x,z])=>(extra.beds??=[]).push(paper('flowers',.95,x,0,z)));
   const tree=(k,h,x,y,z)=>{const m=paper(k,h,x,y,z);sway.push({m,p:R(0,6)});trees.push({m,pine:k==='pine',n:Math.random()*3|0});return m};
   [['treered',4.7,-26.2,-3.4],['treegold',4.6,-15.4,-3.6],['treegreen',4.5,4.9,-4.6],['treegold',4.4,21.6,-4.6],['treered',4.5,29.2,-4.6],['treered',5,44.2,-4.8],['treegreen',4.6,-35.4,-4.6],['treegold',4.4,-43.2,-4.6],
-   ['treegold',4.6,-11.6,12.6],['treered',4.8,-21,12],['treegreen',4.4,17.8,12.4],['treegold',4.8,24.6,11],['treered',4.7,34,12],['pine',5,-31,11],['treegreen',4.6,-40,11],['pine',5.2,44,10]].forEach(([k,h,x,z])=>{const m=tree(k,h,x,0,z);if(z>0)front.push(m)});
+   ['treegold',4.6,-11.6,12.6],['treered',4.8,-21,12],['treegreen',4.4,17.8,12.4],['treegold',4.8,24.6,11],['treered',4.7,34,12],['pine',5,-31,11],['treegreen',4.6,-40,11],['pine',5.2,44,10],
+   // round the two homes at the ends of the street
+   ['treegold',4.7,67.6,-4.7],['treegreen',4.8,80.6,-4.7],['pine',5.2,84.6,-4.9],['treered',4.7,-77.6,-4.7],['pine',5,-81.4,-4.9],['treered',4.7,77,11.6],['treegreen',4.5,63,12.2],['treegold',4.7,-61,11.8],['pine',5,-75.4,11.4]].forEach(([k,h,x,z])=>{const m=tree(k,h,x,0,z);if(z>0)front.push(m)});
   // terraces behind the street, each a pop-up page higher
   [[2,-10,'#7f9f55',1.2],[4.2,-20,'#93ad5c',1.35],[6.4,-31,'#a9b765',1.5]].forEach(([y,z,c,d],row)=>{
     strip(c,300,x=>y+.18*Math.sin(x*1.3+row),0,0,z,300); ground(c,-150,150,z-11,z,y);
@@ -162,10 +164,10 @@ const ACT2={work:'x1',happy:'wave'},ALT={act:'x1',egg2:'egg1'},WHEELS=new Set(['
 const baseOf=p=>p.id==='kit'?(p.age>=16?'kit3':p.age>=9?'kit2':'kit'):p.id==='pip'?(p.age>=9?'pip2':'pip'):p.id==='sol'?(p.age>=13?'sol2':'sol'):p.id;
 const tall=p=>p.age>=18?LOOK[p.id].age>=18?LOOK[p.id].h:Math.max(2.05,LOOK[p.id].h):Math.max(LOOK[p.id].h,1.05+p.age*.058);
 // Children in the childcare room play in the school yard, by the toy box, where you can see them: two on each side of the doors. In a cold snap, after dark, or while the classes have their break outside, they are indoors behind a lit window.
-const YARD=[[14.7,-1.7],[15.9,-1.45],[19.15,-1.7],[20.3,-1.45]],OWN={kit:0,pip:1,sol:2,theo:3,ivy:0,bo:1},GAMES=['play','act','play','wave','play','egg1','act','egg2'];
+const YARD=[[15.15,-1.7],[16.25,-1.45],[18.7,-1.7],[19.75,-1.45],[14.05,-1.35],[20.78,-1.75]],OWN={kit:0,pip:1,sol:2,theo:3,ivy:0,bo:1},GAMES=['play','act','play','wave','play','egg1','act','egg2'];
 const inRoom=p=>p.guard==='school'&&p.mode==='at'&&p.act?.label!=='At school',recess=m=>m>=600&&m<630||m>=730&&m<765;
 const roomOut=()=>!E.on(S,'cold')&&night(clockNow%1440/60)<.5&&!(recess(clockNow%1440)&&S.people.some(p=>p.guard==='school'&&p.mode==='at'&&p.age>4&&!inRoom(p)));
-function yardSpot(p){if(!roomOut())return null;const taken=[];for(const q of S.people)if(inRoom(q)){let i=OWN[q.id]??0;if(taken[i])i=[0,1,2,3].find(j=>!taken[j])??-1;if(q===p)return YARD[i]||null;if(i>=0)taken[i]=1}return null}
+function yardSpot(p){if(!roomOut())return null;const taken=[];for(const q of S.people)if(inRoom(q)){let i=OWN[q.id]??0;if(taken[i])i=YARD.findIndex((_,j)=>!taken[j]);if(q===p)return YARD[i]||null;if(i>=0)taken[i]=1}return null}
 // A paper puppet for one simulated person. It reads their state and never changes it.
 class Puppet{
   constructor(id){this.id=id;this.wheels=WHEELS.has(id);this.L=LOOK[id];this.g=new T.Group();const p=S.P[id]||{id,age:this.L.age};this.base=baseOf(p);this.h=tall(p);this.m=paper(this.base+'-stand',this.h,0,0,0,this.g);this.shade=contact(this.g,this.h*.52,.62,.05);this.quilt=makeQuilt(id);this.g.add(this.quilt);this.lay=0;this.woke=0;this.zz=R(0,2);scene.add(this.g);this.pos=this.g.position;this.seed=R(0,9);this.face=1;this.turn=0;this.hop=0;this.joy=0;this.hi=0;this.lean=0;this.went=false;this.egg=null;this.hidden=true;this.g.visible=false;this.size=1;
@@ -196,7 +198,7 @@ class Puppet{
     if(p.mode==='bus'&&this.mode==='at'&&!this.hidden&&!jumped&&zoom<.4)this.board={t:0,x:this.pos.x,z:this.pos.z};
     const from=this.mode,trip=E.commute(S,p),walks=p.mode==='walk';this.mode=p.mode;if(walks&&this.trip!==trip)this.trip=trip;
     if(from==='walk'&&!walks&&this.trip==='home'&&p.mode==='at'&&p.at===S.hh[p.hh].home)tell(asSpot({position:{x:PLACES[p.at].x+1,y:0,z:-2.5}},1.9),'Home again');if(!walks)this.trip=null;
-    this.hi=Math.max(0,this.hi-dt);this.lean=Math.max(0,this.lean-dt);if(walks!==this.went){this.went=walks;this.lean=.35}if(this.egg&&(this.egg.t+=zoom<.33?dt:0)>this.egg.s)this.egg=null;if(this.egg?.line&&zoom<.31&&w){bubble(this,this.egg.line);this.egg.line=''}
+    this.hi=Math.max(0,this.hi-dt);this.lean=Math.max(0,this.lean-dt);if(walks!==this.went){this.went=walks;this.lean=.35}if(this.egg&&(this.egg.t+=zoom<.33?dt:0)>this.egg.s)this.egg=null;if(this.egg?.line&&zoom<.31&&w){const n=notes.length;bubble(this,this.egg.line,undefined,undefined,3.5);if(notes.length>n)this.egg.line=''}
     if(this.board){const b=this.board;b.t+=dt/.8;const s=smooth(b.t);this.pos.set(lerp(b.x,BUS_X+2,s),0,lerp(b.z,3.05,s));this.m.position.y=this.wheels?s*.5:Math.sin(s*Math.PI)*2.2+s*1.1;this.m.rotation.z=this.wheels?0:-s*Math.PI/2;this.m.scale.setScalar(1-.45*s);if(b.t<1)return;this.board=null}
     this.m.scale.setScalar(1);this.quilt.visible=false;this.shade.visible=true;this.shade.scale.x=this.h*.58;const lay0=this.lay;this.woke=Math.max(0,this.woke-dt);
     const beat=Math.floor((t+this.seed)*(this.L.slow?2.6:4.6))%2;this.joy=Math.max(0,this.joy-dt);this.hop=Math.max(0,this.hop-dt);
@@ -268,7 +270,7 @@ function seats(){if(!big)return;const at=(id,k)=>{const p=S.P[id];return!!p&&p.m
   for(const p of S.people){if(p.mode!=='at'||!p.spot||p.small&&p.guard||slots[p.id])continue;const k=p.at+'|'+p.spot,by=holds[k];if(!by)holds[k]=p.id;else if(by!==p.id){const l=(p.act?.k==='work'?STAFF:MORE)[p.at]||[],used=Object.values(slots).map(q=>q.at);slots[p.id]={k,at:l.find(a=>!used.includes(a))||null}}}}
 // Puppets, homes and flowerpots for exactly the people who live here now.
 function settle(){big=S.people.some(p=>NEW.has(p.id));peopled=S.people.length;for(const p of S.people)if(!people.some(q=>q.id===p.id))new Puppet(p.id);
-  for(let i=people.length;i--;){const p=people[i];if(NEW.has(p.id)&&!S.P[p.id]){scene.remove(p.g);people.splice(i,1)}}for(const o of[slots,holds])for(const k in o)delete o[k];hover=null;if(big&&LATE.some(s=>!s.im))bring(LATE);putUp();plant();if(homes.H.double)land.mow(PLACES.double.x+1.15,.95,big);
+  for(let i=people.length;i--;){const p=people[i];if(NEW.has(p.id)&&!S.P[p.id]){scene.remove(p.g);people.splice(i,1)}}for(const o of[slots,holds])for(const k in o)delete o[k];hover=null;if(big&&LATE.some(s=>!s.im))bring(LATE);putUp();plant();
   if(!big){for(const s of LATE)s.tex.dispose();if(crisp<2){crisp=2;size()}}}
 let rareT=R(25,45),lastRare=null,meetT=0;
 function surprise(p,n){const s=n==='egg1'?2.3:3.8;if(!rect[p.base+'-'+n])n=ALT[n]||n;const k=p.base+'-'+n;if(!rect[k])return false;p.egg={n,t:0,s,line:SAYS[k]};p.hop=.5;p.joy=p.hi=0;game.eggs[k]=1;return true}
@@ -339,7 +341,10 @@ function signals(dt){
     for(const[k,v,low]of[['friends',s.company,.3],['fun',s.fun,.25],['rest',s.energy,.3]]){if(v-f[k]>.07){if(k!=='rest'&&!jumped)thought(p,k,true);f[k]=v}else if(f[k]>=low&&v<low){if(!jumped)thought(p,k,false);f[k]=v}else if(v<f[k]&&!(f[k]>=low&&v<low+.02))f[k]=v}}
   if(Math.random()<.05){const w=people.filter(p=>S.P[p.id]&&!p.hidden&&!S.P[p.id].child&&stage(S,S.hh[S.P[p.id].hh])===0);if(w.length)thought(pick(w),'money',false)}
 }
-function updateNotes(dt){for(let i=notes.length;i--;){const n=notes[i];n.t+=dt;const q=n.p;n.m.visible=q.g.visible&&zoom<.6;n.m.position.set(q.pos.x,q.pos.y+(q.m.position.y+q.h)*(q.size||1)+.18,q.pos.z);n.m.scale.setScalar(Math.max(.01,Math.min(step(n.t*6,2.01),1,(3.4-n.t)*5))*(1+zoom*1.6)*n.m.userData.k);if(n.small)n.m.position.y+=n.t*.35;n.m.rotation.y=yaw;if(n.t>3.4||n.dead){scene.remove(n.m);n.m.material.map.dispose();n.m.material.dispose();n.m.geometry.dispose();notes.splice(i,1)}}}
+// Notes that would cover each other stand one above the other. The ones already up keep their place, and a new one goes on top.
+function stackNotes(dt){const put=[];for(const n of notes){if(!n.m.visible||n.dead)continue;const q=n.m.position,k=n.m.scale.x,g=n.m.geometry.parameters,[x,y]=px(q.x,q.y,q.z),u=Math.max(1,y-px(q.x,q.y+1,q.z)[1]),w=g.width*n.m.userData.k*u*(1+zoom*1.6)/2,h=g.height*n.m.userData.k*u*(1+zoom*1.6);let b=y,hit=1,i=0;while(hit&&i++<8){hit=put.find(p=>Math.abs(p.x-x)<p.w+w&&b>p.y-p.h&&b-h<p.y);if(hit)b=hit.y-hit.h-1}
+  const up=(y-b)/u;n.up=n.up===undefined?up:n.up+(up-n.up)*Math.min(1,dt*10);q.y+=n.up;put.push({x,y:y-n.up*u,w,h})}}
+function updateNotes(dt){for(let i=notes.length;i--;){const n=notes[i];n.t+=dt;const q=n.p;n.m.visible=q.g.visible&&zoom<.6;n.m.position.set(q.pos.x,q.pos.y+(q.m.position.y+q.h)*(q.size||1)+.18,q.pos.z);n.m.scale.setScalar(Math.max(.01,Math.min(step(n.t*6,2.01),1,(3.4-n.t)*5))*(1+zoom*1.6)*n.m.userData.k);if(n.small)n.m.position.y+=n.t*.35;n.m.rotation.y=yaw;if(n.t>3.4||n.dead){scene.remove(n.m);n.m.material.map.dispose();n.m.material.dispose();n.m.geometry.dispose();notes.splice(i,1)}}stackNotes(dt)}
 
 // ---------- animals and traffic ----------
 let dog,cat,pigeons;
@@ -611,7 +616,7 @@ async function start(){
   input();if(Q.has('ch')){await ready(Q.get('ch'));startChapter(Q.get('ch'),+Q.get('seed')||0);for(const x of(Q.get('do')||'').split(',').filter(Boolean)){const[k,w,z]=x.split(':');act(k==='tax'?{tax:+w}:{prog:{k,who:w,size:+z||2}})}
     if(Q.has('day')){if(Q.get('ch')==='years')game.picks=PICK.ids.slice(0,3);go();const to=+Q.get('day')*1440;while(S.t<to&&advance());clockNow=S.t;hv=hour=(S.t%1440)/60;for(const p of people)p.hidden=true;if(game.phase==='play')paused=Q.has('hold')}if(Q.has('follow'))setTimeout(()=>follow(people.find(p=>p.id===Q.get('follow')),Q.has('z')),300);if(Q.has('open'))setTimeout(()=>{homes.open(Q.get('open'));focusTo=PLACES[Q.get('open')].x;setZoom(-.3);ui.pick({home:Q.get('open')})},300)}
   setZoom(zoomTo);if(Q.has('x'))focusTo=focus=+Q.get('x');ui.phase(true);
-  window.town={get ui(){return ui},get keeps(){return keeps},get pet(){return pet},PANE,HANG,zs,surprise,slots,eggs,settle,SHEETS,LATE,get big(){return big},get crisp(){return crisp},rare:()=>rareT=0,sees:x=>{focusTo=focus=x},count,people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,rewind,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},sync:()=>clockNow=S.t,get zoom(){return zoom},act,px};
+  window.town={get ui(){return ui},bubble,CHAPTERS,get keeps(){return keeps},get pet(){return pet},PANE,HANG,zs,surprise,slots,eggs,settle,SHEETS,LATE,get big(){return big},get crisp(){return crisp},rare:()=>rareT=0,sees:x=>{focusTo=focus=x},count,people,tick,startGag,renderer,E,pots,trade,notes,game,homes,tokens,sound,advance,rewind,get hist(){return hist},get S(){return S},get B(){return B},get clock(){return clockNow},sync:()=>clockNow=S.t,get zoom(){return zoom},act,px};
   let last=performance.now(),uiT=1,slow=0,pace=.016,frame=0;renderer.setAnimationLoop(now=>{let dt=Math.min(.05,(now-last)/1000);last=now;
     // If the bigger town runs under about 30 pictures a second for two seconds, draw a little less sharply, and shadows every other time.
     pace+=(dt-pace)*.05;if(big&&pace>.033){if((slow+=dt)>2&&crisp>1){crisp-=.5;slow=0;size()}}else slow=0;renderer.shadowMap.autoUpdate=crisp===2;if(crisp<2&&frame++%2)renderer.shadowMap.needsUpdate=true;camera(dt);tick(dt,!paused);light(hv);

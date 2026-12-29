@@ -151,7 +151,7 @@ export function startUI(G){
   // One page of the Gazette, as it was printed. h: the masthead. street: read again later, without the tables that are counted afresh today.
   const P=paperUI({el,add,sound:Z});let leaf=1;const flipTo=(n,draw)=>P.turn(sheet,n<leaf,()=>{leaf=n;draw();const b=sheet.querySelector('.mbody');if(b)b.scrollTop=0;sheet.querySelector('.turn')?.focus({preventScroll:true})});
   const adBox=(cls,x)=>add(el('div','ad '+cls),el('b','tag',x.tag),el('p','',x.text),x.sign?el('p','sign',x.sign):null);
-  const runs=(l,short)=>l.map(r=>{const d=add(el('div','run'),add(el('p'),el('b','',r.name+'. '),short?null:el('i','meant',r.meant+' '),el(short?'span':'b','did',r.did+' '),el('span','cost',r.cost)));d.dataset.k=r.k;return d}),SAD=0;
+  const runs=(l,short,p0)=>l.map(r=>{const d=add(el('div',short||!p0?.has(r.k)?'run':'run twice'),add(el('p'),el('b','',r.name+'. '),short?null:el('i','meant',r.meant+' '),el(short?'span':'b','did',r.did+' '),el('span','cost',r.cost)));d.dataset.k=r.k;return d}),SAD=0;
   // On a wide screen both pages are out at once. On a small one, leaf says which.
   let drawn=null;addEventListener('resize',()=>{if(sheet.hidden||!sheet.querySelector('.broadsheet'))return;if(P.wide()!==sheet.hasAttribute('data-two')){P.finish();drawn()}else P.fit(sheet)});
   function gazette(h,draw,street){const p=street?game.paper.p:page(),end=street?game.paper.end:game.phase==='end',{lead,doing,brief,joke,wanted,coming,small,river}=p,two=P.wide(),L=p.line,many=doing.rows.length>3,rest=doing.rows.length-p.top.length,cost=()=>brief.side?part('brief',brief.title,el('p','',brief.text)):null,line=(...c)=>{const d=el('p','dateline');for(const[k,t]of c)d.append(el('span',k,t));return d};h.textContent=p.mast;drawn=draw;sheet.toggleAttribute('data-two',two);
@@ -163,7 +163,7 @@ export function startUI(G){
     const second=()=>{const full=street?null:add(el('div','full'),add(el('details','numbers'),el('summary','','All the numbers'),add(el('div','fold'),end?goalsUI.versus():goalsUI.numbers(),game.ch.id==='center'&&!end?goalsUI.children():null)),end?null:add(el('details','numbers'),el('summary','','Earlier meetings'),goalsUI.back()));
       const want=part('wanted',wanted.title,wanted.none?el('p','',wanted.none):null,wanted.ads.length?add(el('div','ads'),...wanted.ads.map(x=>adBox('need',x))):null),
         due=coming?part('due',coming.title,coming.none?el('p','',coming.none):null,...coming.items.map(x=>add(el('p','item'),el('b','',x.when+': '),x.text))):null,owed=p.owed?part('owed','Council notice',el('p','',`${p.owed.line}. ${p.owed.text}`)):null,
-        all=many?part('how',`${doing.title}, in full`,...runs(doing.rows)):null,around=()=>part('brief','Around town',el('p','',brief.text)),
+        all=many?part('how',`${doing.title}, in full`,...runs(doing.rows,false,new Set(p.top.map(i=>doing.rows[i].k)))):null,around=()=>part('brief','Around town',el('p','',brief.text)),
         ads=small.ads.map((x,i)=>adBox('gag'+(i+1+wanted.ads.length>3?' late':''),x)),more=two&&(ads.length+wanted.ads.length)%3===2?extraAd():null,sky=[add(el('p','item'),el('b','','Weather: '),small.weather.text),small.correction?add(el('p','item'),el('b','','Correction: '),small.correction.text):null],
         across=part('river',river.title,el('p','',river.text)),bye=p.farewell?el('p','farewell',p.farewell):null;
       if(more)more.classList.add('extra','late');

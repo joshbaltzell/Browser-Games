@@ -1,4 +1,4 @@
-// Twenty-four more neighbors, for the chapter with a bigger town. Same shape as PEOPLE and HOUSES in world.mjs, and the same money: cents, about $1 here to $15.
+// Twenty-four more neighbors, for the town of 48. Same shape as PEOPLE and HOUSES in world.mjs, and the same money: cents, about $1 here to $15.
 // Comments say the job each one should have, or wants. Their jobs are in JOBS2. trade: they can do that employer's skilled jobs already.
 const P=(id,age,hh,o={})=>({id,name:id[0].toUpperCase()+id.slice(1),age,hh,taste:{},pals:[],...o});
 export const NEIGHBORS=[
