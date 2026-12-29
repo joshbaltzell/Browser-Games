@@ -1,6 +1,8 @@
 // Words for the small new things on the street: the silly laws, the dollar's walk, the pigeon, the keepsakes and the guess card. Words only. It reads the town and never changes it.
 import * as E from './economy.mjs';
-import {PEOPLE,SHOPS} from './world.mjs';
+import {PEOPLE as FIRST,SHOPS} from './world.mjs';
+import {NEIGHBORS} from './neighbors.mjs';
+const PEOPLE=[...FIRST,...NEIGHBORS];
 import {PROGRAMS} from './programs.mjs';
 import {count} from './goals.mjs';
 import {CHAPTER,PICK} from './goaltext.mjs';

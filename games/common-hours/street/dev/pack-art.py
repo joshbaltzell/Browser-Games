@@ -12,7 +12,7 @@ here=Path(__file__).resolve().parent; game=here.parents[1]
 s=importlib.util.spec_from_file_location('cut',game/'dev/spike-paper-town/pack-art.py'); cut=importlib.util.module_from_spec(s); s.loader.exec_module(cut)
 REQ=re.compile(r"^\*\*CO-(\d+) .*?names: `([^`]+)`",re.M)
 NEW=21          # first sheet whose cutouts are resized to match
-SIZE={}         # sizes set by eye where the match below goes wrong, as a share of the sheet's own size
+SIZE={'hugo-sit':1.06,'otto-wave':1.06,'otto-egg1':1.08,'ezra-x1':1.05,'pearl-wave':1.06}         # sizes set by eye where the match below goes wrong, as a share of the sheet's own size
 SEAM={32:(600,930,1276,1279)}  # cream edges that touch: clear these pixels (top, bottom, left, right). Ivy's rabbit's ear meets her next pose
 load=cut.ss.load
 def run(a):
@@ -37,6 +37,7 @@ def match(head,im,fs):  # best normalized correlation of the standing head over 
     return best
 def fit(a):
     name,im,stand=a
+    if stand is None: return name,1,min(1,470/im.height)  # a building
     if name in SIZE: return name,1,SIZE[name]
     k=100/stand.height; top=stand.crop((0,0,stand.width,int(stand.height*.56))); H,M=arr(top,k)
     q,f=match((H,M),im,np.arange(.55,1.75,.05)*k); q,f=match((H,M),im,f+np.arange(-.05,.051,.01)*k); f/=k
@@ -45,6 +46,10 @@ def fit(a):
 def steady(fits):  # a weak match far from the rest of that person's row takes the row's middle size
     who=lambda k:k.rsplit('-',1)[0]; mid={w:float(np.median([f for k,q,f in fits if who(k)==w and q>=.6] or [f for k,q,f in fits if who(k)==w])) for w in {who(k) for k,*_ in fits}}
     return [(k,q,f if q>=.6 or k in SIZE or .88<f/mid[who(k)]<1.17 else mid[who(k)]) for k,q,f in fits]
+def pet(pics):  # the game draws every pet picture equally tall, so give them all one height, with empty paper above and feet at the bottom
+    f=230/pics['pet'].height; q={k:p.convert('RGBa').resize((round(p.width*f),round(p.height*f)),Image.LANCZOS).convert('RGBA') for k,p in pics.items()}; h=max(p.height for p in q.values()); r=[]
+    for k,p in q.items(): o=Image.new('RGBA',(p.width,h),(250,244,230,0)); o.paste(p,(0,h-p.height)); r.append((k,o))
+    return r
 def shelf(pics):  # lay the resized cutouts out in one atlas, the way the cutter does
     out=Image.new('RGBA',(2048,2048),(250,244,230,0)); r={}; x=y=8; row=0
     for k,p in pics:
@@ -55,15 +60,17 @@ def shelf(pics):  # lay the resized cutouts out in one atlas, the way the cutter
 if __name__=='__main__':
     jobs=[(int(n),names.split(',')) for f in(game/'dev/spike-paper-town/art-requests.md',here/'art-requests.md') for n,names in REQ.findall(f.read_text())]
     jobs=[j for j in jobs if (game/f'art-src/sheet-{j[0]}.png').exists()]
-    out={}; new=[]; stand={}
+    out={}; new=[]; stand={}; last={k:n for n,l in jobs for k in l}  # a picture drawn again on a later sheet replaces the first one
     with ProcessPoolExecutor(6) as ex:
         for n,r,b,im in ex.map(run,jobs):
-            want=len(dict(jobs)[n]); note=''
+            want=sum(last[k]==n for k in dict(jobs)[n]); note=''
             for k,(x,y,w,h) in r.items():
                 if k.endswith('-stand'): stand[k[:-6]]=im.crop((x,y,x+w,y+h))
-            if n>=NEW:
+            r={k:v for k,v in r.items() if last[k]==n}
+            if 'pet' in r: r,b,im=shelf(pet({k:im.crop((x,y,x+w,y+h)) for k,(x,y,w,h) in r.items()}))
+            elif n>=NEW and not any(k.endswith('-lie') for k in r):
                 pics={k:im.crop((x,y,x+w,y+h)) for k,(x,y,w,h) in r.items()}
-                fits=steady(list(ex.map(fit,[(k,p,stand[k.rsplit('-',1)[0]]) for k,p in pics.items()]))); note=' '.join(f'{k}:{f}({q})' for k,q,f in fits)
+                fits=steady(list(ex.map(fit,[(k,p,stand.get(k.rsplit('-',1)[0])) for k,p in pics.items()]))); note=' '.join(f'{k}:{f}({q})' for k,q,f in fits)
                 r,b,im=shelf([(k,pics[k].convert('RGBa').resize((max(1,round(pics[k].width*f)),max(1,round(pics[k].height*f))),Image.LANCZOS).convert('RGBA') if abs(f-1)>.012 else pics[k]) for k,q,f in fits])
             print('sheet',n,len(r),'of',want,len(b)//1024,'KB','' if len(r)==want else 'MISSING',note)
             out[n]={'w':im.width,'h':im.height,'src':'data:image/webp;base64,'+b,'r':r}

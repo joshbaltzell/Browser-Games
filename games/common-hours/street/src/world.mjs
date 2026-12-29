@@ -34,6 +34,17 @@ export const JOBS={
  waltJ:{by:'town',title:'Bus driver',pay:1500,days:W,s:7.1,e:18.8,at:'stop',drive:1},omarJ:{by:'town',title:'Town clerk',pay:1200,days:W,s:9,e:17,at:'hall'},
  minaJ:{by:'diner',title:'Cook at Dot\'s',pay:950,days:[1,2,3,4,5],s:10,e:18,at:'diner'},fayJ:{by:'grocery',title:'Helper at Ray\'s',pay:450,days:W,s:9.5,e:13.5,at:'grocery'}
 };
+// Who posts jobs across the river. want: how many people they need in an ordinary week. kinds: the jobs, and how often each comes up (odds).
+// trained: only somebody who has learned a trade can take it. weeks: the job is for a while only. The early and late ones do not fit around a school day.
+export const EMPLOYERS={
+ hotel:{name:'The hotel',want:5,kinds:[
+  {odds:4,title:'Hotel kitchen',pay:900,days:W,s:9,e:17},
+  {odds:3,title:'Hotel breakfasts',pay:900,days:W,s:8,e:16},
+  {odds:2,title:'Hotel kitchen, evenings',pay:950,days:W,s:10,e:18},
+  {odds:3,title:'Hotel garden for the season',pay:900,days:W,s:9,e:17,weeks:10},
+  {odds:2,title:'Hotel front desk',pay:1050,days:W,s:9,e:17,trained:1}]},
+ works:{name:'The bicycle works',want:7,kinds:[{odds:1,title:'Bicycle works',pay:1150,days:W,s:9,e:17,trained:1}]}
+};
 // taste: what they enjoy. pal: who they turn to. slow: walking pace.
 const P=(id,age,hh,o={})=>({id,name:id[0].toUpperCase()+id.slice(1),age,hh,taste:{},pals:[],...o});
 export const PEOPLE=[

@@ -49,7 +49,7 @@ export const CHAPTER={
   say:{work:'People who want to work can keep a job, or find a new one, while the hotel is quiet.',tax:'Help through the quiet does not cost people more than it has to.'},
   wish:{who:'cal',text:'I would love to open the door for a guest again. This doorknob has never been so shiny, or so lonely.'},
   pair:[{who:'mika',text:'I want everyone back at work. I know my job, and the hotel knows me. Help it keep us on, and we will all be ready on the day the guests come back.'},
-   {who:'ruth',text:'I want everyone back at work. The shops are quiet too. Keep tax low for all of us, so people can still buy things and a busy shop can take someone on.'}]},
+   {who:'ruth',text:'I want everyone back at work. A few people are always between jobs, but this is more. Keep tax low, so people can still buy things and a busy shop can hire.'}]},
  older:{goals:['tax','kids'],measure:{tax:'tax',kids:'kidsgap'},
   say:{tax:'The town pays for what people need now, and people keep the rest.',kids:'When a small child does need looking after, there is somewhere safe.'},
   wish:{who:'priya',text:'I don’t mind paying my share. I just want to see it do somebody some good.'},
@@ -105,6 +105,8 @@ export const TAXWHY={0:KEEP,5:KEEP,7:KEEP,8:KEEP,10:'Families keep most of their
 export const SHAPE={
  flat:{name:'Same rate for all',short:'same rate for all',why:'Everyone gives the same share, and extra work is never taxed at a higher rate.'},
  step:{name:'More from higher pay',short:'more from higher pay',why:'Homes with less keep more of their pay, and homes with more to spare put in more.'}};
+// WORKWHY = {title, lines}: shown the first time a player opens the work number. Why a few people are looking for work even in good times.
+export const WORKWHY={title:'Why is somebody always looking for work?',lines:['Even in good times, a few people are between jobs. Jobs end. People move to town. Some need other hours, or want a change.','Finding the right job takes weeks. Somebody has to post it, people apply, and one of them is picked.','So a few people looking is normal. When many people are looking, or the same person looks for a long time, something else is going on.']};
 // JOKES: the rainbow door chapter tells one at each meeting, in this order, so none is told twice.
 export const JOKES=['Kit measured the school door with a ruler. The door has not grown. Kit has.','Pip has asked the council for a bigger puddle.','Sol says the sky is the same height as last year. Sol checked.','Theo has so many bus tickets now that they have their own chair.','Tess has a new age, and will tell you what it is.','Inez drew the honest graph again, on a longer piece of paper.'];
 // GUESS[chapter id]: the opening question, worded so that it makes sense whatever is chosen. The others use the one in chapters.mjs.

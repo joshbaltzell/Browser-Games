@@ -28,7 +28,7 @@ export const CHAPTERS=[
   ask:'Pay the hotel to keep people on, help those who lose their jobs, or teach them something new?',
   guess:{q:'How long will the quiet last?',o:[['One season','a'],['About a year','b'],['It never ends','c']],by:'slump'},
   end:'A bridge is a good idea if there is another side. The hard part is not knowing.'},
- {id:'older',low:7,title:'Kit is nine',q:'Is it still worth it?',focus:'kit',seasons:8,every:2,first:0,seed:3,town:15000,key:'care',tools:{care:1,elder:1,train:1,...T},queue:[['family',84]],
+ {id:'older',low:7,title:'Kit is nine',q:'Is it still worth it?',focus:'kit',seasons:8,every:2,first:0,seed:17,town:15000,key:'care',tools:{care:1,elder:1,train:1,...T},queue:[['family',84]],
   start:S=>{age(S,3);put(S,'care','all',2,127000);for(const id of['nora','fay'])S.P[id].skill=.12},
   intro:['Three years on. Kit walks home alone now, and so does Pip.','The childcare room has two teachers, eleven tiny chairs and nobody in them.'],
   ask:'Keep it open just in case, shrink it, spend the money on something else, or close it?',

@@ -1,9 +1,10 @@
 // The shared goals on screen: the wish, the two neighbors, the counts at the top, the labels at the meeting, the closing account and "pick three".
 // It only reads the town. The words come from goaltext.mjs and the counts from goals.mjs. A count that is null is never shown.
 import {coinPic} from './dollar.js';
+import {settings} from './settings.js';
 import * as E from './economy.mjs';
 import {count} from './goals.mjs';
-import {GUESS,GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,SHAPE,JOKES,INTRO,PICK} from './goaltext.mjs';
+import {GUESS,GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,WORKWHY,SHAPE,JOKES,INTRO,PICK} from './goaltext.mjs';
 import {PROGRAMS,TAXES,NOSIZE} from './programs.mjs';
 import {SEASONS} from './chapters.mjs';
 import {makeSince} from './since.js';
@@ -70,16 +71,18 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   // ---------- the top of the screen, and the card behind each count ----------
   const meterKey=()=>shown(G.S).map(([g,k,c])=>k+value(c)+change(k,c).say).join('|');
   const meters=open=>shown(G.S).map(([g,k,c])=>{const w=change(k,c),b=w.none?null:before(k)[0],x=add(el('button','meter'),add(el('span','num'),el('i','',GOALS[g].icon),add(el('b','',c.of===null?moved(c,b):moved({...c,of:null},b)),c.of===null?null:el('span','of',` of ${c.of}`)),arrow(w)),el('span','lab',MEASURE[k].short));
-    x.dataset.goal=g;if(w.d)x.classList.add('moved');x.title=GOALS[g].name;x.setAttribute('aria-label',`${GOALS[g].name}. ${MEASURE[k].short}: ${value(c)}. ${w.say}.`);x.onclick=()=>open(g);return x});
+    x.dataset.goal=g;if(w.d)x.classList.add('moved');x.title=GOALS[g].name;x.setAttribute('aria-label',`${GOALS[g].name}. ${MEASURE[k].short}: ${value(c)}. ${w.say}.`);x.onclick=()=>{if(k==='work'){why=!settings.why;if(why)settings.set('why',true)}open(g)};return x});
+  // Why somebody is always looking for work. Open the first time the work number is opened, and behind "Why?" after that. It stays as the player left it while the card counts on.
+  let why=false;function workWhy(){const box=add(el('div'),el('b','',WORKWHY.title),...WORKWHY.lines.map(t=>el('p','',t))),b=btn('more','Why?',()=>{why=!why;set()}),set=()=>{box.hidden=!why;b.setAttribute('aria-expanded',String(why))};box.id='workwhy';b.setAttribute('aria-controls','workwhy');set();return add(el('section'),b,box)}
   function card(g,town){const f=document.createDocumentFragment(),x=shown(G.S).find(l=>l[0]===g);add(f,el('h2','',`${GOALS[g].icon} ${GOALS[g].name}`),el('p','line',sentence(g)));
-    if(x){const[,k,c]=x,b=count(G.B)[k],w=change(k,c);f.append(section('Right now',row(MEASURE[k].short,value(c)),add(el('p','trend'),arrow(w),' '+w.say+'.')),section('The chapter so far',row(MEASURE[k].long,totalText(k,c.all)),b?row('In Bellwick, with no programs',totalText(k,b.all)):null),section('What is counted',el('p','',COUNTED[k])))}
+    if(x){const[,k,c]=x,b=count(G.B)[k],w=change(k,c);f.append(section('Right now',row(MEASURE[k].short,value(c)),add(el('p','trend'),arrow(w),' '+w.say+'.')),section('The chapter so far',row(MEASURE[k].long,totalText(k,c.all)),b?row('In Bellwick, with no programs',totalText(k,b.all)):null),section('What is counted',el('p','',COUNTED[k])),k==='work'?workWhy():'')}
     f.append(btn('more','See the whole town',town));return f}
 
   // ---------- the wish ----------
   const NOW={
    kids:(S,c)=>c.n===c.of?`All ${c.of} children had supper last night.`:`${c.n} of ${c.of} children have had supper every night.`,
-   kidscare:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. The rota asks the whole street to take turns.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Friends mind them for free.`},
-   kidsgap:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. The rota asks the whole street, and some days nobody can come.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Some days nobody is free.`},
+   kidscare:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. The rota asks the neighbors to take turns.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Friends mind them for free.`},
+   kidsgap:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. The rota asks the neighbors, and some days nobody can come.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Some days nobody is free.`},
    kidsstart:(S,c)=>c.n?`${c.n} of ${c.of} children are off to a strong start.`:`None of the ${c.of} children is off to a strong start yet.`,
    work:(S,c)=>`${c.n} of the ${c.of} people who want work have it.`,
    worklive:(S,c)=>{const p=S.P[text().wish.who],h=p&&S.hh[p.hh],gap=p&&E.inWork(S,p)&&!lives(S,p)?E.basics(S,h)/Math.max(1,S.people.filter(q=>q.hh===p.hh&&E.inWork(S,q)).length)-payOf(S,p):0;return(gap>50?`${p.name}’s pay is about ${about(gap)} a season short of the basics. `:'')+`${c.n} of ${c.of} workers earn enough to live on.`},
@@ -126,6 +129,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const aim=(k,who)=>who||(game.ch.only?.who||Object.keys(PROGRAMS[k].who))[0];
   function reaches(k,who){const r=wouldReach(k,aim(k,who)),S=G.S,d=el('span','reach');d.dataset.k=k;d.dataset.who=who||'none';if(!r)return d;const n=r.homes.length,f=el('span','faces');
     for(const h of r.homes.slice(0,5)){const id=(r.people||[]).find(id=>S.P[id]?.hh===h)||S.people.find(p=>p.hh===h)?.id;if(id)f.append(face(id))}
+    if(n>5&&r.of>20)f.append(el('span','plus','+'+(n-5)));
     d.dataset.homes=r.homes.join();return add(d,n?f:null,el('b','says',!who?n?`${pl(n,'home')} would not have it.`:'No one would get it.':n?`Helps about ${n} of ${r.of} homes.`:'It would reach nobody today.'))}
   function choice(k,who,label,on,fn,cost,open){const b=btn('opt',null,fn),t=add(btn('tell',null,open),el('span','pill','More'));b.setAttribute('aria-pressed',String(on));add(b,add(el('span','olabel'),el('b','',label),el('em','',price(cost,!who||who==='all'||who==='allow',true)[0])),reaches(k,who));t.setAttribute('aria-label','More about: '+label);t.dataset.more=who||'none';return add(el('div','optcard'),b,t)}
   function tellMore(k,who,cost,extra){const r=wouldReach(k,aim(k,who)),n=r?r.homes.length:0,P=PROGRAMS[k],names2=l=>l.length<6?names(l.map(name)):`${l.slice(0,4).map(name).join(', ')} and ${l.length-4} more`;

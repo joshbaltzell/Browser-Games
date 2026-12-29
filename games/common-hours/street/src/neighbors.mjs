@@ -1,0 +1,46 @@
+// Twenty-four more neighbors, for the chapter with a bigger town. Same shape as PEOPLE and HOUSES in world.mjs, and the same money: cents, about $1 here to $15.
+// Comments say the job each one should have, or wants. Jobs and final money figures are set by whoever balances the town.
+const P=(id,age,hh,o={})=>({id,name:id[0].toUpperCase()+id.slice(1),age,hh,taste:{},pals:[],...o});
+export const NEIGHBORS=[
+ // A couple and their son. Two steady wages, and nobody at home at three o'clock.
+ P('hugo',39,'hugo',{taste:{diner:1.4,sing:1.1},pals:['bruno','tariq','greta'],h:2.3,bio:'Can lift a piano. Afraid of moths.'}), // job: delivery, parcel van driver, full weeks, about 1300 a day
+ P('greta',37,'hugo',{kids:['ezra'],taste:{garden:1.2,coffee:1.2},pals:['priya','uma','luz'],h:2.12,bio:'Hears everything with her hearing aids in. Takes them out for bagpipes.'}), // job: clinic, front desk, 8.5 to 16.5, about 1150 a day
+ P('ezra',6,'hugo',{parent:'greta',help:['pearl','marge','len'],taste:{play:1.5,park:1.2},pals:['kit','birdy'],h:1.66,bio:'Has eleven questions. This is the first.'}),
+ // A single parent. The clinic pays better, but every desk job she finds ends after the school day does.
+ P('zuri',30,'zuri',{seek:1,kids:['birdy'],taste:{dance:1.4,park:1.2},pals:['nora','uma','fay'],h:2.14,bio:'Can do anything one-handed. The other hand is holding Birdy.'}), // job: none. Looking since her evening shifts clashed with minding Birdy. Wants hours that end by 15.00: shop, clinic desk or hotel mornings
+ P('birdy',4,'zuri',{parent:'zuri',help:['uma','marge','fay'],taste:{play:1.6},pals:['pip','ezra'],h:1.4,bio:'Hops. Walking is for later.'}),
+ // Two friends sharing, to halve the rent.
+ P('dev',23,'dev',{taste:{coffee:1.4,sky:1.2},pals:['sven','cal','mika'],h:1.75,bio:'Fastest wheels in Alderbank. Has been asked to stop timing it.'}), // job: hotel, front desk, 8 to 16, about 950 a day. Uses a wheelchair, so a home at street level
+ P('sven',25,'dev',{taste:{garden:1.6,park:1.4},pals:['dev','sol','wren'],h:2.32,bio:'So tall that he hears the weather first.'}), // job: hotel, gardener, about 850 a day
+ // Well off: a doctor and a builder with his own firm.
+ P('tariq',45,'tariq',{taste:{chess:1.2,diner:1.3},pals:['gus','vito','hugo'],h:2.18,bio:'Measures twice. Then once more, to enjoy it.'}), // job: building, runs the building firm, about 2200 a day
+ P('cleo',43,'tariq',{kids:['ike'],taste:{book:1.3,read:1.2},pals:['priya','inez','greta'],h:2.26,bio:'The doctor. Her handwriting has never been solved.'}), // job: clinic, doctor, about 3400 a day
+ P('ike',13,'tariq',{taste:{play:1.2,book:1.3},pals:['tess','hana'],h:1.88,bio:'Has a plan for the future. It is mostly capes.'}),
+ // A grown son back home with his mother.
+ P('marge',67,'marge',{taste:{sing:1.4,coffee:1.3},pals:['alma','pearl','ruth'],pension:12500,h:2.02,bio:'Knits for everybody. Has never once asked for a size.'}), // retired from the hotel kitchen
+ P('vito',33,'marge',{taste:{diner:1.5,sing:1.2},pals:['tariq','hugo','cal'],h:2.16,bio:'Not afraid of any roof. A little afraid of his mother.'}), // job: building, roofer, about 1250 a day, fewer days in winter
+ // Alone, retired and well off.
+ P('pearl',78,'pearl',{slow:1.35,taste:{park:1.4,pastry:1.4},pals:['len','marge','edie'],pension:16000,h:1.98,bio:'Was a bank manager. Now runs a tight picnic.'}), // retired
+ // Her wool shop up the hill closed in the spring.
+ P('edie',57,'edie',{seek:1,taste:{garden:1.2,coffee:1.2},pals:['pearl','dot','ruth'],h:2.08,bio:'Can match any button, and most people.'}), // job: none. Her own wool shop closed. Wants shop work, days. Knows tills, stock and customers
+ // Mended bus engines for thirty years. The new buses are electric.
+ P('otto',54,'otto',{seek:1,taste:{chess:1.3,diner:1.2},pals:['walt','gus','nils'],h:2.2,bio:'Can name any engine by its cough.'}), // job: none. Needs a new skill (electric motors). Wants workshop or bus repair work, about 1500 a day once trained
+ P('quinn',29,'quinn',{taste:{dance:1.5,diner:1.1},pals:['mina','jo','bex'],h:2.12,bio:'Carries six plates. Trips on the way home.'}), // job: shops, waiter at the diner, 11 to 19, about 850 a day
+ // A single parent with an older child.
+ P('uma',35,'uma',{kids:['hana'],taste:{read:1.3,sing:1.1},pals:['nora','zuri','greta'],h:2.1,bio:'Folds a sheet like a card trick.'}), // job: hotel, rooms, 9 to 16, about 850 a day
+ P('hana',9,'uma',{parent:'uma',help:['marge','nora','luz'],taste:{sky:1.2,read:1.5},pals:['theo','ike'],h:1.78,bio:'Writes everything down. You are on page four.'}),
+ P('kofi',31,'kofi',{taste:{sing:1.7,diner:1.2},pals:['mina','fay','yusuf'],h:2.2,bio:'Hums while he chops. The carrots know the chorus.'}), // job: hotel, kitchen, 8 to 16, about 1000 a day
+ P('wren',22,'wren',{taste:{park:1.5,sky:1.1},pals:['sven','kit','bex'],h:2.06,bio:'Delivers parcels by bicycle. Rings the bell at clouds.'}), // job: delivery, bicycle parcels, about 800 a day, short days
+ P('nils',62,'nils',{taste:{read:1.4,chess:1.3},pals:['otto','abe','omar'],h:2.14,bio:'Mends clocks. Is always early, to be polite to them.'}), // job: workshop, clocks and furniture, about 1300 a day
+ P('bex',27,'bex',{taste:{dance:1.3,coffee:1.3},pals:['quinn','wren','lena'],h:2.08,bio:'Can weld anything. Started with a spoon, for practice.'}), // job: workshop, welder, about 1400 a day
+ P('luz',28,'luz',{taste:{pastry:1.6,dance:1.4},pals:['bruno','greta','lena'],h:2.1,bio:'Has one metal leg, and has painted a sunflower on it.'}), // job: shops, bakery counter, 7 to 14, about 750 a day
+ P('yusuf',48,'yusuf',{taste:{garden:1.5,park:1.5},pals:['walt','kofi','abe'],h:2.16,bio:'Keeps the park tidy. On first-name terms with every leaf.'}) // job: town, park and street keeper, about 1100 a day
+];
+// own: owns the home, so rent is what is still paid on it. Two homes are well off (tariq, pearl). Six have almost nothing put by (zuri, dev, uma, kofi, wren, otto).
+const HH=(id,home,cash,saved,rent,o={})=>({id,home,cash:cash*100,saved:saved*100,rent:rent*100,card:0,...o});
+export const HOMES2=[
+ HH('hugo','cottageE',150,130,112),HH('zuri','block',62,4,72,{support:3000}),HH('dev','double',80,8,84),HH('tariq','crescent',280,900,125,{own:1}),
+ HH('marge','row',95,70,78),HH('pearl','corner',240,1400,0,{own:1}),HH('edie','terrace',110,160,42,{own:1}),HH('otto','cottageW',70,12,70),
+ HH('quinn','double',90,35,74),HH('uma','block',78,6,78,{support:2400}),HH('kofi','block',82,3,76,{card:2600}),HH('wren','row',60,2,66),
+ HH('nils','terrace',120,240,0,{own:1}),HH('bex','double',115,90,78),HH('luz','block',88,28,72),HH('yusuf','cottageW',105,85,74)
+];
