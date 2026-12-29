@@ -157,4 +157,21 @@ describe('saves', () => {
     assert.equal(store().gameState.acceptedDebt, null)
     assert.equal(store().gameState.goalReachedTurn, null)
   })
+
+  it('survives an absurd price, and repairs a save that already broke', () => {
+    store().newGame('Big Numbers')
+    store().addProduct(game.productsEra1[0], 1)
+    const id = game.productsEra1[0].id
+    store().adjustPrice(id, 1e308)
+    assert.ok(Number.isFinite(store().gameState.products[0].sellPrice))
+    store().saveCurrentGame()
+    closeAndReopen()
+    assert.equal(store().gameState.products[0].sellPrice, game.HIGHEST_PRICE)
+
+    const record = JSON.parse(storage.items.get('dotcom_save_slot_1'))
+    record.session.gameState.products[0].sellPrice = null
+    storage.items.set('dotcom_save_slot_1', JSON.stringify(record))
+    closeAndReopen()
+    assert.equal(store().gameState.products[0].sellPrice, game.productsEra1[0].baseSellPrice)
+  })
 })

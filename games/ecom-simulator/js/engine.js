@@ -170,6 +170,8 @@ function migrateV1(raw) {
   migrated.products = Array.isArray(raw.products)
     ? raw.products.map((p) => ({
         ...p,
+        // An older version could save an impossible price, which came back empty.
+        sellPrice: Number.isFinite(p.sellPrice) ? p.sellPrice : (p.baseSellPrice ?? 0),
         salesHistory: Array.isArray(p.salesHistory) ? p.salesHistory : [],
       }))
     : []
