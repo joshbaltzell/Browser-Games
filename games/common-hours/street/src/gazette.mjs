@@ -213,14 +213,19 @@ export const STORIES=[
 // What the town's books hold for a home: cents the council spent on it, or for these a plain count (turns, weeks, visits).
 const counts=(S,k)=>['jobs','center','fair'].includes(k)||['care','elder'].includes(k)&&S.prog[k]?.who==='rota'||['rent','food'].includes(k)&&S.prog[k]?.who==='all';
 const GAVE={
- care:(a,n,S)=>S.prog.care.who==='rota'?`Neighbors on the rota looked after children from ${a}’s home ${pl(n,'time')} since the last meeting.`:`The council spent ${m(n)} on childcare for ${a}’s home since the last meeting.`,
+ care:(a,n,S)=>S.prog.care.who==='rota'?`Neighbors on the rota looked after children from ${a}’s home ${pl(n,'time')} since the last meeting.`:`The childcare room minded children from ${a}’s home ${pl(turns(S,'care',n),'time')} since the last meeting. That cost the council ${m(n)}.`,
  cash:(a,n)=>`${m(n)} of help with the bills came through ${a}’s letter box since the last meeting.`,jobs:(a,n,S,by)=>`Somebody at ${a}’s home kept working at ${by==='building'?'the building company':by==='workshop'?'the workshop':by==='delivery'?'the parcel company':'the hotel'}. For ${pl(n,'week')}, the council paid part of the wages.`,
  train:(a,n)=>`Evening classes for ${a}’s home: the council paid ${m(n)} since the last meeting.`,
  rent:(a,n,S)=>S.prog.rent.who==='all'?`The cap held down the rent at ${a}’s home. It is lower than it would have been.`:`The council paid ${m(n)} toward the rent at ${a}’s home since the last meeting.`,
  clinic:(a,n)=>`The council paid ${m(n)} of the health costs at ${a}’s home since the last meeting.`,center:(a,n)=>`${a}’s family went to the family center in ${pl(n,'week')} since the last meeting.`,
- elder:(a,n,S)=>S.prog.elder.who==='rota'?`Neighbors on the rota came to help at ${a}’s home ${pl(n,'time')} since the last meeting.`:`The council paid ${m(n)} for help at ${a}’s home since the last meeting: stairs, shopping and supper.`,
- food:(a,n,S)=>S.prog.food.who==='all'?`${a}’s home shopped at frozen prices ${pl(n,'time')} since the last meeting.`:`The council paid ${m(n)} toward food for ${a}’s home since the last meeting.`,
- fare:(a,n)=>`Free buses saved ${a}’s home ${m(n)} since the last meeting.`,fair:(a,n)=>`People from ${a}’s home joined the Saturday fair ${pl(n,'time')} since the last meeting.`};
+ elder:(a,n,S)=>S.prog.elder.who==='rota'?`Neighbors on the rota came to help at ${a}’s home ${pl(n,'time')} since the last meeting.`:`A helper came to ${a}’s home ${pl(turns(S,'elder',n),'time')} since the last meeting, for stairs, shopping and supper. That cost the council ${m(n)}.`,
+ food:(a,n,S)=>S.prog.food.who==='all'?`${a}’s home shopped at frozen prices ${pl(n,'time')} since the last meeting.`:S.prog.food.who==='strict'?`Children from ${a}’s home had ${pl(turns(S,'food',n),'school lunch','school lunches')} since the last meeting. The council paid.`:`The council paid ${m(n)} toward food for ${a}’s home since the last meeting.`,
+ fare:(a,n,S)=>`${a}’s home took ${pl(turns(S,'fare',n),'council bus ride')} since the last meeting, and paid ${m(rides(S,n))} less in fares.`,fair:(a,n)=>`People from ${a}’s home joined the Saturday fair ${pl(n,'time')} since the last meeting.`};
+// The books keep what a visit, a ride or an hour in the room cost the council. That is a cost, and never what it was worth to a home. This turns it back into how many times it was used. null: it cannot be counted that way.
+const EACH={care:s=>s===2?70:35,elder:s=>s*70,fare:s=>s===2?14:9};
+export const turns=(S,k,n)=>counts(S,k)?n:EACH[k]&&S.prog[k]?Math.round(n/EACH[k](S.prog[k].size)):k==='food'&&S.prog.food?.who==='strict'?Math.round(n/(S.prog.food.size*16)):null;
+// What a home did not have to pay for the bus: the whole fare, or half of it.
+const rides=(S,n)=>turns(S,'fare',n)*(S.prog.fare.size===2?34:17);
 export function sides(X){
   const{S,B,F}=X,from=F.from||{},on=Object.keys(S.prog),R=E.records(S),help=[],cost=[],live=on.length>0||S.tax!==B.tax;if(!live)return{live,help,cost};
   const homes=Object.values(S.hh).filter(h=>S.P[h.id]),had=(k,h)=>({...S.led[k]?.homes,...k==='rent'?R.all.cap:k==='food'?R.all.freeze:k==='fair'?R.all.fair:null})[h]||0;
@@ -261,6 +266,31 @@ export const RIVER=[
 export const LETTERS='Letters', LETTER=110;
 const OURS={care:'the childcare room',cash:'help with the bills',jobs:'the keep-your-staff money',train:'the evening classes',rent:'help with rent',build:'the new homes',clinic:'the cheaper clinic',center:'the family center',elder:'help at home',food:'help with food',fare:'the free buses',fair:'the Saturday fair'}, MANY=['train','build','fare'];
 const thing=(S,k)=>k==='care'&&S.prog.care?.who==='rota'?'the childcare rota':k==='elder'&&S.prog.elder?.who==='rota'?'the helpers’ rota':k==='rent'&&S.prog.rent?.who==='all'?'the rent cap':OURS[k];
+// Who used it, and who did not. USED: "5 homes ...". NOT: "I paid $112 in tax, and ...". Each is only said of a home the books say has never had it.
+const USED={care:'used the childcare room',cash:'got help with the bills',jobs:'kept a job with the council’s help',train:'went to the evening classes',rent:'got help with the rent',build:'found the rent easier',clinic:'paid less at the clinic',center:'went to the family center',elder:'had help at home',food:'got help with food',fare:'rode the free buses',fair:'went to the Saturday fair'};
+const NOT={care:'nobody in my home uses the childcare room',cash:'my home gets no help with the bills',jobs:'none of it went to keep a job in my home',train:'nobody in my home goes to the evening classes',rent:'my home gets no help with the rent',build:'none of the new homes is for me',clinic:'my home gets nothing off at the clinic',center:'nobody in my home goes to the family center',elder:'my home gets no visits from the helpers',food:'my home gets no help with food',fare:'nobody in my home rides the free buses',fair:'nobody in my home goes to the Saturday fair'};
+const used_=(S,k)=>k==='care'&&S.prog.care?.who==='rota'?'used the childcare rota':k==='elder'&&S.prog.elder?.who==='rota'?'had help from the rota':k==='rent'&&S.prog.rent?.who==='all'?'had a lower rent':k==='food'&&S.prog.food?.who==='all'?'shopped at frozen prices':k==='food'&&S.prog.food?.who==='strict'?'had school lunches':USED[k];
+const not_=(S,k)=>k==='care'&&S.prog.care?.who==='rota'?'nobody in my home uses the childcare rota':k==='rent'&&S.prog.rent?.who==='all'?'the rent cap does nothing for my home':k==='food'&&S.prog.food?.who==='all'?'my home has not used the frozen prices':k==='food'&&S.prog.food?.who==='strict'?'nobody in my home gets a school lunch':NOT[k];
+// What a program did for one home since the last choice, as [writer, name of the line, text, weight]. Times used, or a real change set beside something: tax paid, or the same person in Bellwick. Never the council's cost.
+function thanks(S,B,k,h,got,t,day){
+  const all=E.records(S).all,twin=E.records(B).all,n=turns(S,k,got),c=m(got),rota=S.prog[k].who==='rota',out=[],put=(id,text,w=1,who=h.id)=>out.push([who,id,text,w]),kin=S.people.filter(p=>p.hh===h.id),ALL='Thank you to all who paid in.',beside=t>=100?`We paid ${m(t)} in tax. Thank you.`:ALL,x=n===1?'once':n+' times'+(k==='care'&&kin.filter(p=>p.small).length>1?' in all':''),since='since the last meeting';
+  if(k==='care'){const kids=kin.filter(p=>p.small&&(rota||p.room>=day)),who=kids.length?list(kids.map(p=>p.name)):'our children',gap=R=>sum(Object.fromEntries(kids.map(p=>[p.id,R.gap?.[p.id]||0]))),a=gap(all),b=gap(twin);
+    put('thanks',rota?`Neighbors on the rota minded ${who} ${x} ${since}. Thank you to everybody who joined in.`:`The childcare room minded ${who} ${x} ${since}. ${ALL}`);
+    if(kids.length&&a<b)put('stuck',`${a?`We have been stuck for childcare ${a===1?'once':a+' times'} so far`:'We have not been stuck for childcare so far'}. In Bellwick, a home like ours was stuck ${b===1?'once':b+' times'}.`,1.3);
+    // Pay after tax for the whole of last season, for a parent who worked all of it, here and there.
+    const P=kids.length?kin.filter(p=>!p.child&&B.P[p.id]).map(p=>[p,E.records(S).last,E.records(B).last]).filter(([p,A,Z])=>A?.wk[p.id]>=4&&Z?.wk[p.id]>=4).map(([p,A,Z])=>[p,A.got[p.id],Z.got[p.id]]).filter(([,y,z])=>y-z>=1000).sort((a,b)=>b[1]-b[2]-a[1]+a[2])[0]:null;
+    if(P)put('pay',`I took home ${m(P[1])} last season. In Bellwick, with no childcare ${rota?'rota':'room'}, somebody ${P[0].job===B.P[P[0].id].job?'with my job':'like me'} took home ${m(P[2])}.`,1.3,P[0].id)}
+  else if(k==='elder'){const old=kin.filter(p=>E.frail(p)>0),p=old.map(p=>[p,all.unmet?.[p.id]||0,twin.unmet?.[p.id]||0]).sort((a,b)=>b[2]-b[1]-a[2]+a[1])[0];
+    put('thanks',rota?`Neighbors on the rota came to help us ${x} ${since}. Thank you to everybody who joined in.`:`Somebody came to help us at home ${x} ${since}. ${ALL}`);
+    if(p&&p[1]<p[2])put('alone',`${p[1]?`I have gone without help on ${pl(p[1],'day')} so far`:'I have had help every day I needed it so far'}. In Bellwick, somebody like me went without on ${pl(p[2],'day')}.`,1.3,p[0].id)}
+  else if(k==='cash')put('thanks',`Help with the bills put ${c} in our letter box ${since}. ${beside}`);
+  else if(k==='rent')put('thanks',`The council paid ${c} of our rent ${since}. ${beside}`);
+  else if(k==='clinic')put('thanks',`We paid ${c} less at the clinic ${since}. ${ALL}`);
+  else if(k==='center')put('thanks',`We went to the family center ${x} ${since}. ${ALL}`);
+  else if(k==='food')put('thanks',S.prog.food.who==='strict'?`Our children had ${pl(n,'school lunch','school lunches')} ${since}. ${ALL}`:`The council gave us ${c} for food ${since}. ${beside}`);
+  else if(k==='fare')put('thanks',`We rode the council’s buses ${x} ${since}, and paid ${m(rides(S,got))} less in fares. Thank you.`);
+  else if(k==='fair')put('thanks',`We joined the Saturday fair ${x} ${since}. Thank you to everybody who came along.`);
+  return out}
 // The lines of the old meeting voices that belong to each side, by the key they come with.
 const OLD={
  for:{prog:/^(care|cash|jobs|train|rent|clinic|center|elder|food|fare|fair|build|rota|rota good|came|owner|nap)$/,high:/^$/,none:/^ahead$/},
@@ -280,15 +310,15 @@ export function letters(S,B,F={}){
     for(const h of homes){const t=tax(h),T=m(t),got=since(k,h.id),ever=cur(k)[h.id]>0;
       if(got>0&&cap)add('for','rent.cap',h.id,'The cap held our rent down. I can plan past Friday now, and I have bought a calendar.',1);
       if(got>0&&freeze)add('for','food.freeze',h.id,'With frozen prices I know the bill before I get to the till. I like that a great deal.',1);
-      if(got>0&&counted){add('for',k+'.thanks',h.id,counts(S,k)?k==='center'?`We went to the family center in ${pl(got,'week')} since the last meeting. Thank you to all who paid in.`:`We had ${it} ${pl(got,'time')} since the last meeting. Thank you to everybody who joined in.`:`Since the last meeting, ${it} ${many?'were':'was'} worth ${m(got)} to us. Thank you to all who paid in.`,1);if(k!=='fair')add('for',k+'.turn',h.id,`This year we needed ${it}. Another year it will be somebody else, and I will pay in.`,.5)}
-      if(t>=100&&n>0&&k!=='build'){add('for',k+'.fair',h.id,`I paid ${T} in tax, and ${pl(n,'home')} had ${it}. I call that a fair swap.`);
-        if(!ever&&k!=='fair'&&!cap&&!freeze)add('for',k+'.there',h.id,`I have not needed ${it}. ${pl(n,'home')} did, and I like knowing ${many?'they are':'it is'} there.`,.4)}
+      if(got>0&&counted){for(const[who,id,text,w]of thanks(S,B,k,h,got,t,from.day||0))add('for',`${k}.${id}`,who,text,w);if(k!=='fair')add('for',k+'.turn',h.id,`This year we needed ${it}. Another year it will be somebody else, and I will pay in.`,.5)}
+      if(t>=100&&n>0&&k!=='build'){add('for',k+'.fair',h.id,`I paid ${T} in tax, and ${pl(n,'home')} ${used_(S,k)}. I call that a fair swap.`);
+        if(!ever&&k!=='fair'&&!cap&&!freeze&&!(k==='food'&&S.prog.food.who==='strict')&&!S.led[k].missed?.[h.id])add('for',k+'.there',h.id,`I have not needed ${it}. ${pl(n,'home')} did, and I like knowing ${many?'they are':'it is'} there.`,.4)}
       if(k==='build'&&S.site)add('for','build.wait',h.id,'The new homes are not finished yet. I can wait. I walk past to see how the walls are doing.',1);
       if(n===0&&t>=100&&!['build','train'].includes(k))add('for',k+'.hope',h.id,`${cap1(it)} ${many?'have':'has'} not reached anybody new. I am still glad to have ${many?'them':'it'} for a bad week.`);
       if(t>=100){add('against',k+'.pick',h.id,`I paid ${T} in tax since the last meeting. I would sooner have picked where it went.`);
         add('against',k+'.save',h.id,`I like to save up and choose for myself. ${T} in tax makes that slower.`);
         add('against',k+'.list',h.id,`My home paid ${T} in tax. I know just what I would have done with it. I had a list.`);
-        if(!ever&&n>0)add('against',k+'.missed',h.id,`I paid ${T} in tax, and we have not had ${it}. We could have used that money too.`,1);
+        if(!ever&&n>0)add('against',k+'.missed',h.id,`I paid ${T} in tax${S.every===1?' this season':''}, and ${not_(S,k)}. I could use that money too.`,1);
         if(helped.has(h.id))add('against',k+'.hands',h.id,`I help my neighbors already, and nobody has to fill in a form. I paid ${T} in tax as well.`,1)}
       if(cost>=100){if(['care','cash','elder','center','food','fair'].includes(k))add('against',k+'.less',h.id,`${c} on ${it} since the last meeting. I think neighbors could do it for less.`,.5);
         if(tin>=100)add('against',k+'.tin',h.id,`${c} went on ${it}. There is ${m(tin)} left in the tin. I sleep better with a full one.`,.3)}
@@ -323,7 +353,7 @@ export function letters(S,B,F={}){
     if(mode==='prog'&&OURS[key]&&!S.prog[key]||key==='nap'&&!S.prog.care)continue;
     const p=S.P[v.who];if(!p||key==='jobs'&&!STAFFED.includes(S.jobs[p.job]?.by)||key==='care'&&!E.inWork(S,p)||key==='elder'&&!(E.frail(p)>0))continue; // the line must be true of whoever says it, not only of their home
     const side=OLD.for[mode].test(key)?'for':OLD.against[mode].test(key)?'against':null;if(!side)continue;
-    let text=v.text.replace(/ We have about \S+ more than our twins in Bellwick\.$/,'');if(key==='empty'&&spent('care')>=100){const more=`${text} The room cost ${m(spent('care'))}.`;if(more.length<=LETTER)text=more}
+    let text=v.text.replace(/ We have about \S+ more than a home like ours in Bellwick\.$/,'');if(key==='empty'&&spent('care')>=100){const more=`${text} The room cost ${m(spent('care'))}.`;if(more.length<=LETTER)text=more}
     add(side,`v:${v.key}~${done}`,v.who,text,all&&done<all?100:done>=3?-20:1.2-done*.6)}
   const wrote=(side,who)=>mine.some(u=>u.startsWith(`l.${side}.`)&&u.endsWith('.'+who));
   const choose=(side,not)=>{const other=side==='for'?'against':'for';return L[side].filter(x=>x.who!==not).map((x,i)=>({...x,s:x.w+luck(side,i)*1.5-mine.filter(u=>u.startsWith(x.t)).length*2.5-(mine.includes(x.id)?50:0)-mine.filter(u=>u.endsWith('.'+x.who)).length*.8-(wrote(other,x.who)?6:0)})).sort((a,b)=>b.s-a.s)[0]};

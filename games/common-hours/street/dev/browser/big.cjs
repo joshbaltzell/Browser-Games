@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const quiet=require('./quiet.cjs');(async
 await quiet.turns(b,[['desk',1280,800],['phone',390,844]].map(([n,w,h])=>async()=>{const p=await b.newPage({viewport:{width:w,height:h},hasTouch:n==='phone'});p.on('pageerror',e=>errs.push(n+' '+e.message+(e.stack||'').split('\n')[1]));
  const shot=k=>p.screenshot({path:(process.env.OUT||'/tmp')+`/B-${n}-${k}.png`}),ok=(k,v,d='')=>{console.log(v?'PASS':'FAIL',n,k,v?'':d);if(!v)process.exitCode=1},open=async q=>{await p.goto(U+q);await p.waitForFunction('window.town');await p.waitForTimeout(3500)};
  await open('?ch=slump');if(!await p.evaluate('town.big'))return ok('the long quiet has the bigger town',false,'S.people has no new neighbors');
- ok('the meeting crowd has a spot each',await p.evaluate(()=>{town.ui;const l=town.people.filter(q=>q.crowd).map(q=>q.crowd+'');return l.length===new Set(l).size}));await shot('meeting');
+ await p.locator('#sheet .primary').click();await p.waitForTimeout(600);ok('everyone at the meeting has a spot of their own',await p.evaluate(()=>{const l=town.people.filter(q=>q.crowd).map(q=>q.crowd+'');return l.length>40&&l.length===new Set(l).size}));await shot('meeting');
  await open('?ch=slump&day=3&hold');ok('everyone has a puppet and a pot',await p.evaluate(()=>town.S.people.every(q=>town.people.some(x=>x.id===q.id))&&Object.keys(town.S.hh).every(h=>town.pots.some(q=>q.h===h))));
  ok('every home with a place is up, and nobody else’s',await p.evaluate(()=>Object.values(town.homes.H).every(h=>h.g.visible===h.list.length>0&&h.list.every(id=>town.S.hh[id]))));
  const names=await p.locator('#cast button span:last-of-type').allInnerTexts();ok('the first cast comes first',names[0]==='Nora'&&names.at(-1)==='Everyone',names.join());

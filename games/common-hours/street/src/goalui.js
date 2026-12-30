@@ -7,6 +7,7 @@ import {count} from './goals.mjs';
 import {GUESS,GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,WORKWHY,SHAPE,JOKES,INTRO,PICK} from './goaltext.mjs';
 import {PROGRAMS,TAXES,NOSIZE} from './programs.mjs';
 import {SEASONS} from './chapters.mjs';
+import * as W from './handoff.mjs';
 import {makeSince} from './since.js';
 import {guessFor,wildText} from './wildtext.mjs';
 import {guessed as told} from './gazette.mjs';
@@ -17,6 +18,7 @@ const START=p=>p.well>.72?'is flying':p.well>.6?'is off to a strong start':p.wel
 const FLOW=['kids','kidscare','kidsgap','care'];
 // The last season that is complete. Every line about pay uses this one, the same as the count does.
 const full=S=>{const R=E.records(S);return R.now.weeks>=4?R.now:R.last},payOf=(S,p)=>E.seasonPay(S,p,full(S)),lives=(S,p)=>E.livesOn(S,p,full(S));
+const cap=s=>s[0].toUpperCase()+s.slice(1);
 const names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
 // Friends looking after each other is neither a win nor a loss, so its hours are never marked better or worse.
 const PLAIN=['kidscare'];
@@ -96,6 +98,27 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const meets=()=>game.ch.seasons/game.ch.every,seasonAt=i=>SEASONS[(G.S.first+i)%4].toLowerCase();
   const span=()=>{const n=game.ch.seasons,y=n/4;return n<5?`${pl(n,'season')}: ${names(Array.from({length:n},(_,i)=>seasonAt(i)))}.`:n%4?`${n} seasons, from ${seasonAt(0)} to ${seasonAt(n-1)}${y<2?' of the next year':` of year ${Math.ceil(y)}`}.`:`${y} years.`};
   const plan=()=>{const n=meets(),e=game.ch.every;return`You decide now${n===1?'':n===2?`, and once more in ${seasonAt(e)}`:n===3?`, and again in ${seasonAt(e)} and in ${seasonAt(2*e)}`:`, and ${n-1} more times, ${e===1?'once a season':e===2?'twice a year':'once a year'}`}. Then you see how it turned out.`};
+  // Every meeting by its name, never by a number. at(0) is the first, and at(meets()) is the end. The year is said only once that season has come round before.
+  const at=i=>{const q=i*game.ch.every,again=q>=4,season=seasonAt(q),year=1+Math.floor(q/4);return{season,year,when:season+(again?`, year ${year}`:''),place:i>=meets()?W.RESULTS:`the ${season} meeting${again?`, year ${year}`:''}`}};
+  // The heading of a meeting: "Winter meeting", and how many come after it.
+  const heading=(i=game.meet)=>[`${cap(at(i).season)} meeting${game.ch.seasons>4?`, year ${at(i).year}`:''}`,W.left(meets()-1-i)];
+  // What this meeting really changed: {k, now, old} for each.
+  const changes=()=>[...Object.keys(PROGRAMS),'tax'].flatMap(k=>{const{l,was}=path(k),i=game.meet?l.findIndex((x,j)=>j&&x.t===G.S.t):was?0:-1;return i<0?[]:[{k,now:l[i],old:i?l[i-1]:was}]});
+  // Who each count is about, so that a line can name somebody it could happen to.
+  const ABOUT={kidsgap:p=>p.small,kidscare:p=>p.small,kids:p=>p.child,kidsstart:p=>p.child,work:(p,S)=>!p.child&&(E.inWork(S,p)||p.seek),worklive:(p,S)=>E.inWork(S,p),learn:p=>!p.child&&!p.trained,homerent:(p,S)=>p.id===p.hh&&S.hh[p.hh].rent&&!S.hh[p.hh].own,tax:(p,S)=>E.inWork(S,p),taxowed:(p,S)=>S.jobs[p.job]?.by==='town',care:p=>E.frail(p)>0};
+  function lookFor(c){const S=G.S,[g,k]=goals()[0],hh=S.P[wisher()]?.hh,all=S.people.filter(p=>ABOUT[k](p,S)),mine=c.find(x=>x.k!=='tax'&&x.now.v&&(HELPS[x.k][x.now.v]||[]).includes(g)),r=mine&&wouldReach(mine.k,mine.now.v);let l=all;
+    if(r){if(!r.homes.length)return W.NOBODY;const own=all.filter(p=>r.people.includes(p.id)),near=all.filter(p=>r.homes.includes(p.hh));l=own.length?own:near.length?near:all}
+    l=[...l].sort((a,b)=>(b.hh===hh)-(a.hh===hh)).slice(0,2).map(p=>p.name);return l.length?W.LOOK[k](l):null}
+  // The card between the meeting and the street. After the first meeting it is shorter.
+  function handoff(){const c=changes(),S=G.S,days=28*game.ch.every,i=game.meet+1,wild=game.acts.find(x=>x.t===S.t&&x.a.wild),say=c.map(x=>W.decided(x,low)),line=(icon,t)=>add(el('p','step'),add(el('i','icon',icon)),el('span','',t)),d=el('div','handoff');d.dataset.changed=c.length;
+    const extra=[...say.slice(1,3),say.length>3?`And ${pl(say.length-3,'more change')}.`:'',wild?`And yes to: ${low(wildText(wild.a.wild).name)}.`:''].filter(Boolean).join(' '),look=lookFor(c),kind=c.length===1&&c[0].now.v&&c[0].k!=='tax'?'one':c.length||Object.keys(S.prog).length?'many':'none';
+    add(d,extra?el('p','also',extra):null,game.meet?null:line('🏡',c.length||wild?W.NOW.first:W.NOW.same),look?line('👀',look):null,line(i>=meets()?'🏁':'🔔',i>=meets()?W.ending(days):W.next(at(i).place,days,kind)));d.querySelectorAll('.icon').forEach(x=>x.setAttribute('aria-hidden','true'));
+    return[say[0]||W.SAME,d]}
+  // Behind the bar at the top: how long the chapter is, and every meeting in plain words.
+  function plans(clock=G.S.t){const f=document.createDocumentFragment(),n=meets(),l=el('ol','plans'),per=28*game.ch.every,togo=i=>Math.max(1,Math.ceil((i*per*1440+600-clock)/1440)),far=i=>{const d=togo(i);return`In ${pl(d,'day')}`};
+    add(f,el('h2','','How this chapter goes'),el('p','line',span()),el('p','',`The council meets ${n===1?'once':n===2?'twice':`${n} times`}. Between meetings you watch, and the town lives with what you chose.`));
+    for(let i=0;i<=n;i++){const a=at(i),past=i<=game.meet,end=i===n,name=end?`Results, ${a.when}`:`${cap(a.season)} meeting${game.ch.seasons>4?`, year ${a.year}`:''}`;l.append(add(el('li',past?'past':i===game.meet+1?'soon':''),el('i','',past?'✓':end?'🏁':'🔔'),add(el('div'),el('b','',name),el('span','',past?/^Left/.test(chose(i))?W.SAME:chose(i)+'.':end?`${far(i)}. You see how it turned out, here and in Bellwick.`:i===game.meet+1?`${far(i)}. You can keep, change or end what you chose.`:`${far(i)}.`))))}
+    return add(f,l)}
   function mission(){const years=game.ch.id==='years',l=goals().map(g=>g[0]),f=el('section','mission');
     return add(f,el('h3','','Your mission'),years?el('p','',YEARS):add(el('p',''),el('b','',`${GOALS[l[0]].icon} ${GOALS[l[0]].name}. `),sentence(l[0])),years?chips(PICK.ids):l[1]?add(el('p',''),'And: ',chip(l[1])):null,add(el('p','plan'),el('b','',span()),' '+plan()))}
   function wish(){const S=G.S,years=game.ch.id==='years',list=(years?['kids']:goals().slice(0,1).map(g=>g[0])).map(g=>[g,years?PICK.measure[g]:goals()[0][1]]),d=el('div','now');
@@ -133,7 +156,8 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
     for(const h of r.homes.slice(0,5)){const id=(r.people||[]).find(id=>S.P[id]?.hh===h)||S.people.find(p=>p.hh===h)?.id;if(id)f.append(face(id))}
     if(n>5&&r.of>20)f.append(el('span','plus','+'+(n-5)));
     d.dataset.homes=r.homes.join();return add(d,n?f:null,el('b','says',!who?n?`${pl(n,'home')} would not have it.`:'No one would get it.':(n?`Helps about ${n} of ${r.of} homes.`:'It would reach nobody today.')+(unsure(who,n,cost)?' Price is a guess.':'')))}
-  function choice(k,who,label,on,fn,cost,open){const b=btn('opt',null,fn),t=add(btn('tell',null,open),el('span','pill','More'));b.setAttribute('aria-pressed',String(on));add(b,add(el('span','olabel'),el('b','',label),el('em','',price(cost,!who||who==='all'||who==='allow',true)[0])),reaches(k,who,cost));t.setAttribute('aria-label','More about: '+label);t.dataset.more=who||'none';return add(el('div','optcard'),b,t)}
+  // sub: a line of its own in place of the faces. open: what More does, when there is more to say.
+  function choice(k,who,label,on,fn,cost,open,sub,from){const b=btn('opt',null,fn),t=add(btn('tell',null,open),el('span','pill','More'));b.setAttribute('aria-pressed',String(on));add(b,add(el('span','olabel'),el('b','',label),el('em','',(from&&cost>=50?'from ':'')+price(cost,!who||who==='all'||who==='allow',true)[0])),sub===undefined?reaches(k,who,cost):el('span','reach so'+(open?'':' whole'),sub));if(!open)return add(el('div','optcard'),b);t.setAttribute('aria-label','More about: '+label);t.dataset.more=who||'none';return add(el('div','optcard'),b,t)}
   function tellMore(k,who,cost,extra){const r=wouldReach(k,aim(k,who)),n=r?r.homes.length:0,P=PROGRAMS[k],names2=l=>l.length<6?names(l.map(name)):`${l.slice(0,4).map(name).join(', ')} and ${l.length-4} more`;
     return[el('h2','',who?P.who[who][0]:'No program'),el('p','line',who?P.who[who][1]:'Families, friends and shops sort it out. The council keeps the money.'),n?el('p','',who?`Homes it would reach today: ${names2(r.homes)}.`:`Homes that would not have it: ${names2(r.homes)}.`):null,
       who&&n&&cost>=50?el('p','each',`That is about ${m(Math.max(100,Math.round(cost/n/100)*100))} a season for each home it helps. Shared by the whole town, it is ${perHome(cost).replace(/ a home$/,'')} from every home.`):null,unsure(who,n,cost)?el('p','unsure',`The price is a rough guess. ${n?`Only ${pl(n,'home')} could have this today`:'No home could have this today'}, so it depends a lot on who asks for it.`):null,who&&n>0&&n<4?el('p','few',FEW):null,helps(HELPS[k]?.[who||'none']||[]),extra?el('p','quiet account',extra):null]}
@@ -282,6 +306,9 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
     const rest=rows.filter(r=>{const k=r.dataset.measure,x=k&&t.querySelector(`tr[data-since="${k}"]`);if(!x)return true;r.classList.add('total');r.cells[0].textContent=r.cells[0].textContent.replace(/^[^\w]+/,'')+', so far';x.nextSibling.after(r);return false});
     if(rest.length){const h=el('th','','Since the chapter began');h.colSpan=3;t.append(add(el('tr','group'),h),...rest)}
     return add(s,el('p','quiet','Bellwick, across the river, has the same luck and no programs.'+(game.meet===1?` Its ${+G.B.tax}% tax pays its teacher, its bus driver and its town clerk.`:'')))}
-  return{ahead,numbers,since:sinceUI.since,rows:sinceUI.rows,chosen:sinceUI.chosen,firsts:sinceUI.firsts,meets,reaches,goals,picked,wisher,wish,pair,meters,meterKey,card,choice,tellMore,tellTax,guess,guessed,special,taxes,owed,pick,account,routes,grid,versus,tin,dryLine,dryShort,children,helped,result,back,switched,bears,calm,odd,lastWho}}
+  const speakers=()=>(text().pair||[]).map(v=>v.who);
+  // Has this program had the same size and the same kind of design for as long as it has run? Only then can its cost be turned back into times used.
+  const steady=k=>{const{l,was}=path(k);return new Set([was,...l].filter(x=>x?.v).map(x=>[x.size,k==='food'?x.v:x.v==='rota'].join())).size<2};
+  return{steady,speakers,wouldReach,at,heading,handoff,plans,ahead,numbers,since:sinceUI.since,rows:sinceUI.rows,chosen:sinceUI.chosen,firsts:sinceUI.firsts,meets,reaches,goals,picked,wisher,wish,pair,meters,meterKey,card,choice,tellMore,tellTax,guess,guessed,special,taxes,owed,pick,account,routes,grid,versus,tin,dryLine,dryShort,children,helped,result,back,switched,bears,calm,odd,lastWho}}
 // Once an evening: how the counts that add up through a season stood that day, so tomorrow's can be compared with last season's.
 export function keepTrail(game,S){const t=game.trail??={prev:null,cur:{}},d=E.dom(S),c=count(S);if(d===0){t.prev=t.cur;t.cur={}}for(const k of FLOW)(t.cur[k]??=[])[d]=c[k]?c[k].n:null}

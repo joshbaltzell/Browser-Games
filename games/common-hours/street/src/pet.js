@@ -7,7 +7,7 @@ const HALL=-31,ROOF=[HALL+1.9,5.1,-3.6];
 function stand(g,w,h,look){const nap=look==='pet-nap',x=w/2,y=h*.6;for(const[e,body,sash]of[[5,'#fffaf0','#fffaf0'],[0,'#8f9bb3','#d9546a']]){g.fillStyle=body;g.beginPath();g.ellipse(x,y,w*.33+e,h*(nap?.24:.29)+e,0,0,7);g.fill();if(!nap){g.beginPath();g.arc(x+w*.16,y-h*.31,w*.15+e,0,7);g.fill()}g.strokeStyle=sash;g.lineWidth=e?0.01:9;g.beginPath();g.moveTo(x-w*.2,y-h*.18);g.lineTo(x+w*.2,y+h*.18);g.stroke()}
   g.strokeStyle='#e8872f';g.lineWidth=4;for(const s of[-9,9]){g.beginPath();g.moveTo(x+s,y+h*.27);g.lineTo(x+s+(look==='pet-walk'?s:0),h-3);g.stroke()}if(!nap){g.fillStyle='#3a2a20';g.beginPath();g.arc(x+w*.2,y-h*.33,look==='pet-surprise'?5:3,0,7);g.fill();g.fillStyle='#e8872f';g.beginPath();g.moveTo(x+w*.29,y-h*.34);g.lineTo(x+w*.4,y-h*.29);g.lineTo(x+w*.29,y-h*.26);g.fill()}}
 // paper, swap and rect are how main.js puts a picture on the street. make: a shape drawn in code.
-export function makePet({paper,swap,rect,make,getS,say,sound,test,still}){
+export function makePet({paper,swap,rect,make,getS,say,sound,test,still,perch}){
   const real=LOOKS.every(k=>rect[k]);if(!real&&!test)return{update(){},tap:()=>false,state:null};
   const kids=real?null:Object.fromEntries(LOOKS.map(k=>[k,make(0,0,0,1,1.05,(g,w,h)=>stand(g,w,h,k))])),m=real?paper('pet',1.05,HALL,0,4):null;
   let x=HALL,z=5.6,dir=1,taps=0,last=null,joy=0,state='walk',look='pet';
@@ -16,6 +16,7 @@ export function makePet({paper,swap,rect,make,getS,say,sound,test,still}){
   return{
     update(dt,t,hour,phase){const S=getS(),storm=S.now.some(e=>e.k==='winter'||e.k==='cold'),night=hour>=21||hour<5.5,nap=S.wild?.k==='nap'&&hour>=14&&hour<15;joy=Math.max(0,joy-dt);
       state=joy>0?state:phase!=='play'?'cards':nap||night?'nap':storm?'hide':hour>=17.5&&hour<19.5&&fed(S)?'crumbs':(E.day(S)+Math.floor(hour/3))%3===0?'roof':'walk';
+      const sill=perch?.();if(sill)return set(...sill,joy>0?'pet-surprise':'pet',t);
       if(state==='cards')x=HALL+4.6; // in front of the crowd, by the curb, where it covers nobody's face
       else if(state==='walk'){if(!still())x+=dir*dt*.55;if(x>HALL+11)dir=-1;if(x<HALL-3)dir=1}else if(state==='crumbs')x=-1.8;else if(state==='hide'||state==='nap')x=HALL;
       const up=state==='roof'||state==='nap'&&!joy,k=joy>0?'pet-surprise':{cards:'pet',nap:'pet-nap',hide:'pet-worried',crumbs:'pet-happy',roof:'pet',walk:still()?'pet':'pet-walk'}[state];

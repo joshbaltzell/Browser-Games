@@ -62,6 +62,13 @@ if(!isMainThread)for(const c of CHAPTERS)for(let town=0;town<TOWNS;town++){if((C
         if(Q.length!==2||Q[0].side===Q[1].side||Q[0].who===Q[1].who)said('not two sides',at,txt);
         for(const q of Q){if(!S.P[q.who]||S.P[q.who].child)said('who wrote this?',at,q.who);if(!q.text||ODD.test(q.text)||q.text.length>110||/^We (had|went).* (\d{3,}) (times|weeks)/.test(q.text))said('broken letter',at,q.text);if(used.includes(q.id)){post.again++;said('letter told before',at,q.text)}
           const paid=q.text.match(/(?:paid|put in|bill:|^) ?(\$[\d.,]+?)(?= in tax|\. That| since last time)/);if(paid){const h=S.P[q.who].hh,t=(E.records(S).all.tax[h]||0)-(from.tax[h]||0);if(Math.abs(+paid[1].replace(/[$,]/g,'')*100-t)>60)said('wrong tax in a letter',at,q.text)}
+          if(/worth \$|not had the/.test(q.text))said('a cost called a worth, or a muddled sentence',at,q.text);
+          // What a home says a program did, counted again from the books.
+          {const z=S.P[q.who],y=B.P[q.who],A=E.records(S),Z=E.records(B),d=t=>Math.round(+t.replace(/[$,]/g,'')*100),kin=S.people.filter(p=>p.hh===z.hh),kids=kin.filter(p=>p.small),f=q.id.split('.').slice(2,4).join('.');
+            if(f==='care.pay'){const[a,b]=q.text.match(/\$[\d,.]*\d/g).map(d);if(Math.abs(a-A.last.got[z.id])>60||Math.abs(b-Z.last.got[z.id])>60||a<=b)said('wrong pay in a letter',at,q.text)}
+            if(f==='care.stuck'&&!(kids.reduce((n,p)=>n+(A.all.gap[p.id]||0),0)<kids.reduce((n,p)=>n+(Z.all.gap[p.id]||0),0)))said('no fewer times stuck',at,q.text);
+            if(f==='elder.alone'&&!((A.all.unmet[z.id]||0)<(Z.all.unmet[y.id]||0)))said('no more help than in Bellwick',at,q.text);
+            const g=q.id.match(/^l\.against\.(\w+)\.missed\./);if(g&&{...S.led[g[1]]?.homes,...{rent:A.all.cap,food:A.all.freeze,fair:A.all.fair}[g[1]]}[z.hh]>0)said('says it never used it, and it did',at,q.text)}
           if(/hotel kept me|still at the hotel/.test(q.text)&&S.jobs[S.P[q.who].job]?.by!=='hotel')said('does not work at the hotel',at,q.who);
           const f=q.id.replace(/^l\./,'').split('.').slice(0,-1).join('.');post.forms[f]??=`${S.P[q.who].name}: ${q.text}`;if(f.includes('v:'))post.old++;const o=who_[c.id+town]??={};(o[q.who]??=new Set).add(q.side)}
         // The old jokes, whenever the old meeting would have told them and they are not worn out.

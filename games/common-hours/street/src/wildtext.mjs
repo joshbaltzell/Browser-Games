@@ -5,7 +5,6 @@ import {NEIGHBORS} from './neighbors.mjs';
 const PEOPLE=[...FIRST,...NEIGHBORS];
 import {PROGRAMS} from './programs.mjs';
 import {count} from './goals.mjs';
-import {CHAPTER,PICK} from './goaltext.mjs';
 const info=Object.fromEntries(PEOPLE.map(p=>[p.id,p])), poss=n=>n+'’s', list=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1), few=(l,n=3)=>l.length>n?`${l.slice(0,n).join(', ')} and ${l.length-n} more`:list(l);
 
 // ---------- silly laws ----------
@@ -96,22 +95,27 @@ export function keepsake(k,S,id=null){
 
 // ---------- the guess card ----------
 const OLD=['rent','center','slump'], FLOW=['kids','kidsgap','kidscare','care'];
-// What is asked in each chapter. when: 'the next season' or 'the season before we meet again'.
+// Each question by what it counts. w: 'the coming season', or 'the season before we meet again'.
 const ASK={
- nora:w=>`In ${w}, how many times will a parent need a sitter and find nobody?`,
- payday:w=>`How much tax will an average home pay in ${w}?`,
- winter:(w,g)=>`In ${w}, how many of the ${g.of} children will have supper every night?`,
- slump:()=>'When we meet again, how many adults who want work will have it?',
- older:w=>`How much tax will an average home pay in ${w}?`,
- rent:(w,g)=>`When we meet again, how many of the ${g.of} renting homes will be up to date with the rent?`,
- center:()=>'When we meet again, how many children will be off to a strong start?',
- elder:(w,g)=>`In ${w}, how many of the older people who need help will get it every time?`,
- closing:()=>'When we meet again, how many adults will have learned a new skill?'};
-const PICKED={kids:'winter',learn:'closing',homerent:'rent',tax:'payday',care:'elder'};
-// {measure, unit, q, now, start, min, max, step}. now is null while there is no finished season to count: show no number for today. Money is in cents.
+ kids:(w,g)=>`In ${w}, how many of the ${g.of} children will have supper every night?`,
+ kidsgap:w=>`In ${w}, how many times will a parent need somebody to mind a child, and find nobody?`,
+ kidscare:w=>`In ${w}, how many hours will neighbors spend minding each other’s children for free?`,
+ kidsstart:()=>'When we meet again, how many children will be off to a strong start?',
+ work:()=>'When we meet again, how many adults who want work will have it?',
+ worklive:()=>'When we meet again, how many workers will take home enough to pay for the basics?',
+ learn:()=>'When we meet again, how many adults will have learned a new skill?',
+ homerent:(w,g)=>`When we meet again, how many of the ${g.of} renting homes will be up to date with the rent?`,
+ care:(w,g)=>`In ${w}, how many of the older people who need help will get it every time?`,
+ caretired:(w,g)=>`When we meet again, how many of the ${g.of} neighbors who help others will be worn out?`};
+// Which count to ask about, now that the choice is made. A count the choice has as good as settled is left out: a room open to all leaves nobody stuck for a sitter, help for every older person leaves nobody without, and a center for every family gives every child a strong start.
+// Tax is never asked. The tax board shows what each rate costs a home, so the answer is already on the screen. dev/guesses.mjs plays the common choices and fails if an answer could be known beforehand.
+const who=(S,k)=>S.prog[k]?.who||null, sitter=S=>who(S,'care')?'worklive':'kidsgap', carer=S=>({all:'worklive',rota:'caretired'})[who(S,'elder')]||'care';
+const PICKS={nora:sitter,payday:S=>['need','strict'].includes(who(S,'care'))?'kidsgap':sitter(S),winter:()=>'kids',slump:()=>'work',older:sitter,rent:()=>'homerent',center:S=>who(S,'center')==='all'?'kids':'kidsstart',elder:carer,closing:S=>who(S,'train')?'learn':'work'};
+const YEARS={kids:()=>'kids',work:()=>'worklive',learn:()=>'learn',home:()=>'homerent',tax:()=>'worklive',care:S=>who(S,'elder')==='all'?'worklive':who(S,'elder')==='rota'?'caretired':'care'};
+// {measure, unit, q, now, start, min, max, step}. now is null while there is no finished season to count: show no number for today.
 export function guessFor(ch,S,picks,{later=false}={}){
   if(OLD.includes(ch)&&!later)return{old:true};
-  const C=CHAPTER[ch],k=ch==='years'?PICK.measure[picks?.[0]||'kids']:C?.measure[C.goals[0]],g=k&&count(S)[k];if(!g)return null;
-  const w=S.every>1?'the season before we meet again':'the coming season',ask=ch==='years'?k==='worklive'?()=>'When we meet again, how many workers will earn enough for the basics?':ASK[PICKED[k]]:ASK[ch],R=E.records(S),fresh=FLOW.includes(k)&&!R.now.weeks&&!R.last,cash=g.unit==='$',step=cash?100:1,now=fresh?null:g.n;
-  const start=now===null?g.of??0:Math.round(now/step)*step;
-  return{measure:k,unit:g.unit,q:ask(w,g),now,start,min:0,max:g.of??(cash?Math.max(10000,Math.ceil(start*3/1000)*1000):Math.max(20,start*3)),step}}
+  const C=count(S),k=[(ch==='years'?YEARS[picks?.[0]]||YEARS.kids:PICKS[ch])?.(S),'worklive','work'].find(k=>k&&C[k]),g=k&&C[k];if(!g)return null;
+  const w=S.every>1?'the season before we meet again':'the coming season',R=E.records(S),now=FLOW.includes(k)&&!R.now.weeks&&!R.last?null:g.n,of=k==='worklive'?C.work?.of??g.of:k==='care'?S.people.filter(p=>p.age>=72).length:g.of; // somebody may find work, or turn 75, before then
+  const start=now===null?g.of??(k==='kidscare'?75:0):now;
+  return{measure:k,unit:g.unit,q:ASK[k](w,g),now,start,min:0,max:of??Math.max(k==='kidscare'?400:20,start*3),step:1}}
