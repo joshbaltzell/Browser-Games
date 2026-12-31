@@ -1,4 +1,4 @@
-# Common Hours: every lesson and how it’s worded
+# All in Favor: every lesson and how it’s worded
 
 All quotes, questions, guesses, closing lines and program wording are copied straight from the game. **The point** is a plain summary, which players never see.
 

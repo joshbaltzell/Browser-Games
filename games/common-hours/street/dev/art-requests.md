@@ -355,3 +355,28 @@ No writing, no numbers on the doors, nobody in the windows.
 STYLE: original layered cut-paper craft. Every object is a flat cutout made of a few layers of textured colored construction paper, with visible paper grain, tiny overlaps between layers and a clean, even, thick off-white cut border following the whole silhouette, like a sticker. Flat front-on view, no perspective, no 3D rendering, no clay, no knitted yarn. Warm autumn storybook palette: brick russet, teal, mustard, cream, forest green. Charming, funny, expressive. No text, no letters, no numbers, no watermark.
 LAYOUT: empty transparent background. Objects are arranged in a strict regular grid, fully separated by wide empty gaps. Nothing touches or overlaps a neighbor. Nothing is cropped. No ground, no floor shadows, no grid lines, no labels.
 ```
+
+
+**CO-43 · Logo · save as `logo-1.png` · names: `logo1` · refs: `sheet-34.png`**
+
+```text
+Game logo. The title ALL IN FAVOR in two lines, ALL IN above and a bigger FAVOR below, in chunky rounded cut-paper capital letters, brick russet with a cream edge. Behind the top line, five cute paper hands and forearms of different skin tones and sleeve colors go up to vote, fingers together, short and rounded. The round gray town pigeon from the reference, wearing a mayor's sash, stands on the end of the letters and proudly raises one wing, voting too.
+STYLE: original layered cut-paper craft, matching the reference images exactly. Every shape is a flat cutout made of a few layers of textured colored construction paper, with visible paper grain, tiny overlaps between layers and one clean, even, thick off-white cut border around the whole logo, like a sticker. Flat front-on view, no perspective, no 3D rendering, no glow. Warm storybook palette: brick russet, teal, mustard, cream, forest green. Charming, funny, very cute, readable when small.
+LAYOUT: one single compact logo, wider than it is tall, centered on an empty transparent background with a clear margin on every side. All parts touch and make one connected shape. The ONLY words are ALL IN FAVOR, spelled exactly A-L-L, I-N, F-A-V-O-R, each word once. No other letters, no numbers, no tagline, no watermark.
+```
+
+**CO-44 · Logo · save as `logo-2.png` · names: `logo2` · refs: `sheet-34.png`**
+
+```text
+Game logo. The title ALL IN FAVOR in chunky rounded cut-paper capital letters on a wide teal paper ribbon banner, letters cream. Above the middle of the banner rises a tiny cute paper town hall with a mustard roof, a small flag and a smiling face with rosy cheeks. Out of its windows and from behind its roof pop up four little raised paper hands in different skin tones. The round gray town pigeon with the mayor's sash sits on one end of the banner and raises one wing.
+STYLE: original layered cut-paper craft, matching the reference images exactly. Every shape is a flat cutout made of a few layers of textured colored construction paper, with visible paper grain, tiny overlaps between layers and one clean, even, thick off-white cut border around the whole logo, like a sticker. Flat front-on view, no perspective, no 3D rendering, no glow. Warm storybook palette: brick russet, teal, mustard, cream, forest green. Charming, funny, very cute, readable when small.
+LAYOUT: one single compact logo, wider than it is tall, centered on an empty transparent background with a clear margin on every side. All parts touch and make one connected shape. The ONLY words are ALL IN FAVOR, spelled exactly A-L-L, I-N, F-A-V-O-R, each word once. No other letters, no numbers, no tagline, no watermark.
+```
+
+**CO-45 · Logo · save as `logo-3.png` · names: `logo3` · refs: `sheet-34.png`**
+
+```text
+Game logo. The title ALL IN FAVOR in two lines of big, bouncy, slightly tilted cut-paper capital letters, each letter in another palette color. The letter I in IN is a raised forearm with an open cartoon hand, still clearly readable as a capital I. The letter O in FAVOR is a round smiling gold coin with rosy cheeks, still clearly an O with a small hole-like darker center ring. The round gray town pigeon with the mayor's sash perches on top of the letters and raises one wing.
+STYLE: original layered cut-paper craft, matching the reference images exactly. Every shape is a flat cutout made of a few layers of textured colored construction paper, with visible paper grain, tiny overlaps between layers and one clean, even, thick off-white cut border around the whole logo, like a sticker. Flat front-on view, no perspective, no 3D rendering, no glow. Warm storybook palette: brick russet, teal, mustard, cream, forest green. Charming, funny, very cute, readable when small.
+LAYOUT: one single compact logo, wider than it is tall, centered on an empty transparent background with a clear margin on every side. All parts touch and make one connected shape. The ONLY words are ALL IN FAVOR, spelled exactly A-L-L, I-N, F-A-V-O-R, each word once. No other letters, no numbers, no tagline, no watermark.
+```

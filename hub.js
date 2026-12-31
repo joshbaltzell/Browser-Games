@@ -326,12 +326,12 @@ const GAMES = [
     art: `<img class="scene" src="games/customs-house/assets/hub-card.jpg" alt="" loading="lazy" />`,
   },
   {
-    title: "Common Hours",
+    title: "All in Favor",
     description:
-      "Run a paper pop-up town where everyone has a job, bills and a bedtime. Choose who gets help, for how long, and see who it changes. Ten chapters.",
+      "Run a paper pop-up town where everyone has bills and a bedtime. Choose who gets help, for how long, and see who it changes. Ten chapters.",
     path: "games/common-hours/street/index.html",
     play: "phone",
-    tags: ["Simulation", "Economics"],
+    tags: ["Alpha", "Simulation", "Economics"],
     accent: "#e9a55c",
     art: `<img class="scene" src="games/common-hours/street/hub-card.jpg" alt="" loading="lazy" />`,
   },

@@ -33,7 +33,7 @@ const REQUEST={
 const DIAL={nora:'Hours the room is open each week',payday:'The tax rate, and whether higher pay is taxed more',winter:'Dollars a week for each home',slump:'Share of wages paid, and for how many weeks',older:'How many places to keep open',rent:'How much rents may rise each year',center:'Days open each week',elder:'Hours of help each week',closing:'Places in each class, and how much out-of-work pay is',years:'All of them'};
 const CARDS={care:['care'],cash:['cash_all','cash_strict','cash_basic'],jobs:['jobs'],train:['training'],rent:['rentcap'],build:['rentallow','rentbuild'],clinic:['clinic'],center:['center'],elder:['elder'],food:['pricecap','school'],fare:['fare']};
 const list=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1),toolsOf=c=>c.tools==='all'?Object.keys(PROGRAMS):Object.keys(c.tools).filter(k=>k!=='tax'),note=()=>p('**Your notes:**','','---');
-p('# Common Hours: every lesson and how it’s worded');
+p('# All in Favor: every lesson and how it’s worded');
 p('All quotes, questions, guesses, closing lines and program wording are copied straight from the game. **The point** is a plain summary, which players never see.');
 p('**How to give feedback:** type under any **Your notes** line, or just send me the chapter number and what you’d change. Short notes like “3: too wordy” are fine.');
 p('## The ten lessons at a glance');
