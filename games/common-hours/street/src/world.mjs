@@ -66,33 +66,33 @@ export const SIZE={
 // taste: what they enjoy. pal: who they turn to. slow: walking pace.
 const P=(id,age,hh,o={})=>({id,name:id[0].toUpperCase()+id.slice(1),age,hh,taste:{},pals:[],...o});
 export const PEOPLE=[
- P('nora',29,'nora',{job:'noraJ',taste:{coffee:1.4},pals:['jo','len','fay'],kids:['kit'],h:2.15,bio:'Runs on coffee and good intentions.'}),
+ P('nora',29,'nora',{job:'noraJ',taste:{coffee:1.4},pals:['jo','len','fay'],kids:['kit'],h:2.15,bio:'Runs on coffee. A second coffee is for emergencies.'}),
  P('kit',6,'nora',{parent:'nora',help:['len','fay','alma'],h:1.65,bio:'Turns into a paper airplane when he is happy.'}),
  P('len',68,'len',{slow:1.3,taste:{chess:1.5,park:1.3},pals:['alma','nora','abe'],pension:15500,h:2.1,bio:'Crumples when he is tired. Smooths out after a rest.'}),
  P('jo',24,'jo',{job:'joJ',taste:{dance:1.8,diner:1.1},pals:['nora','mina','cal'],kids:['sol'],h:2.15,bio:'Late for everything, except dancing.'}),
- P('sol',7,'jo',{parent:'jo',help:['fay','gus','len'],taste:{sky:1.6,park:1.3},pals:['theo','kit'],h:1.8,bio:'Watching the sky. Someone has to.'}),
+ P('sol',7,'jo',{parent:'jo',help:['fay','gus','len'],taste:{sky:1.6,park:1.3},pals:['theo','kit'],h:1.8,bio:'Watches the clouds. Somebody has to.'}),
  P('mika',27,'mika',{job:'mikaJ',taste:{book:1.7,read:1.6},pals:['ruth','omar'],h:2.1,bio:'Reads while walking. Has met every lamp post in town.'}),
- P('fay',31,'fay',{job:'fayJ',more:1,taste:{sing:1.6,park:1.1},pals:['nora','priya','lena'],kids:['pip'],h:2.15,bio:'Sings while she works. Wants more hours.'}),
+ P('fay',31,'fay',{job:'fayJ',more:1,taste:{sing:1.6,park:1.1},pals:['nora','priya','lena'],kids:['pip'],h:2.15,bio:'Sings all day long. The neighbors know the words.'}),
  P('pip',5,'fay',{parent:'fay',help:['nora','alma','len'],h:1.5,bio:'If there is a puddle, she has already been in it.'}),
- P('dot',52,'dot',{owns:'diner',taste:{park:1},pals:['ray','alma','gus'],h:2.15,bio:'Has never dropped a pancake. Please do not look up.'}),
+ P('dot',52,'dot',{owns:'diner',taste:{park:1},pals:['ray','alma','gus'],h:2.15,bio:'Has never dropped a pancake. Please don’t look up.'}),
  P('ray',45,'ray',{owns:'grocery',taste:{diner:1.3},pals:['dot','bruno','gus'],h:2.2,bio:'Juggles when the shop is quiet, to draw people in.'}),
- P('alma',74,'alma',{slow:1.2,taste:{chess:1.6,garden:1.5},pals:['len','ruth','dot'],pension:9000,h:2.05,bio:'Owns the flats and the row house. Undefeated at chess.'}),
+ P('alma',74,'alma',{slow:1.2,taste:{chess:1.6,garden:1.5},pals:['len','ruth','dot'],pension:9000,h:2.05,bio:'Owns the apartments and the row house. Has never lost at chess.'}),
  P('bruno',47,'bruno',{owns:'bakery',taste:{diner:1},pals:['ray','walt'],h:2.2,bio:'Up before the birds. Smells of cinnamon.'}),
- P('priya',44,'bruno',{job:'priyaJ',taste:{coffee:1.2,book:1.1},pals:['fay','inez'],h:2.12,bio:'Has seen everything. Still faints at paper cuts.'}),
- P('tess',15,'bruno',{taste:{book:1.2,pastry:1.2,dance:1.2},pals:['sol','jo'],h:1.95,bio:'Fifteen, and will tell you so.'}),
- P('walt',50,'walt',{job:'waltJ',taste:{diner:1.1},pals:['bruno','cal'],h:2.2,bio:'Has never left anyone behind who was actually running.'}),
+ P('priya',44,'bruno',{job:'priyaJ',taste:{coffee:1.2,book:1.1},pals:['fay','inez'],h:2.12,bio:'Nothing scares her, except paper cuts.'}),
+ P('tess',15,'bruno',{taste:{book:1.2,pastry:1.2,dance:1.2},pals:['sol','jo'],h:1.95,bio:'Secretly loves unicorns and dancing. Will say no if you ask.'}),
+ P('walt',50,'walt',{job:'waltJ',taste:{diner:1.1},pals:['bruno','cal'],h:2.2,bio:'If you’re running for the bus, he’ll wait.'}),
  P('inez',42,'walt',{job:'inezJ',kids:['theo'],taste:{book:1.3,park:1.1},pals:['priya','ruth'],h:2.12,bio:'Teaches the whole school. Knows who did it.'}),
  P('theo',7,'walt',{parent:'inez',help:['bruno','abe','alma'],taste:{park:1.4,play:1.4},pals:['sol','kit'],h:1.72,bio:'Collects bus tickets.'}),
- P('mina',34,'mina',{job:'minaJ',taste:{dance:1.2,park:1.1},pals:['jo','dot','gus'],h:2.12,bio:'Cooks all day, orders toast.'}),
- P('ruth',61,'ruth',{owns:'books',taste:{read:1.6,coffee:1.1},pals:['mika','alma','inez'],h:2.05,bio:'Would rather lend you the book.'}),
- P('omar',38,'omar',{job:'omarJ',taste:{book:1.2,chess:1.1},pals:['mika','gus'],h:2.15,bio:'Has a form for that.'}),
+ P('mina',34,'mina',{job:'minaJ',taste:{dance:1.2,park:1.1},pals:['jo','dot','gus'],h:2.12,bio:'Loves to cook. Eats toast at home.'}),
+ P('ruth',61,'ruth',{owns:'books',taste:{read:1.6,coffee:1.1},pals:['mika','alma','inez'],h:2.05,bio:'Owns the bookshop. Would rather lend you a book than sell it.'}),
+ P('omar',38,'omar',{job:'omarJ',taste:{book:1.2,chess:1.1},pals:['mika','gus'],h:2.15,bio:'Has a form for everything. Even hats.'}),
  P('gus',41,'gus',{gigs:1,taste:{diner:1.3},pals:['dot','ray','omar'],h:2.18,bio:'Can fix anything except his own gutter.'}),
- P('cal',26,'cal',{job:'calJ',taste:{diner:1.5,dance:1.1},pals:['jo','walt'],h:2.12,bio:'Generous. It shows on his credit card.'}),
+ P('cal',26,'cal',{job:'calJ',taste:{diner:1.5,dance:1.1},pals:['jo','walt'],h:2.12,bio:'Loves giving presents. His credit card is tired.'}),
  P('lena',28,'lena',{seek:1,taste:{park:1.1,sing:1.1},pals:['fay'],h:2.1,bio:'New in town. Two suitcases and a good attitude.'}),
  P('abe',71,'abe',{slow:1.3,taste:{park:1.4,read:1.2,chess:1.1},pals:['len','alma'],pension:15000,h:2.08,bio:'Plenty of time, and happy to share it.'}),
  P('rosa',32,'rosa',{later:1,taste:{park:1.2,coffee:1.2},pals:['nora','fay','lena'],kids:['ivy','bo'],h:2.15,bio:'Can carry a wardrobe up four flights. Alone.'}),
- P('ivy',4,'rosa',{later:1,parent:'rosa',help:['nora','fay'],h:1.4,bio:'Will tell the rabbit, and only the rabbit.'}),
- P('bo',3,'rosa',{later:1,parent:'rosa',help:['nora','fay'],h:1.25,bio:'A dinosaur. Do not say otherwise.'})
+ P('ivy',4,'rosa',{later:1,parent:'rosa',help:['nora','fay'],h:1.4,bio:'Very quiet. Tells all her secrets to her toy rabbit.'}),
+ P('bo',3,'rosa',{later:1,parent:'rosa',help:['nora','fay'],h:1.25,bio:'Is a dinosaur. Rawr!'})
 ];
 const HH=(id,home,cash,saved,rent,o={})=>({id,home,cash:cash*100,saved:saved*100,rent:rent*100,card:0,...o});
 export const HOUSES=[

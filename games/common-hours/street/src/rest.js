@@ -13,7 +13,7 @@ export const makeQuilt=id=>{const m=new T.Mesh(unit,quilt([...id].reduce((n,c)=>
 // About one quiet spell in three is spent lying down even when they are only a little tired.
 const mood=p=>((p.act?.until||0)/5+p.id.charCodeAt(0)*7+p.id.length*3|0)%3===0;
 export const wornOut=(p,hour)=>{const k=p.act?.k,l=p.act?.label||'';if(p.small||k!=='home'&&k!=='park')return false;const tired=p.energy<.45||p.energy<.8&&mood(p);
-  return tired&&(k==='home'?!/Minding|Putting|homework|ready/i.test(l):hour>8&&hour<18.5&&!/with/i.test(l))};
+  return tired&&(k==='home'?!/Watching|Putting|homework|ready/i.test(l):hour>8&&hour<18.5&&!/with/i.test(l))};
 export const asleep=p=>p.act?.k==='sleep'||p.act?.label==='Asleep';
 
 // Paper timing: sit, flop over, one small bounce, then slow breathing. s is seconds since they went to lie down.

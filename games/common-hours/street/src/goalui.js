@@ -4,14 +4,14 @@ import {coinPic} from './dollar.js';
 import {settings} from './settings.js';
 import * as E from './economy.mjs';
 import {count} from './goals.mjs';
-import {GUESS,GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,WORKWHY,SHAPE,JOKES,INTRO,PICK} from './goaltext.mjs';
+import {GUESS,GOALS,MEASURE,CHAPTER,HELPS,TAXWHY,WORKWHY,SHAPE,JOKES,PICK} from './goaltext.mjs';
 import {PROGRAMS,TAXES,NOSIZE} from './programs.mjs';
 import {SEASONS} from './chapters.mjs';
 import * as W from './handoff.mjs';
 import {makeSince} from './since.js';
 import {guessFor,wildText} from './wildtext.mjs';
 import {guessed as told} from './gazette.mjs';
-const m=E.money, about=c=>m(Math.round(c/100)*100), pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`, sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
+const m=E.money, about=c=>m(Math.round(c/100)*100), pl=(n,one,many=one+'s')=>`${n>999?String(n).replace(/\B(?=(\d{3})+$)/g,','):n} ${n===1?one:many}`, sum=o=>Object.values(o||{}).reduce((a,b)=>a+b,0);
 const shapeOf=S=>S.shape==='step'?'step':'flat', sized=(k,w)=>!NOSIZE[k]?.includes(w);
 const START=p=>p.well>.72?'is flying':p.well>.6?'is off to a strong start':p.well>.48?'is off to a shaky start':'is off to a rough start';
 // These add up through a season, so the fair comparison is the same day last season. The others say how things stand today.
@@ -25,24 +25,24 @@ const PLAIN=['kidscare'];
 const taxOwed=S=>E.records(S).all.owed>0;
 const COUNTED={
  kids:'The children who have not missed one supper this season. For the whole chapter, we count every supper missed.',
- kidscare:'The hours that friends and neighbors spend minding small children for free. It can be tiring, and good company, at the same time.',
+ kidscare:'The hours that friends and neighbors spend looking after small children for free. It can be tiring, and nice company, at the same time.',
  kidsgap:'The times a parent needed someone to look after a small child, and nobody could. A job that did not fit around the school day counts too.',
- kidsstart:'Children and young people who are strong or better. Supper, rest, company and calm at home all add up, slowly.',
- work:'Adults who have work, out of everyone who has it or wants it.',
- worklive:'People in work whose pay covers their share of rent, food and bills, before any help.',
+ kidsstart:'Children and young people who are off to a strong or a flying start. Supper, rest, company and calm at home all add up, slowly.',
+ work:'Adults who have a job, out of everyone who has one or wants one.',
+ worklive:'Workers whose pay covers their share of rent, food and bills, before any help.',
  learn:'Adults who have learned a new skill, in a class or at work.',
- homerent:'Homes that rent and owe nothing on it today. For the whole chapter, we count the weeks that homes were late.',
+ homerent:'Homes that rent, and have paid all of it so far. For the whole chapter, we count the weeks that homes were late.',
  tax:'What an average home pays the council in a season.',
- taxowed:'Pay that council staff have earned and not been given. It happens when the tin is empty. For the whole chapter, we count the most that was ever owed.',
+ taxowed:'Pay that council staff have earned but haven’t been given. It happens when the council tin is empty. For the whole chapter, we count the most that was ever owed.',
  care:'Older people who had someone there each time they needed a hand this season. For the whole chapter, we count the days with nobody.'
 };
 const YEARS='Make Alderbank a good place for Kit to grow up in.';
 // Short names for the routes, so five of them fit side by side on a phone.
-const ROUTE={care:['Every child','Lower-paid families','Only while at work'],cash:['Every home','Homes short of money','Workers, 8 weeks'],jobs:['Every week','Quiet weeks','Quiet, for 12 weeks'],train:['Any adult','Low paid or no work','Out of work only'],rent:['Cap every rent','Pay part of it','Only when late'],center:['All families','Lower-paid families','Sent by school'],elder:['All over 75','Short of money','Cannot manage']};
+const ROUTE={care:['Every child','Lower-paid families','Only while at work'],cash:['Every home','Homes short of money','Workers, 8 weeks'],jobs:['Every week','Quiet weeks','Quiet, for 12 weeks'],train:['Any adult','Low paid or no work','No steady job'],rent:['Cap every rent','Pay part of it','Only when late'],center:['All families','Lower-paid families','Sent by school'],elder:['All over 75','Unless well off','Cannot manage']};
 const WITHOUT={care:'No childcare room',cash:'No help with bills',jobs:'No staff money',train:'No classes',rent:'No rent help',center:'No family center',elder:'No help at home'};
 // Which lines in people's diaries belong to which count.
-const JOB=/shift|Got the job|Did not get|let them go|closed their department|Missed work|No bus|day's work|extra hour|day week|cut a day|job back|full days|half days|Looking for/i,MIND=/sheet for minding|nobody (to watch|could take)|after-school care|is collecting|school was shut|childcare|looking after|collecting\.$/i,PAY=/council (is|job|paid)|Paid at last|weeks of pay|Some of the pay|After tax/i;
-const BEARS={kids:/supper|groceries/i,kidsgap:MIND,kidscare:MIND,kidsstart:/supper|family center|is collecting|Finished school/i,work:JOB,worklive:JOB,learn:/evening classes|new trade|Got the job|Did not get/i,homerent:/\brent\b/i,tax:PAY,taxowed:PAY,care:/Nobody could come|evening to help|Took a turn on the rota|sheet for helping/i};
+const JOB=/shift|Got the job|Did not get|let them go|closed their department|Missed work|No bus|day's work|extra hour|day week|cut a day|job back|full days|half days|Looking for/i,MIND=/sheet for looking after|nobody (to watch|could take)|after-school care|is picking up|school was closed|childcare|looking after|picking up from school/i,PAY=/council (is|job|paid)|Paid at last|weeks of pay|Some of the pay|After tax/i;
+const BEARS={kids:/supper|groceries/i,kidsgap:MIND,kidscare:MIND,kidsstart:/supper|family center|is picking up|Finished school/i,work:JOB,worklive:JOB,learn:/evening classes|new trade|Got the job|Did not get/i,homerent:/\brent\b/i,tax:PAY,taxowed:PAY,care:/Nobody could come|evening to help|Took a turn on the sign-up sheet|sheet for helping/i};
 export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   const game=G.game,Z=G.sound,text=()=>CHAPTER[game.ch.id];
   // The goals this chapter is about, as [goal, measure]. In the last chapter they are the player's own three.
@@ -83,13 +83,13 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   // ---------- the wish ----------
   const NOW={
    kids:(S,c)=>c.n===c.of?`All ${c.of} children had supper last night.`:`${c.n} of ${c.of} children have had supper every night.`,
-   kidscare:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. The rota asks the neighbors to take turns.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Friends mind them for free.`},
-   kidsgap:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. The rota asks the neighbors, and some days nobody can come.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Some days nobody is free.`},
+   kidscare:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. Neighbors sign up to take turns.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Friends look after them for free.`},
+   kidsgap:S=>{const n=S.people.filter(p=>p.small).length;return!n?'No small children live here just now.':S.prog.care?.who==='rota'?`${pl(n,'small child needs','small children need')} someone while parents work. Neighbors sign up to take turns, and some days nobody can come.`:S.prog.care?`The childcare room looks after ${pl(n,'small child','small children')} while parents work.`:`${pl(n,'small child needs','small children need')} someone while parents work. Some days nobody is free.`},
    kidsstart:(S,c)=>c.n?`${c.n} of ${c.of} children are off to a strong start.`:`None of the ${c.of} children is off to a strong start yet.`,
    work:(S,c)=>`${c.n} of the ${c.of} people who want work have it.`,
-   worklive:(S,c)=>{const p=S.P[text().wish.who],h=p&&S.hh[p.hh],gap=p&&E.inWork(S,p)&&!lives(S,p)?E.basics(S,h)/Math.max(1,S.people.filter(q=>q.hh===p.hh&&E.inWork(S,q)).length)-payOf(S,p):0;return(gap>50?`${p.name}’s pay is about ${about(gap)} a season short of the basics. `:'')+`${c.n} of ${c.of} workers earn enough to live on.`},
+   worklive:(S,c)=>{const p=S.P[text().wish.who],h=p&&S.hh[p.hh],gap=p&&E.inWork(S,p)&&!lives(S,p)?E.basics(S,h)/Math.max(1,S.people.filter(q=>q.hh===p.hh&&E.inWork(S,q)).length)-payOf(S,p):0;return(gap>50?`${p.name}’s pay is about ${about(gap)} a season too little for rent, food and bills. `:'')+`${c.n} of ${c.of} workers earn enough to live on.`},
    learn:(S,c)=>c.n?`${c.n} of ${c.of} adults have learned a new skill.`:'Nobody has had the chance to learn a new skill yet.',
-   homerent:(S,c)=>c.n===c.of?`All ${c.of} homes that rent are up to date.`:`${c.n} of ${c.of} homes that rent are up to date.`,
+   homerent:(S,c)=>c.n===c.of?`All ${c.of} homes that rent are paid up.`:`${c.n} of ${c.of} homes that rent are paid up.`,
    tax:(S,c)=>`An average home pays about ${about(c.n)} in tax each season.`,
    taxowed:(S,c)=>`An average home pays about ${about(count(S).tax.n)} in tax each season. ${c.n?`Council staff are owed ${m(c.n)}.`:'Council staff are paid on time.'}`,
    care:(S,c)=>`${pl(c.of,'older person needs','older people need')} a hand. ${c.n===c.of?'Friends are managing so far.':`${c.of-c.n} went without this season.`}`};
@@ -116,15 +116,17 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
     return[say[0]||W.SAME,d]}
   // Behind the bar at the top: how long the chapter is, and every meeting in plain words.
   function plans(clock=G.S.t){const f=document.createDocumentFragment(),n=meets(),l=el('ol','plans'),per=28*game.ch.every,togo=i=>Math.max(1,Math.ceil((i*per*1440+600-clock)/1440)),far=i=>{const d=togo(i);return`In ${pl(d,'day')}`};
-    add(f,el('h2','','How this chapter goes'),el('p','line',span()),el('p','',`The council meets ${n===1?'once':n===2?'twice':`${n} times`}. Between meetings you watch, and the town lives with what you chose.`));
-    for(let i=0;i<=n;i++){const a=at(i),past=i<=game.meet,end=i===n,name=end?`Results, ${a.when}`:`${cap(a.season)} meeting${game.ch.seasons>4?`, year ${a.year}`:''}`;l.append(add(el('li',past?'past':i===game.meet+1?'soon':''),el('i','',past?'✓':end?'🏁':'🔔'),add(el('div'),el('b','',name),el('span','',past?/^Left/.test(chose(i))?W.SAME:chose(i)+'.':end?`${far(i)}. You see how it turned out, here and in Bellwick.`:i===game.meet+1?`${far(i)}. You can keep, change or end what you chose.`:`${far(i)}.`))))}
+    add(f,el('h2','','How this chapter goes'),el('p','line',span()),el('p','',`The council meets ${n===1?'once':n===2?'twice':`${n} times`}. Between meetings you watch, and the town tries out what you chose.`));
+    for(let i=0;i<=n;i++){const a=at(i),past=i<=game.meet,end=i===n,name=end?`Results, ${a.when}`:`${cap(a.season)} meeting${game.ch.seasons>4?`, year ${a.year}`:''}`;l.append(add(el('li',past?'past':i===game.meet+1?'soon':''),el('i','',past?'✓':end?'🏁':'🔔'),add(el('div'),el('b','',name),el('span','',past?/^Left/.test(chose(i))?W.SAME:chose(i)+'.':end?`${far(i)}. You see how it turned out, here and in Bellwick.`:i===game.meet+1?`${far(i)}. You can keep, change or stop what you chose.`:`${far(i)}.`))))}
     return add(f,l)}
   function mission(){const years=game.ch.id==='years',l=goals().map(g=>g[0]),f=el('section','mission');
     return add(f,el('h3','','Your mission'),years?el('p','',YEARS):add(el('p',''),el('b','',`${GOALS[l[0]].icon} ${GOALS[l[0]].name}. `),sentence(l[0])),years?chips(PICK.ids):l[1]?add(el('p',''),'And: ',chip(l[1])):null,add(el('p','plan'),el('b','',span()),' '+plan()))}
+  // The whole of a chapter's introduction.
+  const opening=()=>game.ch.intro.join(' ');
   function wish(){const S=G.S,years=game.ch.id==='years',list=(years?['kids']:goals().slice(0,1).map(g=>g[0])).map(g=>[g,years?PICK.measure[g]:goals()[0][1]]),d=el('div','now');
     for(const[g,k,c]of shown(S,list))d.append(add(el('p','fact'),el('i','',GOALS[g].icon),el('span','',NOW[k](S,c))));
-    return[add(el('div','who big'),pic(wisher()),add(el('div'),el('h1','',game.ch.title),el('p','lead',name(wisher())))),el('p','story wish',`“${text().wish.text}”`),
-      mission(),add(section('Right now',d),el('p','quiet',INTRO[game.ch.id]||game.ch.intro.at(-1)))]}
+    return[add(el('div','who big'),pic(wisher()),add(el('div'),el('h1','',game.ch.title),el('p','lead',name(wisher())))),el('p','scene',opening()),el('p','story wish',`“${text().wish.text}”`),
+      mission(),add(section('Right now',d))]}
   function pair(){const P=text().pair,g=text().goals[0],d=el('div','pair');for(const v of P)d.append(add(el('div','voice'),pic(v.who),add(el('span'),el('b','',name(v.who)),el('span','',`“${v.text}”`))));
     return add(el('div'),el('p','quiet',g?`Both want this: ${GOALS[g].icon} ${GOALS[g].name}. They disagree about how to get there.`:'Both want a good life for Kit. They disagree about how to get there.'),d)}
 
@@ -140,9 +142,9 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   // How many weeks until the tin is short, or 0. It asks the same forecast, for a shorter time each go.
   const dryIn=b=>{if(!(b.low<0||b.late.length))return 0;const S=G.S,D=E.day(S),n=game.ch.every*4,short=w=>{const x=E.budget({...S,P:S.P,every:(D+w*7-.5)/28},S.prog,b.rate,b.shape);return x.low<0||x.late.length>0};let a=1,z=n;while(a<z){const w=a+z>>1;if(short(w))z=w;else a=w+1}return a};
   // It can run dry and still have money by the next meeting, so this says when, and what fills it again.
-  const dryLine=(b,end)=>{const w=dryIn(b);return`The tin runs dry ${w<2?'within a week':`about ${w} weeks from now`}. ${lateLine(b)}${end>0?`${b.late.length?' ':''}Tax and the next grant fill it again.`:''}`};
+  const dryLine=(b,end)=>{const w=dryIn(b);return`The council tin runs out ${w<2?'within a week':`about ${w} weeks from now`}. ${lateLine(b)}${end>0?`${b.late.length?' ':''}Taxes and the next grant fill it up again.`:''}`};
   // The same news in a few words, for the narrow box on a phone. The tax panel has the whole of it.
-  const dryShort=b=>{const w=dryIn(b);return b.late.length?`It runs dry. Paid late: ${b.late.map(id=>G.S.P[id].name).join(', ')}.`:`It runs dry ${w<2?'within a week':`in about ${w} weeks`}.`};
+  const dryShort=b=>{const w=dryIn(b);return b.late.length?`It runs out. Paid late: ${b.late.map(id=>G.S.P[id].name).join(', ')}.`:`It runs out ${w<2?'within a week':`in about ${w} weeks`}.`};
   const price=(c,free,reach)=>c<50?[free?'$0 a season':'$0 for now','']:[`about ${about(c)} a season`,reach?'':perHome(c)];
   // Who a design would reach if it began today, from the town itself. null if the town cannot say.
   const wouldReach=(k,who,S=G.S)=>{const r=E.wouldReach?.(S,k,who);return r&&Array.isArray(r.homes)?r:null};
@@ -155,17 +157,17 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   function reaches(k,who,cost=0){const r=wouldReach(k,aim(k,who)),S=G.S,d=el('span','reach');d.dataset.k=k;d.dataset.who=who||'none';if(!r)return d;const n=r.homes.length,f=el('span','faces');
     for(const h of r.homes.slice(0,5)){const id=(r.people||[]).find(id=>S.P[id]?.hh===h)||S.people.find(p=>p.hh===h)?.id;if(id)f.append(face(id))}
     if(n>5&&r.of>20)f.append(el('span','plus','+'+(n-5)));
-    d.dataset.homes=r.homes.join();return add(d,n?f:null,el('b','says',!who?n?`${pl(n,'home')} would not have it.`:'No one would get it.':(n?`Helps about ${n} of ${r.of} homes.`:'It would reach nobody today.')+(unsure(who,n,cost)?' Price is a guess.':'')))}
+    d.dataset.homes=r.homes.join();return add(d,n?f:null,el('b','says',!who?n?`${pl(n,'home')} would go without.`:'No one would get it.':(n?`Helps about ${n} of ${r.of} homes.`:'It would reach nobody today.')+(unsure(who,n,cost)?' Price is a guess.':'')))}
   // sub: a line of its own in place of the faces. open: what More does, when there is more to say.
   function choice(k,who,label,on,fn,cost,open,sub,from){const b=btn('opt',null,fn),t=add(btn('tell',null,open),el('span','pill','More'));b.setAttribute('aria-pressed',String(on));add(b,add(el('span','olabel'),el('b','',label),el('em','',(from&&cost>=50?'from ':'')+price(cost,!who||who==='all'||who==='allow',true)[0])),sub===undefined?reaches(k,who,cost):el('span','reach so'+(open?'':' whole'),sub));if(!open)return add(el('div','optcard'),b);t.setAttribute('aria-label','More about: '+label);t.dataset.more=who||'none';return add(el('div','optcard'),b,t)}
   function tellMore(k,who,cost,extra){const r=wouldReach(k,aim(k,who)),n=r?r.homes.length:0,P=PROGRAMS[k],names2=l=>l.length<6?names(l.map(name)):`${l.slice(0,4).map(name).join(', ')} and ${l.length-4} more`;
-    return[el('h2','',who?P.who[who][0]:'No program'),el('p','line',who?P.who[who][1]:'Families, friends and shops sort it out. The council keeps the money.'),n?el('p','',who?`Homes it would reach today: ${names2(r.homes)}.`:`Homes that would not have it: ${names2(r.homes)}.`):null,
+    return[el('h2','',who?P.who[who][0]:'No program'),el('p','line',who?P.who[who][1]:'Families, friends and shops work it out on their own. The council keeps the money.'),n?el('p','',who?`Homes it would reach today: ${names2(r.homes)}.`:`Homes that would go without: ${names2(r.homes)}.`):null,
       who&&n&&cost>=50?el('p','each',`That is about ${m(Math.max(100,Math.round(cost/n/100)*100))} a season for each home it helps. Shared by the whole town, it is ${perHome(cost).replace(/ a home$/,'')} from every home.`):null,unsure(who,n,cost)?el('p','unsure',`The price is a rough guess. ${n?`Only ${pl(n,'home')} could have this today`:'No home could have this today'}, so it depends a lot on who asks for it.`):null,who&&n>0&&n<4?el('p','few',FEW):null,helps(HELPS[k]?.[who||'none']||[]),extra?el('p','quiet account',extra):null]}
   // Two ways to share the tax, seven rates side by side, and one short panel for the pair that is chosen. Every pair's panel is laid out in the same spot, so its height never changes.
   function taxes(set,open,follow){const S=G.S,now=+S.tax,shape=shapeOf(S),o=el('div','rates'),d=el('div','ratebox'),two=el('div','shapes');two.setAttribute('role','group');two.setAttribute('aria-label','How the tax is shared');for(const s in SHAPE){const b=btn('shape',SHAPE[s].name,()=>set({tax:now,shape:s}));b.dataset.shape=s;b.setAttribute('aria-pressed',String(s===shape));two.append(b)}o.setAttribute('role','group');o.setAttribute('aria-label','Tax on wages and shop profits');let any=0;
     for(const s in SHAPE)for(const x of TAXES.includes(now)?TAXES:[...TAXES,now]){const b=tin(x,s),t=E.taxOn(S,s,x),end=ahead(b),late=b.late.length,on=now===x&&s===shape,show=c=>c>=50?about(c):c>0?'under $1':'$0',home=show(t.middle);if(late&&s===shape)any=1;
       if(s===shape&&TAXES.includes(x)){const r=btn('rate',null,()=>set({tax:x,shape}));r.dataset.rate=x;r.setAttribute('aria-pressed',String(on));r.setAttribute('aria-label',`${x}%, ${x?'about ':''}${home} a season for a middle home.${late?' Some council staff would be paid late.':''}`);add(r,el('b','',x+'%'),el('span','',home),late?el('i','','!'):null);o.append(r)}
-      const dry=b.low<0||late,p=add(el('div',on?'on':''),add(el('div','pays'),...[['Lower-paid home',t.low],['Middle home',t.middle],['Higher-paid home',t.top],['Alma, on her rent',t.rent]].map(([a,c])=>add(el('span'),a,el('b','',show(c))))),row('The town gets',`${x?'about ':''}${about(t.total)} a season`),el('p','dry'+(dry?' bad':''),dry?dryLine(b,end):'The tin should last until the next meeting.'));if(on)p.setAttribute('role','status');else p.setAttribute('aria-hidden','true');d.append(p)}
+      const dry=b.low<0||late,p=add(el('div',on?'on':''),add(el('div','pays'),...[['Lower-paid home',t.low],['Middle home',t.middle],['Higher-paid home',t.top],['Alma, the landlord',t.rent]].map(([a,c])=>add(el('span'),a,el('b','',show(c))))),row('The town gets',`${x?'about ':''}${about(t.total)} a season`),el('p','dry'+(dry?' bad':''),dry?dryLine(b,end):'The council tin should last until the next meeting.'));if(on)p.setAttribute('role','status');else p.setAttribute('aria-hidden','true');d.append(p)}
     const key=add(el('div','ratekey'),el('p','quiet',any?'! means some staff would be paid late.':'Under each rate: what a middle home pays a season.')),t=add(btn('tell',null,open),el('span','pill','More'));t.setAttribute('aria-label','More about this tax');t.dataset.more='tax';if(follow){const c=add(btn('follow',null,follow),coinPic(),'Follow a dollar');key.append(c)}key.append(t);
     return add(el('div','program taxes'),two,o,key,d)}
   function tellTax(){const S=G.S,x=+S.tax,s=shapeOf(S),b=tin(x,s);return[el('h2','',`Tax: ${x}%, ${SHAPE[s].short}`),el('p','line',`${SHAPE[s].why} ${TAXWHY[x]||TAXWHY[10]}`),el('p','',s==='flat'?'It is taken from wages and shop profits. Rent and pensions are not taxed.':`It is taken from wages, shop profits and rent. The first $15 of pay a week is free. Pay above $50 a week, and rent, are taxed at ${E.topRate(x)}%. Pensions are not taxed.${b.run?` Working it out costs the council ${m(b.run)} a season.`:''}`),helps(HELPS.tax[x]||HELPS.tax[10])]}
@@ -238,13 +240,13 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   function paid(){const S=G.S,B=G.B,c=count(S).tax.all.n,b=count(B).tax.all.n,ks=new Set([...Object.keys(S.led),...Object.keys(game.snap.led)]),spent=[...ks].reduce((n,k)=>n+cost(S,k),0),silly=E.wildSpent(S),h=Math.round(S.sum.care/60),hb=Math.round(B.sum.care/60),D=(id)=>S.hh[id]&&B.hh[id]?E.net(S,S.hh[id])-E.net(B,B.hh[id]):0,own=[...new Set(S.people.filter(p=>p.owns).map(p=>p.hh))].reduce((n,id)=>n+D(id),0),alma=D('alma'),late=sum(E.records(S).owed),kept=B.acct.town-game.snap.acct.town,extra=Math.min(S.acct.town-B.acct.town,(c-b)*Object.keys(S.hh).length);
     const less=d=>Math.abs(d)<1000?'about even with Bellwick':`${about(Math.abs(d))} ${d>0?'better':'worse'} off than in Bellwick`;
     return add(el('div'),row('The council',spent+silly?`${m(spent+silly)} on ${!silly?'programs':spent?'programs and silly laws':'silly laws'}`:'Nothing on programs'),row('An average home',`${m(c)} in tax${Math.abs(c-b)<=Math.max(100,b*.03)?', as in Bellwick':`, ${m(Math.abs(c-b))} ${c>b?'more':'less'} than in Bellwick`}`),row('Friends and neighbors',`${pl(h,'hour')} of care, Bellwick ${hb}`),
-      own<-1000?row('Shop owners, all together',less(own)):null,game.ch.id==='rent'||alma<-1000?row('Alma, who owns the flats',less(alma)):null,late?row('Council staff',`still waiting for ${m(late)}`):null,extra>2000&&c>b*1.05?row('Extra tax not spent',`${m(extra)} is still in the tin`):null,kept>20000?row('Bellwick’s council',`${m(kept)} not spent, still in its tin`):null)}
+      own<-1000?row('Shop owners, all together',less(own)):null,game.ch.id==='rent'||alma<-1000?row('Alma, who owns the apartments',less(alma)):null,late?row('Council staff',`still waiting for ${m(late)}`):null,extra>2000&&c>b*1.05?row('Extra tax not spent',`${m(extra)} is still in the council tin`):null,kept>20000?row('Bellwick’s council',`${m(kept)} not spent, still in its tin`):null)}
   // Did any program ever reach anybody? A line that explains a difference must not credit spending that never happened.
   const helped=()=>[...new Set([...Object.keys(G.S.led),...Object.keys(G.S.prog)])].some(k=>E.reach(G.S,k).homes>0);
   // One column a route. The player's own is named after its program only if that program was all they did.
   // Six columns are all that a phone has room for. Past that, the choice that says least that is new makes way, never the player's own, and a line says so.
   let left=[];
-  function columns(){const A=game.alts,k=game.ch.key,[all,need,strict]=ROUTE[k],you=A.you||{},L={none:you.rest?WITHOUT[k]:'No program',low:`No program, ${A.lowtax}% tax`,all,need,strict,rota:'Street rota',allow:'Owners build',build:'Council builds'},l=Object.keys(L).filter(c=>A[c]?.goals&&!A.same?.includes(c)),mine=l.find(c=>A[c].mine),own=!mine||you.rest;if(A.lowIsNone)L.none=L.low;left=[];for(const c of['strict','low','need'])if(l.length+(own&&!mine||0)>6&&l.includes(c)&&!A[c].mine){l.splice(l.indexOf(c),1);left.push(L[c])}
+  function columns(){const A=game.alts,k=game.ch.key,[all,need,strict]=ROUTE[k],you=A.you||{},L={none:you.rest?WITHOUT[k]:'No program',low:`No program, ${A.lowtax}% tax`,all,need,strict,rota:'Sign-up sheet',allow:'Owners build',build:'Council builds'},l=Object.keys(L).filter(c=>A[c]?.goals&&!A.same?.includes(c)),mine=l.find(c=>A[c].mine),own=!mine||you.rest;if(A.lowIsNone)L.none=L.low;left=[];for(const c of['strict','low','need'])if(l.length+(own&&!mine||0)>6&&l.includes(c)&&!A[c].mine){l.splice(l.indexOf(c),1);left.push(L[c])}
     return[...(own?[['What you did',A[mine]||game.mine,1]]:[]),...l.filter(c=>!(own&&c===mine)).map(c=>[L[c]+(A[c].mine?' (you)':''),A[c],A[c].mine])]}
   // lines: [label, how to read a route, how to show it, 1 if more is better, -1 if less is, 0 if neither]. The best is judged by the numbers as they are shown.
   function grid(lines){const R=columns(),t=el('table','alts routes');t.style.setProperty('--n',R.length);t.append(add(el('tr'),...R.map(r=>{const h=el('th',r[2]?'me':'',r[0]);h.scope='col';return h})));
@@ -253,8 +255,8 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   // The last design the player had for a program, or null if it never ran.
   const lastWho=k=>path(k).l.filter(x=>x.v).at(-1)?.v||path(k).was?.v||null;
   // Another choice beat the player's own on a goal that their choice was meant to help. It asks the same of every choice, a program or none.
-  const WOULD={kids:n=>`children would have missed ${pl(n,'supper')}`,kidsgap:n=>`nobody would have been free to mind a child ${pl(n,'time')}`,kidsstart:n=>`children’s start in life would be ${n} out of 100`,work:n=>`people would have worked ${pl(n,'shift')}`,worklive:n=>`${n}% of the weeks people worked would have paid enough for the basics`,learn:n=>`${pl(n,'adult')} would have learned a new skill`,homerent:n=>`homes would have been late with the rent for ${pl(n,'week')}`,tax:n=>`an average home would have paid ${m(n)} in tax`,care:n=>`older people would have gone ${pl(n,'day')} without help`};
-  function odd(){const A=game.alts,k=game.ch.key;if(!A||!k)return null;const mine=path(k).l.at(-1).v||'none',my=game.mine,[all,need,strict]=ROUTE[k],W={none:`${low(WITHOUT[k])} at all`,low:`no program and a ${A.lowtax}% tax`,all:`“${all}”`,need:`“${need}”`,strict:`“${strict}”`,rota:'a neighbors’ rota',allow:'owners building new homes',build:'new homes built by the council'};columns();for(const c in W)if(left.length&&left.includes({low:`No program, ${A.lowtax}% tax`,need,strict}[c]))delete W[c]; // only choices that the table shows
+  const WOULD={kids:n=>`children would have missed ${pl(n,'supper')}`,kidsgap:n=>`nobody would have been free to look after a child ${pl(n,'time')}`,kidsstart:n=>`children’s start in life would be ${n} out of 100`,work:n=>`people would have worked ${pl(n,'shift')}`,worklive:n=>`${n}% of the weeks people worked would have paid enough for the basics`,learn:n=>`${pl(n,'adult')} would have learned a new skill`,homerent:n=>`homes would have been late with the rent for ${pl(n,'week')}`,tax:n=>`an average home would have paid ${m(n)} in tax`,care:n=>`older people would have gone ${pl(n,'day')} without help`};
+  function odd(){const A=game.alts,k=game.ch.key;if(!A||!k)return null;const mine=path(k).l.at(-1).v||'none',my=game.mine,[all,need,strict]=ROUTE[k],W={none:`${low(WITHOUT[k])} at all`,low:`no program and a ${A.lowtax}% tax`,all:`“${all}”`,need:`“${need}”`,strict:`“${strict}”`,rota:'a neighbors’ sign-up sheet',allow:'owners building new homes',build:'new homes built by the council'};columns();for(const c in W)if(left.length&&left.includes({low:`No program, ${A.lowtax}% tax`,need,strict}[c]))delete W[c]; // only choices that the table shows
     for(const[g,q]of goals()){const a=my.goals[q]?.all;if(!a||!WOULD[q]||!HELPS[k][mine]?.includes(g))continue;const x=total(q,a),l=Object.keys(W).filter(c=>c!==mine&&A[c]?.goals?.[q]&&!A[c].mine&&!A.same?.includes(c)&&!(q==='tax'&&A[c].goals.taxowed?.all.n>0)).map(c=>[c,total(q,A[c].goals[q].all)]).filter(r=>(r[1]-x)*a.good>Math.max(Math.max(x,r[1])*.05,a.unit==='$'?100:0)).sort((p,r)=>(r[1]-p[1])*a.good),b=l.find(r=>r[0]==='none')||l[0]; // a program beaten by no program is the odder news
       if(!b)continue;const p=el('p','odd',`Well, that’s odd. With ${b[0]==='none'&&A.lowIsNone?W.low:W[b[0]]}, ${WOULD[q](b[1])}, not ${a.unit==='$'?m(x):q==='worklive'?x+'%':x}.`);p.dataset.measure=q;p.dataset.route=b[0];return p}return null}
   function routes(){const before=sum(Object.fromEntries(Object.entries(game.snap.led).map(([k,l])=>[k,l.cost]))),R=columns().map(c=>c[1]),l=[],of=k=>r=>r.goals[k]?.all?total(k,r.goals[k].all):undefined;
@@ -291,7 +293,7 @@ export function goalUI(G,{el,add,row,pic,name,section,btn,redraw,low}){
   function children(){const S=G.S,B=G.B,g=grew(),d=el('div','twins');
     for(const id of['kit','pip']){const p=S.P[id],q=B.P[id];if(!p||!q)continue;const one=(x,where)=>{const c=pic(id,'grow',lv(x.well));c.style.setProperty('--h',Math.round(Math.min(96,64+x.age*2)*c.height/200)+'px');c.setAttribute('aria-hidden','true');return add(el('div'),add(el('span','frame'),c),el('b','',where),el('span','',`${LV[lv(x.well)].replace(/^a | start$/g,'')}, ${Math.round(x.well*100)}`))};
       d.append(add(el('div','twin'),el('p','',`${p.name}, ${p.age}`),one(p,'Here'),one(q,'In Bellwick')))}
-    const t=add(el('div'),d);if(g?.none)t.append(el('p','','Nothing you could see has changed for the children since the last meeting. Waiting is like that.'));
+    const t=add(el('div'),d);if(g?.none)t.append(el('p','','Nothing you could see has changed for the children since the last meeting. Growing up is slow.'));
     else if(g){const p=S.P[g.id],q=B.P[g.id],a=Math.round(p.well*100),b=Math.round(q.well*100);t.append(el('p','changed',g.text),el('p','',`In Bellwick, ${q.name} ${START(q)}: ${b} out of 100${a===b?', the same as here':`. Here, it is ${a}`}.`))}
     const joke=JOKES[game.meet-1];if(joke)t.append(el('p','quiet',joke));return section('The same children, here and in Bellwick',t)}
   // ---------- going back ----------

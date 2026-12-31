@@ -6,15 +6,15 @@ const and=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1), ca
 // ---------- what you decided ----------
 // START[program][who], or .any for every design. One sentence that is true on the day of the meeting.
 export const START={
- care:{any:'The childcare room opens today.',rota:'The neighbors’ childcare rota starts today.'},
+ care:{any:'The childcare room opens today.',rota:'The neighbors’ sign-up sheet for childcare starts today.'},
  cash:{any:'Help with the bills starts now.'},
  jobs:{any:'Keep-your-staff money starts now.'},
  train:{any:'Evening classes start this season.'},
- rent:{all:'Every rent has a cap now.',need:'Help with rent starts now.',strict:'Help with late rent starts now.'},
+ rent:{all:'Every rent has a limit now.',need:'Help with rent starts now.',strict:'Help with late rent starts now.'},
  build:{any:'The council starts building new homes.',allow:'Owners can build new homes now.'},
  clinic:{any:'The clinic costs less from today.'},
  center:{any:'The family center opens today.'},
- elder:{any:'Help at home starts now.',rota:'The neighbors’ helping rota starts now.'},
+ elder:{any:'Help at home starts now.',rota:'The neighbors’ sign-up sheet for helping older people starts now.'},
  food:{all:'Shop prices are frozen from today.',need:'Food vouchers start now.',strict:'Free school lunches start now.'},
  fare:{any:'Free buses start now.'},
  fair:{any:'The Saturday street fair starts this week.'}
@@ -60,9 +60,9 @@ export const KEPT={title:'Everything stays as it is.',text:(place,days,end)=>`${
 // ---------- choosing again, from the second meeting on ----------
 // The question names how things stand as the meeting opens. The answers are the same words for every program in every chapter.
 const RUNS={
- care:{any:'The childcare room is open.',rota:'The childcare rota is running.'},cash:{any:'Help with the bills is running.'},jobs:{any:'Keep-your-staff money is running.'},train:{any:'Evening classes are running.'},
- rent:{all:'Every rent has a cap.',any:'Help with rent is running.'},build:{any:'The council is building new homes.',allow:'Owners can build new homes.'},clinic:{any:'The cheaper clinic is running.'},center:{any:'The family center is open.'},
- elder:{any:'Help at home is running.',rota:'The helping rota is running.'},food:{all:'Shop prices are frozen.',need:'Food vouchers are running.',strict:'Free school lunches are running.'},fare:{any:'Free buses are running.'},fair:{any:'The Saturday street fair is running.'}
+ care:{any:'The childcare room is open.',rota:'The sign-up sheet for childcare is running.'},cash:{any:'Help with the bills is running.'},jobs:{any:'Keep-your-staff money is running.'},train:{any:'Evening classes are running.'},
+ rent:{all:'Every rent has a limit.',any:'Help with rent is running.'},build:{any:'The council is building new homes.',allow:'Owners can build new homes.'},clinic:{any:'The cheaper clinic is running.'},center:{any:'The family center is open.'},
+ elder:{any:'Help at home is running.',rota:'The sign-up sheet for helping older people is running.'},food:{all:'Shop prices are frozen.',need:'Food vouchers are running.',strict:'Free school lunches are running.'},fare:{any:'Free buses are running.'},fair:{any:'The Saturday street fair is running.'}
 },OFF={care:'There is no childcare room.',cash:'There is no help with the bills.',jobs:'There is no keep-your-staff money.',train:'There are no evening classes.',rent:'There is no help with rent.',build:'Nobody is building new homes.',clinic:'The clinic has its usual price.',center:'There is no family center.',elder:'There is no help at home.',food:'There is no help with the cost of food.',fare:'Buses are not free.',fair:'There is no street fair.'};
 export const asking=(k,who)=>`${who?RUNS[k][who]||RUNS[k].any:OFF[k]} What now?`;
 export const DO={keep:'Keep it as it is',change:'Change it',close:'Close it',leave:'Leave it',start:'Start it'};
@@ -74,7 +74,7 @@ export const FUN={title:'One more thing, just for fun',no:'No thanks',yes:cost=>
 // ---------- what a home got, on a person's card ----------
 // n: how many times. Without a number, only the kind of help is said: what it cost the council is never what it was worth to the home.
 const x=(n,one,many)=>`${n} ${n===1?one:many}`;
-export const GOT={care:n=>n?`minded the children ${x(n,'time','times')}`:'someone to mind the children',elder:n=>n?x(n,'visit','visits')+' so far':'visits at home',fare:n=>n?x(n,'free ride','free rides')+' so far':'free bus rides',food:n=>n?x(n,'school lunch','school lunches')+' so far':'help with food',train:()=>'a place in class',build:()=>'more homes to choose from',fair:()=>'came along'};
+export const GOT={care:n=>n?`looked after the children ${x(n,'time','times')}`:'someone to look after the children',elder:n=>n?x(n,'visit','visits')+' so far':'visits at home',fare:n=>n?x(n,'free ride','free rides')+' so far':'free bus rides',food:n=>n?x(n,'school lunch','school lunches')+' so far':'help with food',train:()=>'a place in class',build:()=>'more homes to choose from',fair:()=>'came along'};
 // The help that is real money for the home, or paid a bill it had.
 export const CASH=['cash','rent','clinic'];
 
@@ -89,19 +89,20 @@ export const BAR={last:'You decided',next:'Next meeting',end:'Results'};
 export const left=after=>after?`${after} more after this`:'last one';
 
 // ---------- the first time a choice reaches somebody ----------
-// n: the person. w: who gets it. by: whose wages, for staff money. Shown only when it has really happened.
+// n: the person and what they do, from since.js: "Kit, who is 6,". X takes off the last comma. jobs gets the name alone. w: who gets it. by: whose wages, for staff money. Shown only when it has really happened.
+const X=n=>n.replace(/,$/,'');
 export const FIRST={
- care:(n,w)=>w==='rota'?`Because of the childcare rota: a neighbor looked after ${n}.`:`Because of the childcare room: ${n}’s first day.`,
- cash:n=>`Because of the help with bills: the first envelope for ${n}’s home.`,
- jobs:(n,w,by)=>`Because of the staff money: the council paid part of ${n}’s ${by||'wages'}.`,
- train:n=>`Because of the evening classes: ${n}’s first class.`,
- rent:(n,w)=>w==='all'?`Because of the rent cap: ${n}’s first rent under it.`:`Because of the help with rent: the first payment for ${n}’s home.`,
- build:n=>`Because of the new homes: rent eases a little for ${n}.`,
- clinic:n=>`Because of the cheaper clinic: a smaller bill for ${n}’s home.`,
- center:n=>`Because of the family center: ${n}’s first visit.`,
- elder:(n,w)=>w==='rota'?`Because of the helping rota: a neighbor helped ${n}.`:`Because of the help at home: the first visit to ${n}.`,
- food:(n,w)=>w==='strict'?`Because of the free school lunches: ${n}’s first one.`:w==='need'?`Because of the food vouchers: the first one for ${n}’s home.`:`Because of the frozen prices: ${n}’s first groceries.`,
- fare:n=>`Because of the free buses: ${n}’s first ride.`,
+ care:(n,w)=>w==='rota'?`Because of the sign-up sheet: a neighbor looked after ${X(n)}.`:`Because of the childcare room: ${n} had a first day there.`,
+ cash:n=>`Because of the help with the bills: the first money came for ${X(n)}.`,
+ jobs:(n,w,by)=>`Because of the keep-your-staff money: the council paid part of ${n}’s ${by||'wages'}.`,
+ train:n=>`Because of the evening classes: ${n} went to a first class.`,
+ rent:(n,w)=>w==='all'?`Because of the limit on rents: ${n} had a first rent day under it.`:`Because of the help with rent: the first payment came for ${X(n)}.`,
+ build:n=>`Because of the new homes: rent gets a little easier for ${X(n)}.`,
+ clinic:n=>`Because of the cheaper clinic: a smaller clinic bill for the home of ${X(n)}.`,
+ center:n=>`Because of the family center: ${n} went for the first time.`,
+ elder:(n,w)=>w==='rota'?`Because of the sign-up sheet: a neighbor helped ${X(n)}.`:`Because of the help at home: ${n} had a first visit.`,
+ food:(n,w)=>w==='strict'?`Because of the free school lunches: ${n} had one for the first time.`:w==='need'?`Because of the food vouchers: the first one came for ${X(n)}.`:`Because of the frozen prices: ${n} bought groceries at a frozen price.`,
+ fare:n=>`Because of the free buses: ${n} had a first free ride.`,
  fair:n=>`Because of the street fair: ${n} came along.`,
- tax:(n,sum)=>`Because of the new tax: ${sum} so far from ${n}’s home.`
+ tax:(n,sum)=>`Because of the new tax: ${sum} so far from the home of ${X(n)}.`
 };

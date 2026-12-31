@@ -24,7 +24,7 @@ export function makeHall({scene,art,sky,LEAF}){
   const WZ=-6.5,low=boards('rgb(190,132,78)','rgba(80,45,20,.55)',8),high=boards('rgb(238,216,172)','rgba(150,110,60,.32)',8);
   plane(tiled(high,16,6),90,34,0,20.9,WZ);plane(tiled(low,16,1),90,6.1,0,3.05,WZ+.06);box(pale,90,.28,.24,0,6,WZ+.1);box(dark,90,.55,.5,0,12.95,WZ+.3);
   for(const x of[-6.2,-2.15,1.75,5.55,9.7])box(dark,.34,6.95,.3,x,6.2,WZ+.12);
-  const floor=plane(tiled(boards('rgb(206,158,104)','rgba(80,45,20,.5)',6,true),9,4),90,40,0,0,8);floor.rotation.x=-Math.PI/2;
+  const floor=plane(tiled(boards('rgb(206,158,104)','rgba(80,45,20,.5)',6,true),9,14),90,140,0,0,58);floor.rotation.x=-Math.PI/2;
   // The windows. What they show is drawn again when the hour or the season changes.
   const WIN=[-4.1,-.2,3.7].map(x=>{box(pale,3.4,.2,.6,x,7.2,WZ+.3);return draw(3.1,4.6,x,9.7,WZ+.14,()=>{},true)});let shown='';
   function windows(hour,season,cold){const k=[season,Math.round(hour*2),cold>.3].join();if(k===shown)return;shown=k;const n=hour<6.5||hour>19;

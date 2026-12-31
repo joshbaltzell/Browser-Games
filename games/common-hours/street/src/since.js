@@ -6,10 +6,14 @@ import {GOALS,MEASURE,SHAPE} from './goaltext.mjs';
 import {PROGRAMS} from './programs.mjs';
 import {wildText} from './wildtext.mjs';
 import {FIRST} from './handoff.mjs';
-import {EMPLOYERS} from './world.mjs';
-const m=E.money, pl=(n,one,many=one+'s')=>`${n} ${n===1?one:many}`;
+import {EMPLOYERS,SHOPS} from './world.mjs';
+// What somebody does, for a player who has never met them: ", who teaches at the school". Nothing for an adult with no job, whose line is about that already.
+const TOWN={Teacher:'teaches at the school','Bus driver':'drives the bus','Town clerk':'is the town clerk','Park keeper':'looks after the park'}, the=n=>(/^The /.test(n)?n.toLowerCase():n).replace(/'/g,'’');
+export const role=(S,p)=>{const j=S.jobs[p.job],by=j?.by,at=by==='clinicCo'?'the clinic':EMPLOYERS[by]?.name||SHOPS[by]?.name;return p.child||p.age>=70?`, who is ${p.age}`:p.owns&&SHOPS[p.owns]?`, who runs ${the(SHOPS[p.owns].name)}`:by==='town'?TOWN[j.title]?`, who ${TOWN[j.title]}`:'':at?`, who works at ${the(at)}`:''};
+const called=(S,p)=>{const r=role(S,p);return p.name+r+(r?',':'')};
+const m=E.money, pl=(n,one,many=one+'s')=>`${n>999?String(n).replace(/\B(?=(\d{3})+$)/g,','):n} ${n===1?one:many}`;
 // These are counted over a whole season, so before and now are both full seasons. The others say how things stand on the day.
-const SEASONAL={kids:'Kids fed all season',kidscare:'Babysat hours a season',kidsgap:'No sitter: times a season',care:'Got help all season'};
+const SEASONAL={kids:'Kids fed all season',kidscare:'Babysitting hours a season',kidsgap:'No sitter: times a season',care:'Elders helped all season'};
 // Every home a program has touched, with how much or how often. Caps, frozen prices, fairs and new homes are kept in the records, not in the program's own book.
 export function homesOf(S,k){const R=E.records(S).all,built=k==='build'&&S.homes?Object.fromEntries(Object.values(S.hh).filter(h=>h.rent&&!h.own).map(h=>[h.id,1])):{};return{...S.led[k]?.homes,...k==='rent'?R.cap:k==='food'?R.freeze:k==='fair'?R.fair:built}}
 export const touched=(S,k,from)=>{const H=homesOf(S,k),was=from?.homes?.[k]||{};return Object.keys(H).filter(h=>S.hh[h]&&(k==='build'||H[h]>(was[h]||0)))};
@@ -36,17 +40,17 @@ export function makeSince(G,{el,add,row,section,name,low,goals,path,value,wisher
   // How much counts as a change. The same limits as the arrows on the street.
   const slack=(k,g,b)=>g.unit==='$'?Math.max(50,(b||0)*.03):k==='kidscare'?1.5:.5;
   // Somebody it happened to, on the same side as the number. want: 1 if things got better, -1 if worse, 0 if neither.
-  function person(k,want){const S=G.S,F=from(),R=E.records(S),o=p=>F.who?.[p.id],l=[],put=(p,size,good,text)=>{if(size)l.push({p,size:Math.abs(size),good,text})};if(!F.who)return''; // still: the number has not moved, so only bad days are worth telling
+  function person(k,want){const S=G.S,F=from(),R=E.records(S),N=p=>called(S,p),o=p=>F.who?.[p.id],l=[],put=(p,size,good,text)=>{if(size)l.push({p,size:Math.abs(size),good,text})};if(!F.who)return''; // still: the number has not moved, so only bad days are worth telling
     for(const p of S.people){const w=o(p),n=p.name;if(!w)continue;
-      if(k==='kids'){const d=(R.all.miss?.[p.id]||0)-w.miss;put(p,d,-1,`${n} missed ${pl(d,'supper')}.`)}
-      if(k==='kidsgap'){const d=(R.all.gap?.[p.id]||0)-w.gap;put(p,d,-1,`${pl(d,'time')}, nobody could look after ${n}.`)}
-      if(k==='care'){const d=(R.all.unmet?.[p.id]||0)-w.unmet;put(p,d,-1,`${n} had nobody to help on ${pl(d,'day')}.`)}
+      if(k==='kids'){const d=(R.all.miss?.[p.id]||0)-w.miss;put(p,d,-1,`${N(p)} missed ${pl(d,'supper')}.`)}
+      if(k==='kidsgap'){const d=(R.all.gap?.[p.id]||0)-w.gap;put(p,d,-1,`${pl(d,'time')}, nobody could look after ${p.name}${role(S,p)}.`)}
+      if(k==='care'){const d=(R.all.unmet?.[p.id]||0)-w.unmet;put(p,d,-1,`${N(p)} had nobody to help on ${pl(d,'day')}.`)}
       if(k==='work'&&!p.child){const d=(E.inWork(S,p)?1:0)-w.work;put(p,d,d,d>0?`${n} has work now.`:`${n} has no work now.`)}
-      if(k==='learn'){const d=(p.trained?1:0)-w.skill;put(p,d,d,`${n} has learned a new skill.`)}
+      if(k==='learn'){const d=(p.trained?1:0)-w.skill;put(p,d,d,`${N(p)} has learned a new skill.`)}
       if(k==='worklive'&&E.inWork(S,p)&&w.work){const f=R.now.weeks>=4?R.now:R.last,d=(E.livesOn(S,p,f)?1:0)-w.lives;put(p,d,d,d>0?`${n}’s pay covers the basics now.`:`${n}’s pay no longer covers the basics.`)}
       if(k==='kidsstart'&&game.ch.id!=='center'){const b=F.kids?.[p.id];if(b){const x=Math.round(b.well*100),y=Math.round(p.well*100);put(p,Math.abs(y-x)>2?y-x:0,Math.sign(y-x),`${n}’s start in life went from ${x} to ${y} out of 100.`)}}
-      if(k==='homerent'&&p.id===p.hh&&F.late){const a=F.late[p.hh]||0,b=S.hh[p.hh].late.rent;put(p,!a!==!b?b-a:0,b?-1:1,b?`${n} is behind with the rent now.`:`${n} has caught up with the rent.`)}
-      if(k==='taxowed'&&R.owed[p.id]>0)put(p,R.owed[p.id],-1,`${n} is still waiting for ${m(R.owed[p.id])}.`)}
+      if(k==='homerent'&&p.id===p.hh&&F.late){const a=F.late[p.hh]||0,b=S.hh[p.hh].late.rent;put(p,!a!==!b?b-a:0,b?-1:1,b?`${N(p)} is behind with the rent now.`:`${N(p)} has caught up with the rent.`)}
+      if(k==='taxowed'&&R.owed[p.id]>0)put(p,R.owed[p.id],-1,`${N(p)} is still waiting for ${m(R.owed[p.id])} in wages.`)}
     const w=wisher();if(k==='tax'){const h=S.P[w]?.hh,d=(R.all.tax[h]||0)-(F.tax?.[h]||0);return d>=100?`${name(w)}’s home has paid ${m(d)} since then.`:''}
     return l.filter(x=>want?x.good===want:['kids','kidsgap','care','taxowed'].includes(k)).sort((a,b)=>(b.p.id===w)-(a.p.id===w)||b.size-a.size)[0]?.text||''}
   // When children have moved in or grown up, the total changes too, and then both totals are written out.
@@ -54,7 +58,7 @@ export function makeSince(G,{el,add,row,section,name,low,goals,path,value,wisher
   // One row for each count: how it stood, how it stands, and the same for Bellwick.
   function goalRow(g,k){const F=from(),a=count(G.S)[k],b=count(G.B)[k];if(!a||!b)return null;const early=SEASONAL[k]&&!(F.day>=28),a0=early?null:F.was?.[k]??F.S?.goals?.[k]?.n??null,b0=early?null:F.B?.goals?.[k]?.n??null,of0=F.S?.goals?.[k]?.of,bf0=F.B?.goals?.[k]?.of,fair=(n,of,now)=>n===null?0:of&&now&&of!==now?n/of*now:n,D=a.n-fair(a0,of0,a.of),Db=b.n-fair(b0,bf0,b.of),tol=slack(k,a,a0),moved=a0===null||Math.abs(D)>tol,theirs=b0===null||Math.abs(Db)>tol,like=Math.abs(D-Db)<=tol;
     const ours=Object.keys(PROGRAMS).some(k=>touched(G.S,k,F).length),mine=ours||altered()||taxed();let say;
-    if(k==='tax')say=moved?like?'Bellwick changed about as much, so it was probably not your choice.':(whole?taxed():chosen(game.meet-1).some(x=>x[0]==='tax'))?'This follows the tax you chose.':'Same rate. What people earn has changed.':'About the same.';
+    if(k==='tax')say=moved?like?'Bellwick changed about as much, so it was probably not your choice.':(whole?taxed():chosen(game.meet-1).some(x=>x[0]==='tax'))?'This follows the tax you chose.':'The tax rate is the same, but people’s pay has changed.':'About the same.';
     else if(a0===null)say=like?'It is about the same in Bellwick, so probably not your choice.':mine?'Your choice may be part of the difference.':'No program has reached anyone since then.';
     else say=!moved?theirs?`Steady here, but not in Bellwick.${mine?' Your choice may be part of that.':''}`:'About the same.':like?'Bellwick changed about as much, so it was probably not your choice.':mine?'Bellwick changed less, so your choice may be part of it.':'No program has reached anyone since then.';
     if(a0!==null&&moved&&!like&&mine&&k!=='tax'&&Math.sign(D)===Math.sign(Db)&&Math.abs(Db)>Math.abs(D))say='Bellwick changed more, so your choice may have slowed this.';
@@ -69,14 +73,14 @@ export function makeSince(G,{el,add,row,section,name,low,goals,path,value,wisher
   const over=t=>whole?t.replace(/since then/g,'since the start').replace(/our choice may/g,'our choices may').replace('not your choice','not your choices'):t;
   function since(more){const i=game.meet-1;if(i<0||!from())return null;const c=[...whole?story().map(x=>[0,x]):chosen(i),...game.acts.filter(x=>x.a.wild&&(whole||x.t===meetT(i))).map(x=>['wild',wildText(x.a.wild).name])],l=rows(),t=el('table','since');t.append(add(el('tr'),el('th','',''),el('th','','Here'),el('th','','Bellwick')));
     for(const r of l){const tr=add(el('tr','nums'),el('th','',r.label),el('td','',r.here),el('td','',r.there)),n=el('td','why2',over(r.note)),nt=add(el('tr','note'),n);tr.dataset.since=PROGRAMS[r.k]&&r===l[0]&&r.program?'p:'+r.k:r.k;tr.dataset.v=[r.a0,r.a,r.b0,r.b].map(x=>x??'').join();n.colSpan=3;t.append(tr,nt)}
-    const still=!l.some(r=>r.size);return section(whole?'From start to finish':'Since your last choice',el('p','chose',c.length?`You chose: ${c.slice(0,3).map(x=>x[1]).join('. ')}${c.length>3?`. And ${c.length-3} more`:''}.`:whole?'You left things as they were, all the way through.':i?'You left things as they were.':'You left it alone.'),still?el('p','',over('Nothing we count has changed since then.')):null,l.length?t:null,more?el('p','quiet',more):null)}
+    const still=!l.some(r=>r.size);return section(whole?'From start to finish':'Since your last choice',el('p','chose',c.length?`You chose: ${c.slice(0,3).map(x=>x[1]).join('. ')}${c.length>3?`. And ${c.length-3} more`:''}.`:whole?'You left things as they were, all the way through.':i?'You left things as they were.':'You left things as they were.'),still?el('p','',over('Nothing we count has changed since then.')):null,l.length?t:null,more?el('p','quiet',more):null)}
   // The first time since the last choice that a program reaches a home it had never reached, or that a new tax rate is paid. Only things that have happened.
   // Who may get the money for keeping staff: the hotel, and in the bigger town the firms that live on orders. Two of them in one home, or a job that has ended since, and nobody can say whose wages it was.
   const keeps=by=>by==='hotel'||!!(G.S.big&&EMPLOYERS[by]?.orders),employer=(S,L)=>{if(!S.big)return'hotel';const l=[...new Set(L.map(p=>S.jobs[p.job]?.by).filter(keeps))];return l.length===1&&!L.some(p=>p.left||p.hired)?l[0]:null};
   const wages=by=>by==='hotel'?'hotel wages':by?`wages at ${EMPLOYERS[by].name.replace('The','the')}`:'wages';
   function firsts(){const S=G.S,F=from(),done=game.noted||(game.noted=[]);if(!F?.homes)return null;const w=wisher(),wh=S.P[w]?.hh,order=l=>[...l].sort((a,b)=>(b===wh)-(a===wh));
     for(const k in S.prog){if(done.includes(k)||game.snap.prog[k])continue; // one that was running before the chapter has had its first day
-      const h=order(touched(S,k,F).filter(h=>!F.homes[k]?.[h]))[0];if(!h)continue;const d=S.prog[k].who,L=S.people.filter(p=>p.hh===h),fit={care:p=>p.small,center:p=>p.child,elder:p=>E.frail(p)>0,jobs:p=>keeps(S.jobs[p.job]?.by),train:p=>p.study||p.trained,food:p=>d==='strict'?p.child:!p.child}[k]||(p=>!p.child),p=L.filter(fit).sort((a,b)=>(b.room||0)-(a.room||0))[0]||L[0];if(p)return{k,who:p.id,icon:PROGRAMS[k].icon,text:FIRST[k](p.name,d,k==='jobs'?wages(employer(S,L)):null)}}
-    if(+S.tax&&!done.includes('tax')&&chosen(game.meet).some(x=>x[0]==='tax')){const T=E.records(S).all.tax,h=order(Object.keys(T).filter(h=>S.hh[h]&&T[h]-(F.tax[h]||0)>0))[0],p=h&&(S.P[h]||S.people.find(p=>p.hh===h));if(p)return{k:'tax',who:p.id,icon:'💰',text:FIRST.tax(p.name,m(T[h]-(F.tax[h]||0)))}}
+      const h=order(touched(S,k,F).filter(h=>!F.homes[k]?.[h]))[0];if(!h)continue;const d=S.prog[k].who,L=S.people.filter(p=>p.hh===h),fit={care:p=>p.small,center:p=>p.child,elder:p=>E.frail(p)>0,jobs:p=>keeps(S.jobs[p.job]?.by),train:p=>p.study||p.trained,food:p=>d==='strict'?p.child:!p.child}[k]||(p=>!p.child),p=L.filter(fit).sort((a,b)=>(b.room||0)-(a.room||0))[0]||L[0];if(p)return{k,who:p.id,icon:PROGRAMS[k].icon,text:FIRST[k](k==='jobs'?p.name:called(S,p),d,k==='jobs'?wages(employer(S,L)):null)}}
+    if(+S.tax&&!done.includes('tax')&&chosen(game.meet).some(x=>x[0]==='tax')){const T=E.records(S).all.tax,h=order(Object.keys(T).filter(h=>S.hh[h]&&T[h]-(F.tax[h]||0)>0))[0],p=h&&(S.P[h]||S.people.find(p=>p.hh===h));if(p)return{k:'tax',who:p.id,icon:'💰',text:FIRST.tax(called(S,p),m(T[h]-(F.tax[h]||0)))}}
     return null}
   return{since,fromStart,rows,firsts,chosen}}
