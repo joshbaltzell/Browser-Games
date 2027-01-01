@@ -335,6 +335,16 @@ const GAMES = [
     accent: "#2fb5b5",
     art: `<img class="scene" src="games/ecom-simulator/assets/hub-card.png" alt="" loading="lazy" />`,
   },
+  {
+    title: "All in Favor",
+    description:
+      "Run a paper pop-up town where everyone has bills and a bedtime. Choose who gets help, for how long, and see who it changes. Ten chapters.",
+    path: "games/all-in-favor/street/index.html",
+    play: "phone",
+    tags: ["Alpha", "Simulation", "Economics"],
+    accent: "#e9a55c",
+    art: `<img class="scene" src="games/all-in-favor/street/hub-card.jpg" alt="" loading="lazy" />`,
+  },
 ];
 
 const PLAY_MARKS = {

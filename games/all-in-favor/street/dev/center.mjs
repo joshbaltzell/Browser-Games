@@ -1,0 +1,3 @@
+// How far ahead are children with the family center, season by season? node dev/center.mjs
+const E=await import('../src/economy.mjs'),{CHAPTERS,begin}=await import('../src/chapters.mjs'),{replay,finish}=await import('../src/compare.mjs');const c=CHAPTERS.find(x=>x.id==='center');
+for(const seed of (process.argv[2]||'8').split(',').map(Number)){const S=begin(E,c,seed);while(S.t<600)E.step(S);const run=(who,size)=>finish(replay(S,[{t:S.t,a:{prog:{k:'center',who,size}}}],c.seasons*28*1440+600)),n=run(null,1);for(const z of[1,2]){const x=run('all',z);console.log('seed',seed,'size',z,'ahead at end of each year:',x.line.map((l,i)=>Math.round((l.well-n.line[i].well)*100)).filter((_,i)=>i%4===3).join(' '),'cost $'+(x.cost.center/100|0),'tin $'+(x.town/100|0))}}

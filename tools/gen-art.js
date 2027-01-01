@@ -20,7 +20,7 @@ const path = require("path");
 const os = require("os");
 
 const MODEL = "gpt-image-2.6-sunburst";
-const CAP = 20;
+let CAP = 20; // a game can raise it with "cap" in art-src/_usage.json, once Josh approves
 // Dollars per 1M tokens, from the model page on 2026-11-14.
 const PRICE = { text: 5, imageIn: 8, imageOut: 30 };
 
@@ -53,6 +53,7 @@ const srcDir = path.join(repo, "games", slug, "art-src");
 const assetDir = path.join(repo, "games", slug, "assets");
 const usagePath = path.join(srcDir, "_usage.json");
 const usage = fs.existsSync(usagePath) ? JSON.parse(fs.readFileSync(usagePath, "utf8")) : { images: 0, dollars: 0, calls: [] };
+if (Number.isInteger(usage.cap)) CAP = usage.cap;
 
 function settings(r) {
   if (r.draft) return { size: "1536x864", background: "opaque" };

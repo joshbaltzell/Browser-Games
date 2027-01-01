@@ -1,0 +1,6 @@
+// Birds and crickets: only now and then, and never once the music is off. The browser itself is muted.
+const {chromium}=require('playwright'),quiet=require('./quiet.cjs');(async()=>{const b=await quiet(chromium,{args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1280,height:800}});let bad=0;
+await p.addInitScript(()=>{window.high=0;const o=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){if(this.frequency.value>2200)window.high++;return o.apply(this,a)};const s=setInterval;window.setInterval=(f,t,...a)=>s(f,t===900?30:t,...a)}); // the nature timer runs 30 times as fast, so 10 seconds here are 5 minutes
+await p.goto('file://'+require('path').resolve(__dirname,'../../index.html')+'?ch=nora&day=3&hold');await p.waitForFunction('window.town');await p.evaluate(()=>{town.sound.start();while(town.S.t%1440<720)town.advance();town.sync()});await p.waitForFunction('town.sound.ready');
+const run=async()=>{await p.evaluate('high=0');await p.waitForTimeout(10000);return p.evaluate('high')},ok=(k,v,m)=>{if(!v)bad++;console.log(v?'PASS':'FAIL',k,m)};
+const on=await run();await p.click('#sound');await p.waitForTimeout(600);const off=await run();ok('birds sing now and then',on>0,on);ok('and are silent once the music is off',off===0,off);await b.close();process.exit(bad?1:0)})();

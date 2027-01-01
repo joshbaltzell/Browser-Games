@@ -64,6 +64,14 @@ The landing page (`index.html`) lists every game as a card. Click one to play.
 | **[Beat Drop](games/drop-machine/)** | *Draft.* Build a ball-drop machine that plays music: a 16-step dropper releases balls on the beat, and bars, drum skins and beat-locked springs play notes in key. Copy pits to make rounds, add floors for deeper machines. |
 | **[Jam Tunnel](games/jam-tunnel/)** | *Draft.* Fly through your song in a WebGL tunnel. Pick a genre (southern rock, trap, pop, classic hip hop, country), then add drums, bass, melody and chords from three suggested parts that music theory says fit together, and turn the loop into a full song. |
 
+### Simulation
+
+| Game | Description |
+| --- | --- |
+| **[All in Favor](games/all-in-favor/street/)** | A paper pop-up town where 48 neighbors earn, spend, raise kids and sleep. Run the council through ten chapters: start, change or end programs such as childcare, rent caps and evening classes, then compare the results with other choices and with real policies. |
+| **[All in Favor: Four Saturdays](games/all-in-favor/)** | *Earlier prototype.* Meet the neighbors at Dot’s Diner, vote on how to spend Alderbank’s $960 and follow one resident through October. Try another vote to compare shifts, wages and family routines. |
+| **[All in Favor: Market Street](games/all-in-favor/market.html)** | *Earlier prototype.* Meet eight households and follow their money through two shops and a landlord’s accounts. Revisit the town budget after two Saturdays, then compare October with another run. |
+
 ### Idle
 
 | Game | Description |

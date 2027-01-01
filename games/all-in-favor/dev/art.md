@@ -1,0 +1,15 @@
+# Four Saturdays artwork
+
+The neighborhood and breakfast scene use the handcrafted miniatures from the original B concept. The local source files were `b-neighborhood.png` and `b-miniature.png`. The game ships compressed copies as [Alderbank](../assets/alderbank.webp) and [Dot’s Diner](../assets/dots.webp).
+
+I used the built-in image generator with the diner concept as a reference to make the [portrait and proposal sheet](../assets/miniatures.webp). The CSS selects one of nine equal tiles. The game loads all artwork locally.
+
+## Generation prompt
+
+```text
+Use case: stylized-concept. Create a square 1:1 game sprite atlas with EXACTLY NINE illustrations on a solid white background, precisely aligned to a regular invisible 3-column by 3-row grid. All nine cells are equal squares, edge to edge. No visible grid, frames, labels, typography, circles or dividers. Every illustration is centered in its own square, fits fully inside that cell with a 7% white margin on all sides, no overlap. This is a set of inventory icons and matching character portraits for a handcrafted miniature village game. Use the supplied artwork only as a reference for the exact three main characters and material design. Each object and character is a tactile three-dimensional hand sculpted miniature with rounded shapes, painted wood, knitted fabric, charming black dot eyes on rosy cheeks, warmly lit from upper left. Keep silhouettes bold and very clear at 64px.
+TOP row from left to right: (1) tight centered head-and-shoulders smiling portrait of the reference mother Nora, dark brown hair in a high curly bun with side waves, cream shirt and mustard cardigan. (2) portrait of the little boy Kit from reference, curly brown hair with his navy cap, striped shirt, blue overall straps, happy. (3) portrait of the kind grandfather Len from reference, wavy silver white hair and thick white eyebrows, green knit cardigan and plaid shirt, clean shaven.
+MIDDLE row from left to right: (4) same style bust portrait of Jo, a friendly young Black woman with dark brown skin and dark curly hair, coral red knitted beanie, teal jacket. (5) same style bust portrait of Mika, a young adult man with straight black side-parted hair, small round dark glasses and a rust pullover over a pale collar. (6) ONE quaint small scale model of a cream town hall with columns, dark evergreen roof, small clock tower, orange tree at its side.
+BOTTOM row from left to right: (7) a delightful miniature red-brick schoolhouse with a bell on top, ivory trim and blue-gray roof, short steps, tiny shrubs, warm yellow windows. (8) three-quarter view of the tomato-red and cream vintage city bus in the reference with rounded corners. (9) an adorable classic pink ceramic piggy bank, with one upright gold coin in the slot and a little stack of coins beside it.
+All five people are frontal, clearly visible full heads including hair, and a LITTLE of the shoulders. No hands or arms. Isolated on pure flat white #ffffff, no background scene. No letters or numbers. Strict even cell sizes; each center aligned at 1/6, 1/2, or 5/6 of the square canvas on both axes.
+```
