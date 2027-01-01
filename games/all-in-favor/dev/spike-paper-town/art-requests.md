@@ -1,6 +1,6 @@
 # Art requests: Common Hours paper town (throwaway spike)
 
-Save results in `games/common-hours/art-src/`. Reference: `moodboards/cast.jpg`
+Save results in `games/all-in-favor/art-src/`. Reference: `moodboards/cast.jpg`
 
 **CO-1 · Character sheet · save as `sheet-1.png` · names: `nora-stand,nora-walka,nora-walkb,nora-sit,nora-x1,nora-x2,kit-stand,kit-walka,kit-walkb,kit-sit,kit-x1,kit-x2`**
 

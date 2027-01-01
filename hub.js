@@ -329,11 +329,11 @@ const GAMES = [
     title: "All in Favor",
     description:
       "Run a paper pop-up town where everyone has bills and a bedtime. Choose who gets help, for how long, and see who it changes. Ten chapters.",
-    path: "games/common-hours/street/index.html",
+    path: "games/all-in-favor/street/index.html",
     play: "phone",
     tags: ["Alpha", "Simulation", "Economics"],
     accent: "#e9a55c",
-    art: `<img class="scene" src="games/common-hours/street/hub-card.jpg" alt="" loading="lazy" />`,
+    art: `<img class="scene" src="games/all-in-favor/street/hub-card.jpg" alt="" loading="lazy" />`,
   },
 ];
 

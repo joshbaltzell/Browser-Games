@@ -1,6 +1,6 @@
 # Common Hours: the Street stage
 
-*Design for approval · December 21, 2026 · Builds on the [original design](2026-12-15-common-hours-design.md) and the paper town test in `games/common-hours/dev/spike-paper-town/`*
+*Design for approval · December 21, 2026 · Builds on the [original design](2026-12-15-common-hours-design.md) and the paper town test in `games/all-in-favor/dev/spike-paper-town/`*
 
 ## What this is and why
 

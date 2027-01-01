@@ -50,6 +50,6 @@ add('CO-10','Sky sheet','sheet-10.png',['sun','sunshades','moon','moonsleep','st
  '''Create a sprite sheet of exactly 15 funny sky objects in a grid of 5 columns and 3 rows. TOP ROW: 1 smiling round sun with paper rays, 2 the same sun wearing cool sunglasses, 3 round cream moon with craters and a gentle awake face, 4 the same moon asleep wearing a blue nightcap, 5 one gold star with a tiny face. MIDDLE ROW: 6 fluffy white cloud, 7 fluffy white cloud shaped like a rabbit, 8 smiling cloud-white whale with blue belly facing right, 9 large folded white paper airplane facing right, 10 striped hot air balloon with a bear in the basket. BOTTOM ROW: 11 single connected cutout of three geese in flight facing right, the last one carrying a suitcase, 12 small teal flying saucer with a confused alien, 13 surprised cow floating with legs dangling, 14 woolly sheep leaping to the right, 15 shooting star with a rainbow paper tail, head pointing right.''')
 open('art-requests.md','w').write('''# Art requests: Common Hours paper town (throwaway spike)
 
-Save results in `games/common-hours/art-src/`. Reference: `moodboards/cast.jpg`
+Save results in `games/all-in-favor/art-src/`. Reference: `moodboards/cast.jpg`
 
 '''+'\n'.join(req))

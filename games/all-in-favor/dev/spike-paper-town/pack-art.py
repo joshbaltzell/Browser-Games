@@ -4,7 +4,7 @@ import sys,re,io,base64,json,importlib.util
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from PIL import Image,ImageDraw
-here=Path(__file__).resolve().parent; repo=here.parents[3]; src=repo/'games/common-hours/art-src'
+here=Path(__file__).resolve().parent; repo=here.parents[3]; src=repo/'games/all-in-favor/art-src'
 sp=importlib.util.spec_from_file_location('ss',repo/'tools/sprite-slice.py'); ss=importlib.util.module_from_spec(sp); sp.loader.exec_module(ss)
 REQ=re.compile(r"^\*\*CO-(\d+) .*?names: `([^`]+)`",re.M)
 def one(a):

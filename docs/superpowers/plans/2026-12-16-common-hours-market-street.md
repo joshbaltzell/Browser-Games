@@ -26,13 +26,13 @@ Keep Four Saturdays independently playable with its original answers. $960 total
 
 ### Task 1: Settlement and decisions
 
-**Files:** Create `games/common-hours/market-model.js` and `games/common-hours/dev/market-model.test.js`. Extract a single-Saturday resolver in `sim.js` while retaining the original interface and outputs.
+**Files:** Create `games/all-in-favor/market-model.js` and `games/all-in-favor/dev/market-model.test.js`. Extract a single-Saturday resolver in `sim.js` while retaining the original interface and outputs.
 
 **Interfaces:** `Market.run(first, second, options = {})` returns opening balances, weeks and totals. A one-vote call settles just two weeks. Each week exposes cash, debt, people, sales and unique transfers.
 
-- [x] Test repeated policies against Hours.run, 12 policy paths, rent relief, directed help, scarce cash, delayed repair and identical first halves. Run `node --test games/common-hours/dev/market-model.test.js` and observe the missing model.
+- [x] Test repeated policies against Hours.run, 12 policy paths, rent relief, directed help, scarce cash, delayed repair and identical first halves. Run `node --test games/all-in-favor/dev/market-model.test.js` and observe the missing model.
 - [x] Implement the four time blocks and settlement rules using the schedule and amounts in the spec. Assert every account's cash and every liability equation after each week.
-- [x] Check `node --test games/common-hours/dev/*model.test.js games/common-hours/dev/sim.test.js`. Require all passing.
+- [x] Check `node --test games/all-in-favor/dev/*model.test.js games/all-in-favor/dev/sim.test.js`. Require all passing.
 
 ### Task 2: Playable street
 
@@ -50,5 +50,5 @@ Keep Four Saturdays independently playable with its original answers. $960 total
 
 **Interfaces:** The original game remains the default entry. Package only the new entry as index.html and its runtime assets in `dist/common-hours-market.zip`.
 
-- [x] Check that the separate package does not yet exist. Document the new entry and generated art. Build the package with `node games/common-hours/dev/pack-market.js`.
+- [x] Check that the separate package does not yet exist. Document the new entry and generated art. Build the package with `node games/all-in-favor/dev/pack-market.js`.
 - [x] Unzip and repeat the walkthrough with `MARKET_PAGE` set to the extracted entry. Recheck the original browser suite. Check staged changes for scope.

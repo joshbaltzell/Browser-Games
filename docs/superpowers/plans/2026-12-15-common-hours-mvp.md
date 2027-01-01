@@ -26,16 +26,16 @@ Run offline from the file system with no runtime dependencies. Use the existing 
 
 ### Task 1: Saturday model
 
-**Files:** Create `games/common-hours/sim.js` and `games/common-hours/dev/sim.test.js`.
+**Files:** Create `games/all-in-favor/sim.js` and `games/all-in-favor/dev/sim.test.js`.
 
 **Interfaces:** `Hours.run(vote, options = {})` takes care, bus or save and returns weeks, wage and care totals, spending and funds. The optional notification order lets tests change who hears first.
 
-- [x] Write tests for the three answer rows, alternating care, reversed order, charges and repeatability. Check that `node --test games/common-hours/dev/sim.test.js` fails before the model exists.
+- [x] Write tests for the three answer rows, alternating care, reversed order, charges and repeatability. Check that `node --test games/all-in-favor/dev/sim.test.js` fails before the model exists.
 - [x] Implement eligibility from shift times, travel, available care and alert order. Sum the committed assignments. Run the same tests to green.
 
 ### Task 2: Neighborhood and ballot
 
-**Files:** Create `games/common-hours/index.html`, `style.css`, `game.js`, `assets/` and `dev/play.test.js` in the same game folder.
+**Files:** Create `games/all-in-favor/index.html`, `style.css`, `game.js`, `assets/` and `dev/play.test.js` in the same game folder.
 
 **Interfaces:** Consume `Hours.run`. Keep the selection, pinned resident, revealed week, and last receipt in memory.
 

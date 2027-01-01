@@ -22,7 +22,7 @@ Before the vote, let the player ask who currently works at the hotel. Mika usual
 
 ## One screen and one decision
 
-1. Use the [handcrafted neighborhood](../../../games/common-hours/assets/alderbank.webp) as a still backdrop. The diner opens residents' requests. The school and bus stop show the two proposals. Bellwick appears as a destination on the timetable.
+1. Use the [handcrafted neighborhood](../../../games/all-in-favor/assets/alderbank.webp) as a still backdrop. The diner opens residents' requests. The school and bus stop show the two proposals. Bellwick appears as a destination on the timetable.
 2. Vote once. Advance one Saturday at a time. Show who boarded, who watched Kit and who worked. Use names and simple markers. Tap a person for a one-sentence explanation based on the actual decision.
 3. After four Saturdays, show a receipt and a changed routine. Offer **Try another vote**. Reuse the same starting month and show differences from the previous run. No branching saves.
 

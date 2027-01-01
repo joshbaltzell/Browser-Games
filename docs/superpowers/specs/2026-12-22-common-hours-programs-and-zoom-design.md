@@ -1,6 +1,6 @@
 # Common Hours: programs over time, people and zoom
 
-Built overnight, 21–22 December 2026, in `games/common-hours/street/`. Follows the Street design of 21 December.
+Built overnight, 21–22 December 2026, in `games/all-in-favor/street/`. Follows the Street design of 21 December.
 
 ## The point
 Social programs cost something and give something, and both change over time. The game never says which answer is right. It shows what happened, what would have happened with other choices, and what a real place did.

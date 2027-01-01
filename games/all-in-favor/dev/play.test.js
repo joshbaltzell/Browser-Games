@@ -1,4 +1,4 @@
-// Optional dev dependency only. Run node --test games/common-hours/dev/play.test.js
+// Optional dev dependency only. Run node --test games/all-in-favor/dev/play.test.js
 // with Playwright available. Set GAME_PAGE to test an extracted game.
 const test = require('node:test');
 const assert = require('node:assert/strict');

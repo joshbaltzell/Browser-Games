@@ -1,6 +1,6 @@
 # Art requests: Common Hours, sheets 11 to 42
 
-Save results in `games/common-hours/art-src/`. Reference: `moodboards/cast.jpg`
+Save results in `games/all-in-favor/art-src/`. Reference: `moodboards/cast.jpg`
 
 **CO-11 · Character sheet · save as `sheet-11.png` · names: `bruno-stand,bruno-walka,bruno-sit,bruno-x1,bruno-x2,priya-stand,priya-walka,priya-sit,priya-x1,priya-x2,tess-stand,tess-walka,tess-sit,tess-x1,tess-x2,walt-stand,walt-walka,walt-sit,walt-x1,walt-x2` · refs: `sheet-1.png`**
 

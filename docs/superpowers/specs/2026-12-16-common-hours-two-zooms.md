@@ -14,7 +14,7 @@ These are three experiments. Keep the first game's entry point, timing and answe
 
 ## 1 · Market Street, Alderbank
 
-![Dot’s, Ray’s and the flats on a Saturday](../../../games/common-hours/assets/market-street.webp)
+![Dot’s, Ray’s and the flats on a Saturday](../../../games/all-in-favor/assets/market-street.webp)
 
 **The first story to try.** On a Saturday when Nora stays home with Kit, she may be able to watch Pip. That lets Fay unpack three more grocery bags. A family at the back of the queue saves $4. Switch on childcare and both mothers can work, but Mika may lose the money he was counting on for his flat. Open the building accounts. Did the landlord collect enough to fix Ray's cooler?
 
@@ -77,7 +77,7 @@ First test Four Saturdays without showing this page. Then try Market Street with
 <details>
 <summary>Playtest spoilers · All twelve Market Street outcomes and the repair sensitivity check</summary>
 
-These runs start from identical October accounts in the [street model](../../../games/common-hours/market-model.js). Both votes cover two Saturdays. Local pay is what Fay and Sol earned. A care swap counts one morning of help and its return visit together. Rent due covers homes only. The repair column records the evening the work finished.
+These runs start from identical October accounts in the [street model](../../../games/all-in-favor/market-model.js). Both votes cover two Saturdays. Local pay is what Fay and Sol earned. A care swap counts one morning of help and its return visit together. Rent due covers homes only. The repair column records the evening the work finished.
 
 | First | Second | Town spent | Hotel pay | Local pay | Swaps | Local baskets | Lunch tables | Rent due | Repair |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
