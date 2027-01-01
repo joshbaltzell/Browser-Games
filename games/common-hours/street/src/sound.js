@@ -62,11 +62,11 @@ function bar(id,t,n){
   if(p.pad||rest||zoom>.35)pad(ch,t,len,(far?.036:.024)*k);
   if(!far&&!winter)for(const q of s.tick)tick(t+q*b,.028*k);
   return len}
-// ---------- the world: birds and crickets. No steady wind or river: looped noise sounded like static. ----------
+// ---------- the world: birds and crickets. No steady wind or river: looped noise sounded like static. Turning the music off turns these off too. ----------
 function ambient(){
-  setInterval(()=>{if(!A||A.state!=='running'||!on.sfx||document.hidden)return;const t=A.currentTime;
-    if(mood.zoom<.6){if(mood.night<.3&&mood.season!=='Winter'&&Math.random()<.35){const f=2300+Math.random()*1500,k=2+Math.random()*3|0;for(let i=0;i<k;i++){const o=osc('sine',f,t+i*.13,.09,.018,sfx,.01);o.frequency.setValueAtTime(f,t+i*.13);o.frequency.exponentialRampToValueAtTime(f*(1.25-.5*Math.random()),t+i*.13+.08)}}
-      if(mood.night>.7&&mood.season!=='Winter'&&Math.random()<.6)for(let i=0;i<5;i++)osc('sine',4300,t+i*.055,.035,.008,sfx)}},900)}
+  setInterval(()=>{if(!A||A.state!=='running'||!on.sfx||!on.music||document.hidden)return;const t=A.currentTime;
+    if(mood.zoom<.6){if(mood.night<.3&&mood.season!=='Winter'&&Math.random()<.06){const f=2300+Math.random()*1500,k=2+Math.random()*3|0;for(let i=0;i<k;i++){const o=osc('sine',f,t+i*.13,.09,.018,sfx,.01);o.frequency.setValueAtTime(f,t+i*.13);o.frequency.exponentialRampToValueAtTime(f*(1.25-.5*Math.random()),t+i*.13+.08)}}
+      if(mood.night>.7&&mood.season!=='Winter'&&Math.random()<.25)for(let i=0;i<5;i++)osc('sine',4300,t+i*.055,.035,.008,sfx)}},900)}
 // ---------- one-off sounds ----------
 let last={};const FX={
  paper:t=>noise(t,.13,'bandpass',1400,4200,.2,sfx,.8),flip:t=>{noise(t,.22,'bandpass',700,3600,.24,sfx,.7);noise(t+.2,.05,'lowpass',900,300,.3,sfx)},pop:t=>{const o=osc('sine',300,t,.12,.22,sfx);o.frequency.exponentialRampToValueAtTime(720,t+.09)},
