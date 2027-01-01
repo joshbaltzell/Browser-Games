@@ -78,6 +78,12 @@ The landing page (`index.html`) lists every game as a card. Click one to play.
 | --- | --- |
 | **[Don't Ask Again](games/dont-ask-again/)** | A satirical idle game about vibe coding: approve everything the AI proposes without reading it, then automate the approving. Available in English, Spanish, and Portuguese. |
 
+### Simulation
+
+| Game | Description |
+| --- | --- |
+| **[EcomSimulator](games/ecom-simulator/)** | Run an online store from 1994, dial-up and all: pick what to sell, set your prices, buy ads and improve your site while real internet history happens around you. |
+
 ## Project structure
 
 ```
