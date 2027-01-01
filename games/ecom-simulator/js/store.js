@@ -494,7 +494,7 @@ const useGameStore = createStore((set, get) => ({
     if (!gameState) return
     const product = gameState.products.find((p) => p.id === productId)
     if (!product) return
-    product.sellPrice = Math.max(0, Math.round(newPrice * 100) / 100)
+    product.sellPrice = Math.max(0, Math.min(HIGHEST_PRICE, Math.round(newPrice * 100) / 100))
     set({ gameState: { ...gameState } })
   },
 

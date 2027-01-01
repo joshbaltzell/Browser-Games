@@ -17,6 +17,7 @@ const SHIPPING_PER_POUND = 2 // what it costs you to post an order
 const DEBT_LIMIT = 5000 // how far below zero the bank lets you go
 const LIQUIDATION_RATE = 0.5 // share of its cost a clearance buyer pays for stock
 const CAMPAIGN_WEEKS = 4
+const HIGHEST_PRICE = 1e12 // a saved game can't hold Infinity
 
 // How many people are online, compared with January 1994. Counts run from the
 // start of each year and grow smoothly in between.

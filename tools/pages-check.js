@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // GitHub Pages check for one game folder. Usage: node tools/pages-check.js games/<slug>
 // Looks for things that work on macOS but break on Pages: wrong case, spaces, capitals, leading
-// underscores or dots, leading slashes, missing files, ES modules, fetch of local files, no back link.
+// underscores or dots, leading slashes, missing files, ES modules, fetch of local files, no back link, template code in notes.
 const fs = require('fs');
 const path = require('path');
 
@@ -97,6 +97,19 @@ if (fs.existsSync(index)) {
   const html = fs.readFileSync(index, 'utf8');
   if (!/href\s*=\s*["']\.\.\/\.\.\/index\.html["']/.test(html)) bad(index, 'missing the back link to ../../index.html');
 }
+
+// Pages runs every note through its template engine, dev folders included. Stray {{ or {% in one
+// note stops the whole site from updating, so notes with code samples need {% raw %} around them.
+(function checkNotes(d) {
+  fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    if (e.name.startsWith('.') || e.name === 'node_modules') return;
+    const full = path.join(d, e.name);
+    if (e.isDirectory()) { checkNotes(full); return; }
+    if (!/\.(md|markdown)$/i.test(e.name)) return;
+    const text = fs.readFileSync(full, 'utf8').replace(/\{%\s*raw\s*%\}[\s\S]*?\{%\s*endraw\s*%\}/g, '');
+    if (/\{\{|\{%/.test(text)) bad(full, '{{ or {% outside {% raw %} (stops the whole site from updating)');
+  });
+})(dir);
 
 if (problems.length) {
   console.log('pages problems (' + problems.length + '):');
